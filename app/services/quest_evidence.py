@@ -65,13 +65,36 @@ def evaluate_quest_objective(state: GameState, quest_id: str, *, actor_id: str |
     if not isinstance(requirements, list) or not requirements:
         return _unsupported("empty_or_invalid_evidence_requirements")
 
-    # Conditions, restrictions, and deadlines are intentionally not guessed.
+    # Conditions and restrictions remain unimplemented. A positive integer
+    # deadline is already defined as a per-participant duration by the quest
+    # expiry service, so it can be checked without inventing another format.
     if quest.conditions not in (None, {}, [], ""):
         return _unsupported("unsupported_quest_conditions")
     if quest.restrictions not in (None, {}, [], ""):
         return _unsupported("unsupported_quest_restrictions")
     if quest.deadline not in (None, {}, [], ""):
-        return _unsupported("unsupported_quest_deadline")
+        if (
+            isinstance(quest.deadline, bool)
+            or not isinstance(quest.deadline, int)
+            or quest.deadline <= 0
+        ):
+            return _unsupported("unsupported_quest_deadline")
+        if actor_id is None:
+            return _unsupported("quest_deadline_requires_actor_scope")
+        participation = next(
+            (
+                item for item in state.quest_participations
+                if item.quest_id == quest_id
+                and item.character_id == actor_id
+                and item.status in {"수락", "진행중"}
+            ),
+            None,
+        )
+        if participation is None:
+            return _unsupported("missing_active_quest_participation")
+        expires_at = participation.accepted_at_shijin + quest.deadline
+        if state.world_tick_shijin >= expires_at:
+            return _unsupported("quest_deadline_expired")
 
     normalized = []
     seen = set()
