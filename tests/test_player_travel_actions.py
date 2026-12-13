@@ -66,6 +66,13 @@ def test_player_travel_starts_on_server_selected_route_and_arrives_with_world_cl
     assert any(event.event_type == "플레이어 이동 도착" for event in arrived.events)
 
 
+def test_player_travel_resolves_existing_region_place_location_shape():
+    session = travel_session(location={"region": "중원", "place": "origin", "information_status": "확인"})
+    started = PlayerTravelActions(session).start_travel("destination", expected_world_tick=0)
+    assert started.player_travels[0].origin_location_id == "origin"
+    assert started.player.location["location_id"] == "origin"
+
+
 def test_player_travel_stop_and_invalid_or_stale_actions_are_atomic():
     session = travel_session()
     actions = PlayerTravelActions(session)
