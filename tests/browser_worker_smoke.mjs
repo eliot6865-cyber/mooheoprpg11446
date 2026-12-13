@@ -380,6 +380,19 @@ try {
   assert.equal(await page.locator("#panel-number").textContent(), "PANEL 20 / 29");
   assert.equal(await page.locator("#player-travel-controls").isVisible(), true,
     "지도·이동 did not open the player travel controls");
+
+  // Exercise a real player-facing action form, not only the AI GM route.
+  // Recovery must use the same authoritative Worker clock and refresh the UI read model.
+  const recoveryTickBefore = await page.evaluate(async () => (await window.localGameEngine.snapshot()).state.world_tick_shijin);
+  await page.locator("#player-recovery-form").locator("select[name='activity']").selectOption("rest");
+  await page.locator("#player-recovery-form").locator("input[name='elapsed_shijin']").fill("1");
+  await page.locator("#player-recovery-form").getByRole("button", { name: "활동 진행 및 회복" }).click();
+  await page.waitForFunction(expectedTick => window.localGameEngine.snapshot()
+    .then(snapshot => snapshot.state.world_tick_shijin === expectedTick), recoveryTickBefore + 1);
+  assert.match(await page.locator("#player-recovery-result").textContent(), /일반 휴식 1시진 완료/,
+    "Player recovery action did not return its canonical completion result");
+  assert.equal(await page.locator("#player-recovery-form").locator("button[type='submit']").isDisabled(), false,
+    "Player recovery form remained disabled after the action completed");
   await page.locator("#panel-navigation").getByRole("button", { name: "종합 기록·통계", exact: true }).click();
   await page.waitForFunction(() => document.querySelector("#panel-title")?.textContent === "종합 기록·통계");
   assert.equal(await page.locator("#panel-number").textContent(), "PANEL 28 / 29");
