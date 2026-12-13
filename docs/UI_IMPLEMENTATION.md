@@ -471,3 +471,11 @@
 - 24번 제작·연구 패널은 주인공이 직접 수행하거나 목격한 공개 제작/연구 사건만 표시한다. 별도 제작 프로젝트·재료 소모·진행률·예상 결과·실패 확률 모델은 추가하지 않는다.
 - 두 패널은 기존 사건 원장 기반 읽기 모델이며, 데이터가 없으면 빈 목록을 표시한다. 실제 정본 기록이 생기기 전까지 명성 수치나 제작 진행 상태를 추정하지 않는다.
 - 회귀 테스트: `test_player_reputation_and_crafting_panels_show_only_own_nonprivate_event_evidence`.
+
+
+## NPC 정보전의 비공개 데이터 UI 격리 (2026-12-13)
+
+- 플레이어 read model 회귀 테스트에서 비공개 원본 정보, 타 세력 유출 사본, 방첩 탐지 사건이 플레이어에게 관련 엔티티/목격자 연결이 있더라도 UI의 알려진 정보·공개 소문·연대기에 나타나지 않는지 확인한다.
+- 공개 정보는 기존 공개 정보/소문 패널에 정상 노출된다. 비공개 사건은 `information_visibility=비공개` 기준으로 플레이어 연대기에서 제외된다.
+- 테스트: `test_player_view_never_exposes_private_npc_leaks_or_counterintelligence_events`.
+- 검증: GitHub Actions run `49065178272`, commit `7a4ea9cb4f67ae45a6a0b328c5d2fc7a00577905`: **1,187 passed / 0 failed**; JS syntax, Docker build, container startup 및 /health smoke test 통과.
