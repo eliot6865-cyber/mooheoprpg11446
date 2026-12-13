@@ -276,6 +276,7 @@
     status.textContent = "현재 저장 상태: 자동 저장 사용 · 외부 검증 상태: 미검증";
     const exportButton = document.createElement("button");
     exportButton.type = "button"; exportButton.className = "preview-submit"; exportButton.textContent = "세이브 파일 내보내기";
+    let pendingManualPlayerInput = "";
     exportButton.addEventListener("click", async () => {
       exportButton.disabled = true; status.textContent = "세이브 파일을 구성하고 있습니다...";
       try {
@@ -374,6 +375,10 @@
           world_version: metadata.world_version,
           rules_hash: metadata.rules_hash,
           expected_world_tick: playerReadModel.dashboard.world_clock.tick,
+          ...(pendingManualPlayerInput ? {
+            player_input: pendingManualPlayerInput,
+            recent_conversation: gmAiSession.history.slice(-8)
+          } : {}),
           player_visible_state: playerReadModel,
           command_contract: {
             format: "wuxia-rpg-gm-command",
@@ -651,7 +656,14 @@
             : "대화 응답입니다. 게임 시간이나 상태는 변경되지 않았습니다.";
         }
       } catch (error) {
-        aiStatus.textContent = "AI GM 요청 실패: " + error.message;
+        if (error.code === "AI_DAILY_QUOTA_EXCEEDED") {
+          pendingManualPlayerInput = playerInput;
+          manualDetails.open = true;
+          aiStatus.textContent = "무료 AI 하루 한도가 소진되어 ChatGPT 수동 GM으로 전환합니다. 아래 컨텍스트를 복사하면 방금 입력한 행동과 최근 대화도 함께 포함됩니다.";
+          exportButton.click();
+        } else {
+          aiStatus.textContent = "AI GM 요청 실패: " + error.message;
+        }
       } finally {
         aiSendButton.disabled = !aiConfigured || Boolean(pendingAiTurn);
       }
