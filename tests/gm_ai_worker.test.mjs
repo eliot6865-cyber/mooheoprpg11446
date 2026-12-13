@@ -79,6 +79,17 @@ test("rejects malformed and oversized player inputs before inference", async () 
   assert.equal(mock.calls(), 0);
 });
 
+test("rejects a mismatched world tick before inference", async () => {
+  const mock = envWith(() => ({}));
+  const body = {
+    ...validBody,
+    engine_metadata: { ...validBody.engine_metadata, expected_world_tick: 11 }
+  };
+  const response = await worker.fetch(request("/api/gm/turn", body), mock.env);
+  assert.equal(response.status, 400);
+  assert.equal(mock.calls(), 0);
+});
+
 test("rejects a full GameState instead of a player-visible projection", async () => {
   const mock = envWith(() => ({}));
   const body = {
