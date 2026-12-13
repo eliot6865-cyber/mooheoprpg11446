@@ -99,13 +99,11 @@ def transmit_information(
         occurred_at=occurred_at,
         location=sender_location,
         cause=f"정보 {mode}",
-        related_entities=[
-            transmission_id, source_information_id, resulting_id, sender_id, recipient_id,
-        ],
+        related_entities=[transmission_id, sender_id, recipient_id],
         event_type="정보 전달",
         result=f"{sender_id} → {recipient_id}: {mode}",
-        information_visibility=source.visibility,
-        information_confidence=source.confidence,
+        # This event records only the act of transmission, never the information ID or content.
+        information_visibility="공개",
     )
     transmission = InformationTransmissionRecord(
         transmission_id=transmission_id,
@@ -213,11 +211,11 @@ def create_information_transmission_plan(
         occurred_at=occurred_at,
         location=_location_id(by_id[sender_id].location),
         cause="NPC 정보 전달 계획",
-        related_entities=[plan_id, sender_id, recipient_id, source_information_id],
+        related_entities=[plan_id, sender_id, recipient_id],
         event_type="정보 전달 계획",
         result=mode,
-        information_visibility=source.visibility,
-        information_confidence=source.confidence,
+        # The plan event exposes only the action and participants, not the source ID.
+        information_visibility="공개",
     )
     return GameState.model_validate({
         **state.model_dump(),
