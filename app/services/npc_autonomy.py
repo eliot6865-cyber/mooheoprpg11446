@@ -426,6 +426,82 @@ def generate_npc_faction_information_plans(
                         continue
                     raise
 
+    # Counterintelligence records only leaks already proven by the canonical
+    # transmission ledger. It never guesses that a private fact was leaked.
+    for transmission in sorted(
+        updated.information_transmissions,
+        key=lambda item: item.transmission_id,
+    ):
+        if transmission.mode != "유출":
+            continue
+        source = next(
+            (info for info in updated.information if info.information_id == transmission.source_information_id),
+            None,
+        )
+        sender = next(
+            (npc for npc in updated.npcs if npc.character_id == transmission.sender_id),
+            None,
+        )
+        recipient = next(
+            (npc for npc in updated.npcs if npc.character_id == transmission.recipient_id),
+            None,
+        )
+        if (
+            source is None
+            or source.visibility != "비공개"
+            or sender is None
+            or recipient is None
+        ):
+            continue
+        sender_faction = _npc_faction_id(sender)
+        recipient_faction = _npc_faction_id(recipient)
+        if (
+            sender_faction not in NPC_INFORMATION_NETWORK_FACTIONS
+            or recipient_faction in (None, sender_faction)
+        ):
+            continue
+        for observer in sorted(
+            (
+                npc for npc in updated.npcs
+                if npc.character_id != sender.character_id
+                and _npc_faction_id(npc) == sender_faction
+                and npc.character_id in source.known_by
+                and not _npc_is_unable_to_act(updated, npc)
+                and not any(
+                    travel.npc_id == npc.character_id and travel.status == "이동중"
+                    for travel in updated.npc_travels
+                )
+            ),
+            key=lambda item: item.character_id,
+        ):
+            opaque_key = hashlib.sha256(
+                f"counterintel|{transmission.transmission_id}|{observer.character_id}".encode("utf-8")
+            ).hexdigest()[:24]
+            detection_event_id = f"npc-leak-detected:{opaque_key}"
+            if any(event.event_id == detection_event_id for event in updated.events):
+                continue
+            updated = _replace_state(
+                updated,
+                events=[*updated.events, EventRecord(
+                    event_id=detection_event_id,
+                    occurred_at=occurred_at,
+                    location=_location_id(observer.location),
+                    cause="기존 비공개 정보 유출 전송 원장 대조",
+                    related_entities=[
+                        observer.character_id,
+                        sender.character_id,
+                        recipient.character_id,
+                        transmission.transmission_id,
+                    ],
+                    witnesses=[observer.character_id],
+                    event_type="NPC 정보 유출 탐지",
+                    actor_id=observer.character_id,
+                    result="타 세력으로 전달된 비공개 정보의 유출 정황 확인",
+                    information_visibility="비공개",
+                    information_confidence="확인",
+                )],
+            )
+
     return updated
 
 
