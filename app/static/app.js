@@ -829,7 +829,9 @@
       const credit=document.createElement("a");
       credit.href=photo.page; credit.target="_blank"; credit.rel="noopener noreferrer";
       credit.textContent="고전 자료 · "+(photo.title||"이미지 출처");
-      container.replaceChildren(image,credit);
+      const caption=document.createElement("small");caption.className="image-credit";
+      caption.append(credit);appendLicenseCredit(caption,photo);
+      container.replaceChildren(image,caption);
     } catch {
       // Do not substitute a decorative placeholder or an unrelated object image.
       if (container.isConnected) container.remove();
@@ -855,6 +857,20 @@
     if (!approved) return null;
     if (!/^https:\/\//i.test(url) && !/^(?:Public domain|PDM|PD(?:-|\b))/i.test(name)) return null;
     return {name, url};
+  }
+
+  function appendLicenseCredit(parent, photo) {
+    parent.append(document.createTextNode(" · "));
+    if (photo.licenseUrl) {
+      const license = document.createElement("a");
+      license.href = photo.licenseUrl;
+      license.target = "_blank";
+      license.rel = "noopener noreferrer";
+      license.textContent = photo.license;
+      parent.append(license);
+    } else {
+      parent.append(document.createTextNode(photo.license || "Public domain"));
+    }
   }
 
   async function findCommonsIllustration(queries, scorer, minimumScore = 0) {
@@ -896,7 +912,7 @@
       const image=document.createElement("img"); image.src=photo.src; image.alt=name+" 인물 삽화"; image.loading="lazy"; image.decoding="async"; image.referrerPolicy="no-referrer";
       image.onerror=()=>{container.replaceChildren();container.classList.add("image-unavailable");};
       const credit=document.createElement("a");credit.href=photo.page;credit.target="_blank";credit.rel="noopener noreferrer";credit.textContent="그림 출처";
-      const caption=document.createElement("small");caption.className="image-credit";caption.append(credit,document.createTextNode(" · "+(photo.artist||"작가 정보")+" · "+photo.license));
+      const caption=document.createElement("small");caption.className="image-credit";caption.append(credit,document.createTextNode(" · "+(photo.artist||"작가 정보")));appendLicenseCredit(caption,photo);
       container.classList.remove("image-unavailable","generated-character-art");container.classList.add("web-character-art");container.replaceChildren(image,caption);
     } catch { container.replaceChildren();container.classList.add("image-unavailable");container.setAttribute("aria-hidden","true"); }
   }
@@ -1005,7 +1021,7 @@
       const link = document.createElement("a"); link.href = photo.page; link.target = "_blank"; link.rel = "noopener noreferrer"; link.textContent = "이미지 출처: "+photo.title;
       caption.append(link);
       if (photo.artist) caption.append(document.createTextNode(" · "+photo.artist));
-      caption.append(document.createTextNode(" · "+photo.license));
+      appendLicenseCredit(caption,photo);
       figure.append(img,caption);
       target.prepend(figure);
     } catch (error) {
