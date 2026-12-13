@@ -201,3 +201,14 @@ body {
 .game-shortcut { padding:10px 13px; border:1px solid #65543b; border-radius:8px; background:var(--accent-soft); color:#f0d6a8; font:inherit; font-size:13px; cursor:pointer; }
 .game-shortcut:hover { background:rgba(197,163,107,.24); }
 @media(max-width:760px) { .topbar { align-items:center; flex-wrap:wrap; } .menu-toggle { order:3; } .game-scene { padding:21px; } .game-stat-grid { grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px; } .game-stat { padding:9px 2px; } .game-stat strong { font-size:14px; } }
+
+/* Reliable menu collapse: hidden attribute is authoritative on mobile and desktop. */
+#game-sidebar[hidden] { display: none !important; }
+.workspace.menu-collapsed { grid-template-columns: minmax(0, 1fr) !important; }
+.menu-toggle { position: relative; z-index: 5; display: inline-flex; align-items: center; justify-content: center; min-height: 42px; }
+@media (max-width: 760px) {
+  .topbar { gap: 10px; padding: 12px 14px; }
+  .menu-toggle { order: 4; width: 100%; }
+  .workspace:not(.menu-collapsed) { grid-template-columns: minmax(0,1fr); }
+  .workspace:not(.menu-collapsed) .sidebar { min-height: auto; max-height: 42vh; overflow-y: auto; border-right: 0; border-bottom: 1px solid var(--border); }
+}
