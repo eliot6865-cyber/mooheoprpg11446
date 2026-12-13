@@ -537,3 +537,27 @@ def test_injury_worsening_timestamp_cannot_precede_injury_occurrence():
             occurred_at_shijin=10,
             last_worsened_at_shijin=9,
         )
+
+def test_world_clock_rejects_future_injury_occurrence_or_worsening_timestamps():
+    for field in ("occurred_at_shijin", "last_worsened_at_shijin"):
+        injury = {
+            "injury_id": f"future-{field}",
+            "name": "미래 시각 부상",
+            "severity": "경미",
+            "effects": {"complication": "출혈"},
+            "status": "진행중",
+            "occurred_at_shijin": 0,
+            "last_worsened_at_shijin": None,
+        }
+        injury[field] = 1
+        state = GameState(
+            player=CharacterRecord(
+                character_id="player", name="주인공", hp=100, max_hp=100,
+                injuries=[injury],
+            ),
+            world_tick_shijin=0,
+        )
+        with pytest.raises(ValueError, match="later than the current world tick"):
+            advance_world_time_on_canonical_calendar(
+                state, elapsed_shijin=1, world_preconditions_by_tick={},
+            )
