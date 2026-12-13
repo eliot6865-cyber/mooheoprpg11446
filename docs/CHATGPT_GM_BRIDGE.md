@@ -56,6 +56,7 @@ ChatGPT가 제안하는 명령은 다음과 같은 개념적 형식으로 제한
   "format_version": 1,
   "rule_version": "1.1",
   "world_version": "2.0",
+  "rules_hash": "sha256:현재_정본_해시",
   "expected_world_tick": 0,
   "action": "기존 Worker에서 지원하는 action 이름",
   "payload": {},
@@ -63,7 +64,7 @@ ChatGPT가 제안하는 명령은 다음과 같은 개념적 형식으로 제한
 }
 ```
 
-- `expected_world_tick`이 현재 값과 다르면 오래된 명령으로 거부한다.
+- `rules_hash`와 `expected_world_tick`이 현재 값과 다르면 오래되거나 다른 정본의 명령으로 거부한다.
 - action은 기존 Worker의 명시적 allowlist와 일치해야 한다. 임의 Python 실행, 임의 함수명, 직접 GameState 덮어쓰기, XP/화폐/아이템 직접 지급은 허용하지 않는다.
 - payload의 대상 ID와 선택값은 현재 플레이어 read model 및 엔진 상태에서 재검증한다.
 - 한 번의 플레이어 선언을 여러 상태 변경으로 확대 해석하지 않는다. 여러 행동이 필요한 경우 엔진 결과를 확인한 뒤 다음 명령을 별도로 제안한다.
@@ -80,9 +81,13 @@ ChatGPT가 제안하는 명령은 다음과 같은 개념적 형식으로 제한
 - iPhone Safari에서 컨텍스트 전달과 명령 반환 흐름을 실제 확인한다.
 - 무료 운영비 0원을 유지한다.
 
+## 구현 기록
+
+- 2026-12-13: 도움말 패널에 플레이어 공개 read model 기반 GM 컨텍스트 생성, JSON 명령 붙여넣기, 정본 버전/해시·세계 시각·기존 action allowlist 확인 후 로컬 엔진 실행, 실행 결과와 갱신된 공개 상태를 ChatGPT에 돌려주는 수동 핸드오프 UI를 추가했다. 이 UI는 자동 ChatGPT 연결이 아니며, 브라우저에서 사용자가 직접 복사·붙여넣기해야 한다. 브라우저 종단 테스트 전이므로 완료 판정은 보류한다.
+
 ## 미완료 사항
 
-- 브라우저 UI의 GM 컨텍스트 내보내기 및 명령 가져오기/검증 연결.
+- 브라우저 종단 테스트 및 명령 payload 검증 보강.
 - 공개 read model의 민감 정보 경계 감사.
 - Worker action allowlist 및 JSON schema 검증.
 - 브라우저 종단 테스트와 iOS Safari 실기기 테스트.
