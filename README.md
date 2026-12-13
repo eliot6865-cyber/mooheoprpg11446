@@ -133,3 +133,10 @@ NPC 혼인 의사 판단은 월드 시계에서 각 당사자가 독립적으로
 - NPC 실전 행동으로 무공·초식 숙련과 실전 통찰 XP를 획득한다. 전투 종료 후에는 명시된 재능/무공 성장 자료를 근거로 한 번의 자율 수련 목표·일정을 생성하고, 기존 플레이어 수련의 재능별 XP 및 D100 품질 구간을 재사용한다.
 - 최신 CI run 49066231625 / commit c53807db13031db80710c0c058194f577318678d: **1,199 passed / 0 failed**. Browser JavaScript syntax, Docker build, container startup, /health smoke test 통과.
 - 진행 원장 docs/PROGRESS_LEDGER.md: **90.9%** (단계별 100/95/95/92/99/99/96/76/90/67). NPC 성격 기반 장기 목표와 수련 외 장기 목표는 미완료다.
+
+
+### 2026-12-13 인벤토리 증여 UI 연결
+
+- 인벤토리 패널에서 주인공이 직접 소유·보유하고 같은 장소에 있는 물품 전체 수량을 같은 장소 NPC에게 증여할 수 있다. 서버는 인증 세션, 소유/보유, 동일 위치, 세계 시계를 검증한다.
+- 최신 CI run 49066701548 / commit 33b16c5423859b536a33e220654fc7b52b665670: **1,202 passed / 0 failed**. Browser JavaScript syntax, Docker build, container startup, /health smoke test 통과.
+- 진행 원장 docs/PROGRESS_LEDGER.md: **91.0%** (단계별 100/95/95/92/99/99/96/77/90/67). 장비 장착/해제, 지도·이미지, 추가 도감/상호작용, 무료 영속 호스팅 확정 및 실제 외부 운영 검증은 미완료다.
