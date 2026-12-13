@@ -3,6 +3,7 @@ import pytest
 from app.domain.models import CharacterRecord, GameState, QuestRecord
 from app.services.quests import (
     accept_quest,
+    expire_due_quest_participations,
     claim_quest_currency_reward,
     allocate_quest_shared_reward,
     record_quest_contribution,
@@ -823,3 +824,92 @@ def test_quest_combat_damage_contribution_uses_real_quest_linked_combat_action(m
         if p.quest_id == "quest-1" and p.character_id == "player"
     )
     assert player_participation.contribution["combat"]["damage"] == 100.0
+
+
+
+def test_exclusive_quest_participant_fails_at_deadline_and_releases_reservation():
+    state = GameState(
+        player=CharacterRecord(character_id="player", name="주인공"),
+        npcs=[CharacterRecord(character_id="npc-a", name="甲")],
+        quests=[QuestRecord(
+            quest_id="deadline-exclusive", grade="B", acceptance_mode="선점",
+            deadline=2, status="모집중",
+        )],
+    )
+    accepted = accept_quest(
+        state, quest_id="deadline-exclusive", character_id="npc-a", current_shijin=0,
+    )
+    at_one = GameState.model_validate({**accepted.model_dump(), "world_tick_shijin": 1})
+    before_deadline = expire_due_quest_participations(
+        at_one, current_shijin=1, occurred_at="서기 900년 1월 1일 축시",
+    )
+    assert before_deadline.quest_participations[0].status == "수락"
+    assert before_deadline.events == []
+
+    at_two = GameState.model_validate({**accepted.model_dump(), "world_tick_shijin": 2})
+    expired = expire_due_quest_participations(
+        at_two, current_shijin=2, occurred_at="서기 900년 1월 1일 묘시",
+    )
+    assert expired.quest_participations[0].status == "실패"
+    assert expired.quests[0].status == "모집중"
+    assert expired.quests[0].reserved_by is None
+    assert expired.quests[0].reservation_started_at_shijin is None
+    assert expired.quests[0].reopen_at_shijin == 2
+    assert len(expired.events) == 1
+    assert expired.events[0].event_type == "퀘스트 참여 결과"
+    assert expired.events[0].result == "기한 만료"
+
+    repeated = expire_due_quest_participations(
+        expired, current_shijin=2, occurred_at="서기 900년 1월 1일 묘시",
+    )
+    assert len(repeated.events) == 1
+
+
+def test_cooperative_quest_deadlines_expire_each_participant_independently():
+    state = GameState(
+        player=CharacterRecord(character_id="player", name="주인공"),
+        npcs=[
+            CharacterRecord(character_id="npc-a", name="甲"),
+            CharacterRecord(character_id="npc-b", name="乙"),
+        ],
+        quests=[QuestRecord(
+            quest_id="deadline-coop", acceptance_mode="협력",
+            deadline=2, status="모집중",
+        )],
+    )
+    state = accept_quest(
+        state, quest_id="deadline-coop", character_id="npc-a", current_shijin=0,
+    )
+    at_one = GameState.model_validate({**state.model_dump(), "world_tick_shijin": 1})
+    state = accept_quest(
+        at_one, quest_id="deadline-coop", character_id="npc-b", current_shijin=1,
+    )
+    at_two = GameState.model_validate({**state.model_dump(), "world_tick_shijin": 2})
+    expired = expire_due_quest_participations(
+        at_two, current_shijin=2, occurred_at="서기 900년 1월 1일 묘시",
+    )
+    statuses = {item.character_id: item.status for item in expired.quest_participations}
+    assert statuses == {"npc-a": "실패", "npc-b": "수락"}
+    assert expired.quests[0].status == "진행중"
+    assert len(expired.events) == 1
+
+
+@pytest.mark.parametrize("deadline", [None, True, 0, -1, "72", 1.5])
+def test_invalid_or_missing_quest_deadline_does_not_expire_participation(deadline):
+    state = GameState(
+        player=CharacterRecord(character_id="player", name="주인공"),
+        npcs=[CharacterRecord(character_id="npc-a", name="甲")],
+        quests=[QuestRecord(
+            quest_id="deadline-invalid", acceptance_mode="협력",
+            deadline=deadline, status="모집중",
+        )],
+    )
+    state = accept_quest(
+        state, quest_id="deadline-invalid", character_id="npc-a", current_shijin=0,
+    )
+    at_twenty = GameState.model_validate({**state.model_dump(), "world_tick_shijin": 20})
+    updated = expire_due_quest_participations(
+        at_twenty, current_shijin=20, occurred_at="서기 900년 1월 2일 자시",
+    )
+    assert updated.quest_participations[0].status == "수락"
+    assert updated.events == []
