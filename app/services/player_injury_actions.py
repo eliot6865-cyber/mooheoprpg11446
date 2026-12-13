@@ -4,7 +4,7 @@ from uuid import uuid4
 
 from app.domain.models import EventRecord, GameState, InjuryRecord
 from app.domain.calendar import format_world_datetime
-from app.services.injuries import begin_injury_treatment
+from app.services.injuries import begin_injury_treatment, complete_injury_treatment
 
 
 _MEDICAL_OCCUPATION_TERMS = ("의원", "의술", "의방", "약방", "의사")
@@ -166,6 +166,55 @@ class PlayerInjuryActions:
                 "player": updated_player.model_dump(),
                 "events": [*state.events, event.model_dump()],
             })
+
+        return self._session.apply(
+            transition,
+            expected_world_tick=expected_world_tick,
+        )
+
+    def complete_treatment(
+        self,
+        injury_id: str,
+        *,
+        expected_world_tick: int | None = None,
+    ) -> GameState:
+        """Complete treatment only after the canonical severity duration and a local physician check."""
+        def transition(state: GameState) -> GameState:
+            player_id = self._player_id(state)
+            player = state.player
+            location_id = _location_id(player.location)
+            if not location_id:
+                raise ValueError("player must have a known location for medical treatment")
+            if any(
+                item.player_id == player_id and item.status == "이동중"
+                for item in state.player_travels
+            ):
+                raise ValueError("player cannot complete treatment while traveling")
+            if any(
+                item.status == "진행중" and player_id in item.participant_ids
+                for item in state.combat_encounters
+            ):
+                raise ValueError("player cannot complete treatment during active combat")
+            available_doctor = any(
+                _location_id(npc.location) == location_id
+                and any(term in _occupation_text(npc.occupation) for term in _MEDICAL_OCCUPATION_TERMS)
+                and not (isinstance(npc.hp, int) and npc.hp <= 0)
+                and not (isinstance(npc.life_status, str) and npc.life_status in {"사망", "사망 확정"})
+                and not _has_active_incapacitating_injury(npc)
+                and not any(travel.npc_id == npc.character_id and travel.status == "이동중" for travel in state.npc_travels)
+                and not any(encounter.status == "진행중" and npc.character_id in encounter.participant_ids for encounter in state.combat_encounters)
+                for npc in state.npcs
+            )
+            if not available_doctor:
+                raise ValueError("no available medical NPC is present at the player's location")
+            return complete_injury_treatment(
+                state,
+                character_id=player_id,
+                injury_id=injury_id,
+                event_id=f"injury-treatment-complete:{uuid4()}",
+                occurred_at=format_world_datetime(state.world_tick_shijin),
+                current_shijin=state.world_tick_shijin,
+            )
 
         return self._session.apply(
             transition,
