@@ -50,6 +50,8 @@
   const playerOpportunityForm = document.getElementById("player-opportunity-form");
   const playerOpportunityResult = document.getElementById("player-opportunity-result");
   const playerTravelForm = document.getElementById("player-travel-form");
+  const playerTravelDestination = document.getElementById("player-travel-destination");
+  const playerTravelDestinationList = document.getElementById("player-travel-destination-list");
   const playerTravelStop = document.getElementById("player-travel-stop");
   const playerTravelResult = document.getElementById("player-travel-result");
   const playerRecoveryForm = document.getElementById("player-recovery-form");
@@ -182,6 +184,37 @@
     }
     if (eligible.some(item => item.item_id === previous)) inventoryTransferItem.value = previous;
     inventoryTransferItem.disabled = eligible.length === 0;
+  }
+
+  function populatePlayerTravelDestinationOptions() {
+    if (!playerTravelDestinationList || !playerReadModel) return;
+    playerTravelDestinationList.replaceChildren();
+    const destinations = playerReadModel.direct_travel_destinations || [];
+    const isTraveling = (playerReadModel.player_travel || []).some(item => item.status === "이동중");
+    if (!destinations.length) {
+      const empty = document.createElement("p");
+      empty.textContent = "현재 위치에서 직접 연결된 목적지가 없습니다. 다른 알려진 목적지 ID를 입력하면 서버가 전체 경로망에서 확인합니다.";
+      playerTravelDestinationList.append(empty);
+      return;
+    }
+    for (const destination of destinations) {
+      const row = document.createElement("div");
+      row.className = "travel-destination-option";
+      const label = document.createElement("span");
+      label.textContent = `${destination.location_id} · 직접 연결 경로 ${destination.route_count}개`;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "preview-submit";
+      button.textContent = "목적지 입력";
+      button.disabled = isTraveling;
+      button.addEventListener("click", () => {
+        playerTravelDestination.value = destination.location_id;
+        playerTravelDestination.focus();
+        playerTravelResult.textContent = `목적지 ${destination.location_id} 선택됨 · 이동 시작을 누르면 서버가 최단 경로와 소지 중량을 검증합니다.`;
+      });
+      row.append(label, button);
+      playerTravelDestinationList.append(row);
+    }
   }
 
   let savePanelRequest = 0;
@@ -415,6 +448,7 @@
     if (index === 2) populateInjuryTreatmentOptions();
     playerRecoveryControls.hidden = index !== 21;
     playerTravelControls.hidden = index !== 19;
+    if (index === 19) populatePlayerTravelDestinationOptions();
     playerOpportunityControls.hidden = index !== 25;
     questAcceptControls.hidden = index !== 13;
     questCompleteControls.hidden = index !== 13;
