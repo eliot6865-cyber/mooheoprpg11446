@@ -230,6 +230,15 @@ try {
   await page.waitForTimeout(1_500);
   const idleSnapshot = await page.evaluate(() => window.localGameEngine.snapshot());
   assert.equal(idleSnapshot.state.world_tick_shijin, uiRestored.worldTick, "Idle browser time advanced the game world");
+
+  // World time advances only after an explicit player action.
+  await page.locator("#advance-world-time").click();
+  await page.waitForFunction(async expectedTick => {
+    const snapshot = await window.localGameEngine.snapshot();
+    return snapshot.state.world_tick_shijin === expectedTick + 1;
+  }, uiRestored.worldTick, { timeout: 30_000 });
+  const explicitlyAdvanced = await page.evaluate(() => window.localGameEngine.snapshot());
+  assert.equal(explicitlyAdvanced.state.world_tick_shijin, uiRestored.worldTick + 1, "Explicit time action did not advance exactly one shijin");
   await page.close();
   await new Promise(resolve => setTimeout(resolve, 1_500));
   page = await browserContext.newPage();
@@ -244,7 +253,7 @@ try {
     return panel && !panel.hidden;
   }, null, { timeout: 60_000 });
   const afterClosedTab = await page.evaluate(() => window.localGameEngine.snapshot());
-  assert.equal(afterClosedTab.state.world_tick_shijin, uiRestored.worldTick, "Closing the game advanced the world clock");
+  assert.equal(afterClosedTab.state.world_tick_shijin, explicitlyAdvanced.state.world_tick_shijin, "Closing the game advanced the world clock");
   assert.equal(afterClosedTab.state.player?.name, uiRestored.playerName, "Closing the game lost the local player");
   assert.deepEqual(localApiRequests, [], "Local UI attempted to call a server API or account endpoint");
   assert.deepEqual(pageErrors, [], "Real local UI raised an uncaught browser error");
