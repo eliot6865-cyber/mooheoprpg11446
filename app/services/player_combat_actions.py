@@ -462,9 +462,7 @@ class PlayerCombatActions:
             player_injury = calculate_active_combat_stat_penalties(player)
             actor_agility = max(
                 1,
-                player.core_stats["AGI"]
-                - player_load["agi_penalty"]
-                - player_injury.get("AGI", 0),
+                player.core_stats["AGI"] - player_load["agi_penalty"],
             )
             actor_stars, actor_mastered = _movement_mastery(player)
             pursuer_profiles = []
@@ -475,14 +473,13 @@ class PlayerCombatActions:
                 injury = calculate_active_combat_stat_penalties(opponent)
                 agility = max(
                     1,
-                    opponent.core_stats["AGI"]
-                    - load["agi_penalty"]
-                    - injury.get("AGI", 0),
+                    opponent.core_stats["AGI"] - load["agi_penalty"],
                 )
+                injury_penalty = injury.get("AGI", 0)
                 stars, mastered = _movement_mastery(opponent)
-                chase_score = agility + stars * 5 + (10 if mastered else 0)
-                pursuer_profiles.append((chase_score, agility, stars, mastered))
-            _, pursuer_agility, pursuer_stars, pursuer_mastered = max(
+                chase_score = agility - injury_penalty + stars * 5 + (10 if mastered else 0)
+                pursuer_profiles.append((chase_score, agility, stars, mastered, injury_penalty))
+            _, pursuer_agility, pursuer_stars, pursuer_mastered, pursuer_injury_penalty = max(
                 pursuer_profiles,
                 key=lambda item: item[0],
             )
@@ -494,6 +491,7 @@ class PlayerCombatActions:
                 actor_movement_mastered=actor_mastered,
                 pursuer_movement_mastered=pursuer_mastered,
                 actor_agility_injury_penalty=player_injury.get("AGI", 0),
+                pursuer_agility_injury_penalty=pursuer_injury_penalty,
                 route_travel_time_shijin=route_time,
                 route_distance_li=route_distance,
                 pursuer_count=len(opponents),
@@ -532,6 +530,7 @@ class PlayerCombatActions:
                     "actor_movement_mastery_stars": actor_stars,
                     "pursuer_movement_mastery_stars": pursuer_stars,
                     "actor_agility_injury_penalty": player_injury.get("AGI", 0),
+                    "pursuer_agility_injury_penalty": pursuer_injury_penalty,
                     "pursuer_count": len(opponents),
                 },
                 result="후퇴 성공" if succeeded else "후퇴 실패",
