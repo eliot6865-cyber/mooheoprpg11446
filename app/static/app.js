@@ -894,6 +894,11 @@
         if (opponentIds.length) payload.opponent_ids = opponentIds;
         else delete payload.opponent_ids;
       }
+      if (formId === "combat-response-form") {
+        for (const field of ["martial_art_id", "technique_id"]) {
+          if (!String(payload[field] || "").trim()) delete payload[field];
+        }
+      }
       const submit = form.querySelector("button[type='submit']");
       const resultNode = document.getElementById("combat-action-result");
       submit.disabled = true;
