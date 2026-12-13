@@ -744,7 +744,7 @@
     return 'Chinese historical martial arts ' + (type || 'artifact') + ' ' + name;
   }
   const itemImageCache = new Map();
-  const itemImagePrefix = "wuxia-rpg-item-image-v4:";
+  const itemImagePrefix = "wuxia-rpg-item-image-v5:";
   function readItemImage(item) {
     const id = String(item?.item_id || item?.id || item?.uuid || item?.name || item?.title || "");
     if (!id) return null;
@@ -764,8 +764,8 @@
     if (/책|비급|서책|scroll|manual/i.test(label) && /book|scroll|manual|manuscript|calligraphy|古籍|武備志/i.test(title)) score += 80;
     if (/약|환|영약|herb|pill|elixir/i.test(label) && /herb|medicine|pill|porcelain|药|藥/i.test(title)) score += 80;
     if (/wubei|武備志|muyed|도보통지|historical|antique|traditional/i.test(title)) score += 25;
-    if (/illustration|painting|drawing|artwork|manhua|comic|anime|woodblock/i.test(title)) score += 45;
-    if (/anime|game|modern|replica|cosplay|toy|logo|icon/i.test(title)) score -= 120;
+    if (/illustration|painting|drawing|artwork|manhua|comic|anime|woodblock|print|scroll|mural/i.test(title)) score += 45;
+    if (/game|modern|replica|cosplay|toy|logo|icon/i.test(title)) score -= 120;
     const info = page.imageinfo?.[0] || {}, width = Number(info.width || 0), height = Number(info.height || 0);
     if (width >= 900 || height >= 900) score += 25;
     else if (width < 400 || height < 400) score -= 40;
@@ -804,7 +804,7 @@
               return info?.thumburl?.startsWith("https://upload.wikimedia.org/")
                 && info?.descriptionurl?.startsWith("https://commons.wikimedia.org/")
                 && Math.max(Number(info.width || 0),Number(info.height || 0)) >= 700
-                && /illustration|painting|drawing|artwork|manhua|comic|anime|woodblock|wubei|武備志|武备志|圖譜|图谱/i.test(String(page.title || ""));
+                ;
             }).sort((x,y) => scoreItemImage(y,item)-scoreItemImage(x,item));
             if (!candidates.length || scoreItemImage(candidates[0],item) < 0) continue;
             const best=candidates[0], info=best.imageinfo[0];
@@ -835,42 +835,53 @@
   }
 
 
-  const generatedCharacterArt = Object.freeze({
-    // 소연화: 정본 roster의 여성 검객. 동일 인물은 캠페인 UUID와 무관하게
-    // 동일한 오리지널 캐릭터 디자인을 사용한다.
-    "소연화": { artId: "npc-so-yeonhwa-v1", src: "./static/art/characters/so-yeonhwa.webp" }
-  });
-  async function attachCharacterImage(container, person) {
-    const name = String(person?.name || person?.person_name || person?.display_name || person?.title || "강호 인물").trim();
-    const identity = String(person?.npc_id || person?.character_id || person?.person_id || name);
-    const art = generatedCharacterArt[name];
-    if (!art) {
-      container.replaceChildren();
-      container.classList.add("image-unavailable");
-      container.setAttribute("aria-hidden", "true");
-      return;
-    }
-    const key = "wuxia-rpg-generated-character-art-v1:" + encodeURIComponent(identity);
-    let stored = null;
-    try { stored = JSON.parse(localStorage.getItem(key) || "null"); } catch {}
-    // Keep the entity's chosen art stable across panels and reloads.
-    const selected = stored?.artId === art.artId ? stored : art;
-    if (selected === art) {
-      try { localStorage.setItem(key, JSON.stringify(art)); } catch {}
-    }
-    const img = document.createElement("img");
-    img.src = new URL(selected.src, document.baseURI).href;
-    img.alt = name + " 캐릭터 일러스트";
-    img.loading = "lazy";
-    img.decoding = "async";
-    img.onerror = () => { container.replaceChildren(); container.classList.add("image-unavailable"); };
-    container.classList.remove("image-unavailable");
-    container.classList.add("generated-character-art");
-    container.replaceChildren(img);
+  const characterImageCache = new Map();
+  const characterImagePrefix = "wuxia-rpg-character-image-v2:";
+  function scoreCharacterImage(page) {
+    const title = String(page.title || "").toLowerCase(); let score = 0;
+    if (/illustration|painting|drawing|artwork|manhua|comic|anime|woodblock|mural|scroll|portrait|print/i.test(title)) score += 45;
+    if (/woman|female|lady|swordswoman|warrior|武女|女俠|女侠|仕女|美人|劍客|剑客/i.test(title)) score += 35;
+    if (/sword|sabre|martial|武術|武术|劍|剑|刀/i.test(title)) score += 25;
+    if (/photograph|photography|photo|selfie|statue|sculpture|cosplay|modern|logo/i.test(title)) score -= 100;
+    const info = page.imageinfo?.[0] || {}; if (Math.max(Number(info.width || 0),Number(info.height || 0)) >= 900) score += 20;
+    if (Math.min(Number(info.width || 0),Number(info.height || 0)) < 350) score -= 35; return score;
   }
-
+  async function findCommonsIllustration(queries, scorer, minimumScore = 0) {
+    for (const query of [...new Set(queries.filter(Boolean))]) {
+      try {
+        const params = new URLSearchParams({action:"query",generator:"search",gsrsearch:query,gsrnamespace:"6",gsrlimit:"50",prop:"imageinfo",iiprop:"url|extmetadata|size",iiurlwidth:"1400",format:"json",origin:"*"});
+        const response = await fetch("https://commons.wikimedia.org/w/api.php?" + params.toString(), {headers:{"Accept":"application/json"}}); if (!response.ok) continue;
+        const data = await response.json();
+        const candidates = Object.values(data.query?.pages || {}).filter(page => { const info=page.imageinfo?.[0]; return info?.thumburl?.startsWith("https://upload.wikimedia.org/") && info?.descriptionurl?.startsWith("https://commons.wikimedia.org/") && Math.max(Number(info.width||0),Number(info.height||0))>=600; }).sort((x,y)=>scorer(y)-scorer(x));
+        if (!candidates.length || scorer(candidates[0]) < minimumScore) continue;
+        const chosen=candidates[0], info=chosen.imageinfo[0], meta=info.extmetadata||{};
+        return {src:info.thumburl,page:info.descriptionurl,title:String(chosen.title||"").replace(/^File:/,""),artist:String(meta.Artist?.value||"").replace(/<[^>]*>/g,"").trim(),license:String(meta.LicenseShortName?.value||"라이선스 정보 확인").replace(/<[^>]*>/g,"").trim()};
+      } catch { /* Try the next descriptive search phrase. */ }
+    } return null;
+  }
+  async function attachCharacterImage(container, person) {
+    const name=String(person?.name||person?.person_name||person?.display_name||person?.title||"강호 인물").trim();
+    const identity=String(person?.npc_id||person?.character_id||person?.person_id||person?.id||name), key=characterImagePrefix+encodeURIComponent(identity);
+    try {
+      let photo=characterImageCache.get(key);
+      if (!photo) { try { photo=JSON.parse(localStorage.getItem(key)||"null"); } catch {} }
+      if (!photo?.src?.startsWith("https://upload.wikimedia.org/") || !photo?.page?.startsWith("https://commons.wikimedia.org/")) photo=null;
+      if (!photo) {
+        const gender=String(person?.gender||person?.sex||"");
+        const queries=["Chinese traditional painting "+name+" wuxia martial artist character portrait illustration",(/여|female|woman/i.test(gender)?"Chinese female swordswoman":"Chinese martial artist")+" manhua illustration traditional costume","Chinese historical figure portrait handscroll painting warrior traditional clothing","Chinese woodblock print martial arts warrior character illustration"];
+        photo=await findCommonsIllustration(queries,scoreCharacterImage,0); if (!photo) throw new Error("No matched reusable character illustration");
+        characterImageCache.set(key,photo); try { localStorage.setItem(key,JSON.stringify(photo)); } catch {}
+      }
+      if (!container.isConnected) return;
+      const image=document.createElement("img"); image.src=photo.src; image.alt=name+" 인물 삽화"; image.loading="lazy"; image.decoding="async"; image.referrerPolicy="no-referrer";
+      image.onerror=()=>{container.replaceChildren();container.classList.add("image-unavailable");};
+      const credit=document.createElement("a");credit.href=photo.page;credit.target="_blank";credit.rel="noopener noreferrer";credit.textContent="그림 출처";
+      const caption=document.createElement("small");caption.className="image-credit";caption.append(credit,document.createTextNode(" · "+(photo.artist||"작가 정보")+" · "+photo.license));
+      container.classList.remove("image-unavailable","generated-character-art");container.classList.add("web-character-art");container.replaceChildren(image,caption);
+    } catch { container.replaceChildren();container.classList.add("image-unavailable");container.setAttribute("aria-hidden","true"); }
+  }
   const sceneImageCache = new Map();
-  const sceneImageStoragePrefix = "wuxia-rpg-context-image-v3:";
+  const sceneImageStoragePrefix = "wuxia-rpg-context-image-v4:";
   let sceneImageRequest = 0;
   function getSceneImageCacheKey(index) {
     const identity = playerReadModel?.character_sheet?.identity || {};
@@ -939,19 +950,19 @@
     try {
       let photo = sceneImageCache.get(cacheKey) || readStoredSceneImage(cacheKey);
       if (!photo) {
-        const params = new URLSearchParams({ action:"query", generator:"search", gsrsearch:query+" wuxia manhua anime illustration digital painting -modern -western fantasy", gsrnamespace:"6", gsrlimit:"12", prop:"imageinfo", iiprop:"url|extmetadata", iiurlwidth:"1200", format:"json", origin:"*" });
+        const params = new URLSearchParams({ action:"query", generator:"search", gsrsearch:query+" Chinese painting illustration traditional martial arts woodblock print -photograph -modern -western fantasy", gsrnamespace:"6", gsrlimit:"12", prop:"imageinfo", iiprop:"url|extmetadata", iiurlwidth:"1200", format:"json", origin:"*" });
         const response = await fetch("https://commons.wikimedia.org/w/api.php?"+params.toString(), { headers:{ "Accept":"application/json" } });
         if (!response.ok) throw new Error("이미지 검색 응답 오류");
         const data = await response.json();
         const pages = Object.values(data.query?.pages || {});
         const candidates = pages.filter(page => page.imageinfo?.[0]?.thumburl?.startsWith("https://upload.wikimedia.org/")
           && page.imageinfo?.[0]?.descriptionurl?.startsWith("https://commons.wikimedia.org/")
-          && /illustration|painting|drawing|artwork|manhua|comic|anime/i.test(String(page.title || "")));
+          && Math.max(Number(page.imageinfo?.[0]?.width || 0),Number(page.imageinfo?.[0]?.height || 0)) >= 600);
         if (!candidates.length) throw new Error("관련 이미지를 찾지 못했습니다.");
         const chosen = candidates.sort((a,b) => {
           const score = page => {
             const title = (page.title || "").toLowerCase();
-            return ["wuxia","martial","chinese","painting","illustration","drawing","artwork","manhua","comic","anime"].reduce((n,word) => n + (title.includes(word) ? 2 : 0),0);
+            return ["wuxia","martial","chinese","painting","illustration","drawing","artwork","manhua","comic","anime","woodblock","print","scroll","mural"].reduce((n,word) => n + (title.includes(word) ? 3 : 0),0) - (/photograph|photo|statue|sculpture/i.test(title) ? 100 : 0);
           };
           return score(b)-score(a);
         })[0];
