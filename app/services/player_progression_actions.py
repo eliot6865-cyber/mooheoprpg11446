@@ -3,7 +3,7 @@
 XP and breakthrough outcomes are explicit inputs. This adapter does not award XP,
 infer training quality, or decide whether a breakthrough succeeded.
 """
-from app.domain.models import GameState
+from app.domain.models import CharacterRecord, GameState
 from app.services.character_progression import (
     apply_core_stat_xp,
     apply_hp_recovery,
@@ -13,6 +13,7 @@ from app.services.character_progression import (
     resolve_character_realm_breakthrough,
 )
 from app.services.session import GameSession
+from app.rules.calculations import calculate_max_mp
 
 
 class PlayerProgressionActions:
@@ -141,6 +142,7 @@ class PlayerProgressionActions:
         activity: str,
         elapsed_shijin: int,
         *,
+        meditation_method_id: str | None = None,
         expected_world_tick: int | None = None,
     ) -> GameState:
         """Apply canonical rest/sleep/meditation recovery with one world-time transition.
@@ -156,6 +158,11 @@ class PlayerProgressionActions:
         }
         if activity not in recovery_modes:
             raise ValueError("activity must be rest, sleep, or meditation")
+        if meditation_method_id is not None:
+            if not isinstance(meditation_method_id, str) or not meditation_method_id.strip():
+                raise ValueError("meditation_method_id must be a non-empty string")
+            if activity != "meditation":
+                raise ValueError("a meditation method can only be selected for meditation")
         hp_activity, mp_activity = recovery_modes[activity]
 
         def apply_recovery(state: GameState) -> GameState:
@@ -170,6 +177,68 @@ class PlayerProgressionActions:
             player = state.player
             if player.max_hp is None or player.max_mp is None:
                 raise ValueError("known maximum HP and MP are required for recovery")
+            method_recovery_per_shijin = None
+            if activity == "meditation":
+                previous_method_id = player.meridians_dantian.get("active_meditation_method_id")
+                method = None
+                if meditation_method_id is not None:
+                    method = next(
+                        (art for art in player.martial_arts if art.martial_art_id == meditation_method_id),
+                        None,
+                    )
+                    if method is None or "심법" not in (method.category or ""):
+                        raise ValueError("selected meditation method must be a known 심법")
+
+                next_method_id = method.martial_art_id if method is not None else None
+                data = dict(player.meridians_dantian)
+                if next_method_id is None:
+                    data.pop("active_meditation_method_id", None)
+                else:
+                    data["active_meditation_method_id"] = next_method_id
+
+                next_max_mp = player.max_mp
+                if method is not None and method.meditation_max_mp_override is not None:
+                    next_max_mp = method.meditation_max_mp_override
+                elif method is not None and (
+                    data.get("meridian_capacity") is not None
+                    and data.get("dantian_capacity") is not None
+                    and player.realm is not None
+                    and player.realm_stage is not None
+                ):
+                    next_max_mp = calculate_max_mp(
+                        data["meridian_capacity"], data["dantian_capacity"],
+                        player.realm, player.realm_stage,
+                    )
+                elif method is None and previous_method_id is not None:
+                    if (
+                        data.get("meridian_capacity") is None
+                        or data.get("dantian_capacity") is None
+                        or player.realm is None
+                        or player.realm_stage is None
+                    ):
+                        raise ValueError("capacity and realm data are required to return to standard meditation MP")
+                    next_max_mp = calculate_max_mp(
+                        data["meridian_capacity"], data["dantian_capacity"],
+                        player.realm, player.realm_stage,
+                    )
+                elif (
+                    method is not None
+                    and previous_method_id is not None
+                    and previous_method_id != next_method_id
+                ):
+                    raise ValueError("capacity and realm data are required to switch meditation methods")
+
+                if player.mp is not None and player.mp > next_max_mp:
+                    raise ValueError("current MP cannot exceed the selected meditation maximum MP")
+                if data != player.meridians_dantian or next_max_mp != player.max_mp:
+                    player = CharacterRecord.model_validate({
+                        **player.model_dump(),
+                        "meridians_dantian": data,
+                        "max_mp": next_max_mp,
+                    })
+                if method is not None:
+                    method_recovery_per_shijin = method.meditation_recovery_per_shijin
+
             if hp_activity is not None:
                 player = apply_hp_recovery(
                     player,
@@ -182,6 +251,7 @@ class PlayerProgressionActions:
                 max_mp=player.max_mp,
                 activity=mp_activity,
                 duration_shijin=elapsed_shijin,
+                verified_method_recovery_per_shijin=method_recovery_per_shijin,
             )
             return state.model_copy(update={"player": player})
 
