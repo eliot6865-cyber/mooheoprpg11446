@@ -860,48 +860,25 @@
     renderPlayerPanel(currentPanelIndex);
   });
 
-  playerDeathRestoreButton.addEventListener("click", async () => {
+  playerDeathRestoreButton.addEventListener("click", () => {
     if (!playerReadModel?.player_death?.is_dead || playerDeathRestoreBusy) return;
-    playerDeathRestoreBusy = true;
-    playerDeathRestoreButton.disabled = true;
-    playerDeathResult.textContent = "계정 저장본 중 사망 이전의 가장 최근 검증 완료본을 확인하고 있습니다...";
-    try {
-      const savesResponse = await fetch("/api/v1/player/saves", {
-        headers: { Accept: "application/json" }, credentials: "same-origin"
-      });
-      const savesPayload = await savesResponse.json();
-      if (!savesResponse.ok) throw new Error(savesPayload.detail || "저장본 목록을 불러오지 못했습니다.");
-      const eligible = (savesPayload.saves || [])
-        .filter(save => save.validation_result === "검증 통과" && save.player_deceased !== true)
-        .sort((a, b) => b.save_version - a.save_version);
-      const target = eligible[0];
-      if (!target) throw new Error("사망 이전의 검증 완료 저장본이 없습니다. 외부 검증이 완료된 저장본이 있어야 복원할 수 있습니다.");
-      const rollbackResponse = await fetch(`/api/v1/player/saves/${encodeURIComponent(target.save_id)}/rollback`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        credentials: "same-origin",
-        body: JSON.stringify({ expected_world_tick: playerReadModel.dashboard.world_clock.tick })
-      });
-      const rollbackPayload = await rollbackResponse.json();
-      if (!rollbackResponse.ok) throw new Error(rollbackPayload.detail || "저장본 복원에 실패했습니다.");
-      const viewResponse = await fetch("/api/v1/player/view", {
-        headers: { Accept: "application/json" }, credentials: "same-origin"
-      });
-      const restoredView = await viewResponse.json();
-      if (!viewResponse.ok) throw new Error(restoredView.detail || "복원된 플레이 상태를 불러오지 못했습니다.");
-      if (restoredView.player_death?.is_dead) throw new Error("선택한 저장본에도 사망 상태가 기록되어 있어 플레이를 재개할 수 없습니다.");
-      playerReadModel = restoredView;
-      playerGameEnded = false;
-      playerDeathResult.textContent = `저장본 ${target.save_id} (버전 ${target.save_version})으로 복원했습니다.`;
-      renderPlayerPanel(currentPanelIndex);
-    } catch (error) {
-      playerDeathResult.textContent = `복원할 수 없습니다: ${error.message}`;
-    } finally {
-      playerDeathRestoreBusy = false;
-      playerDeathRestoreButton.disabled = false;
-    }
+    const fileInput = document.createElement("input");
+    fileInput.type = "file"; fileInput.accept = "application/json,.json"; fileInput.hidden = true;
+    fileInput.addEventListener("change", async () => {
+      const file = fileInput.files && fileInput.files[0]; if (!file) return;
+      playerDeathRestoreBusy = true; playerDeathRestoreButton.disabled = true;
+      playerDeathResult.textContent = "선택한 이전 세이브 파일의 형식과 정본 버전을 확인하고 있습니다...";
+      try {
+        const snapshot = await window.localGameEngine.importSave(await file.text());
+        playerReadModel = snapshot.player;
+        playerGameEnded = Boolean(playerReadModel?.player_death?.is_dead);
+        playerDeathResult.textContent = playerGameEnded ? "가져온 저장본도 사망 상태입니다. 다른 이전 세이브 파일을 선택해 주세요." : "이전 세이브 파일을 복원했습니다. 외부 검증 상태는 미검증입니다.";
+        renderPlayerPanel(currentPanelIndex);
+      } catch (error) { playerDeathResult.textContent = "복원할 수 없습니다: " + error.message; }
+      finally { playerDeathRestoreBusy = false; playerDeathRestoreButton.disabled = false; fileInput.remove(); }
+    });
+    document.body.append(fileInput); fileInput.click();
   });
-
   function wireCombatForm(formId, action, resultLabel) {
     const form = document.getElementById(formId); if (!form) return;
     form.addEventListener("submit", async (event) => {
@@ -1147,7 +1124,7 @@
     });
     lines.push("", "아직 확정되지 않은 생성 항목");
     result.unresolved_creation_fields.forEach((field) => lines.push(`- ${field}`));
-    if (result.roll_source === "server_secure_random") {
+    if (result.roll_source === "browser_local_secure_random") {
       lines.push("", "주사위 출처: 브라우저 로컬 보안 난수");
     }
     if (isDraft) {
