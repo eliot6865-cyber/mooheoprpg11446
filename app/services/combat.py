@@ -738,6 +738,7 @@ def resolve_attack_action(
     technique = next((item for item in martial_art.techniques if item.technique_id == technique_id), None)
     if technique is None:
         raise ValueError("selected technique does not belong to the martial art")
+    technique_effects = technique.effects if isinstance(technique.effects, dict) else {}
     required = (
         martial_art.martial_realm_stars,
         martial_art.overall_mastery_stars,
@@ -849,6 +850,8 @@ def resolve_attack_action(
         technique_mastery_stars=technique.mastery_stars,
         technique_mastered=technique.mastered,
         target_defense=target_dur,
+        armor_penetration_percent=technique_effects.get("armor_penetration_percent"),
+        critical_chance_bonus_percent=technique_effects.get("critical_chance_bonus_percent"),
         defender_agi=defender_agi,
         defender_sense=defender_sense,
         movement_mastery_stars=movement_stars,
@@ -893,7 +896,6 @@ def resolve_attack_action(
     updated_attacker = attacker.model_copy(update={"mp": remaining_attacker_mp})
     status_event = None
     status_conditions = list(target.status_conditions)
-    technique_effects = technique.effects if isinstance(technique.effects, dict) else {}
     if damage > 0 and "status_condition" in technique_effects:
         raw_status = technique_effects["status_condition"]
         if not isinstance(raw_status, dict):
@@ -1063,6 +1065,11 @@ def resolve_attack_action(
             "attacker_yin_yang_affinity": tendency_affinity,
             "raw_damage": raw_damage,
             "final_damage": damage,
+            "technique_special_effects": {
+                key: technique_effects[key]
+                for key in ("armor_penetration_percent", "critical_chance_bonus_percent")
+                if key in technique_effects
+            },
             "defense_response": ({
                 "type": defense_type,
                 "roll": defense_roll,
