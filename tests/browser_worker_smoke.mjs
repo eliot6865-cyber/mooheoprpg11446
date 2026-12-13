@@ -383,10 +383,18 @@ try {
 
   // Exercise the real player travel form against a destination exposed by the canonical read model.
   const travelChoice = await page.evaluate(async () => {
+    const snapshot = await window.localGameEngine.snapshot();
     const view = await window.localGameEngine.readPlayerView();
-    const destination = view.direct_travel_destinations?.[0]?.location_id;
+    const originId = snapshot.state.player?.location?.location_id || snapshot.state.player?.location?.place;
+    const directRoutes = snapshot.state.travel_routes
+      .filter(route => route.origin_location_id === originId)
+      .sort((left, right) => {
+        const leftDuration = left.segments.reduce((total, segment) => total + segment.travel_time_shijin, 0);
+        const rightDuration = right.segments.reduce((total, segment) => total + segment.travel_time_shijin, 0);
+        return leftDuration - rightDuration || left.destination_location_id.localeCompare(right.destination_location_id);
+      });
     return {
-      destination,
+      destination: directRoutes[0]?.destination_location_id,
       origin: view.character_sheet?.identity?.location,
       tick: view.dashboard.world_clock.tick
     };
