@@ -79,3 +79,11 @@
 - 플레이어가 이동 중이거나 전투 중인 경우, 의원이 다른 장소에 있거나 이동·전투·사망·무력화 상태인 경우 치료 시작을 거부한다.
 - 회귀 테스트는 모든 조건을 기록한 후 의원이 떠난 상황에서 치료 상태가 바뀌지 않는지 확인한다.
 - GitHub Actions run 49057077412 / commit fe7b94be7661b58c9ee3110d0a6a69bdda154424: 1,122 passed / 0 failed; browser JS syntax, Docker build, container startup and /health smoke test passed.
+
+
+## 치료 완료 판정의 시작 사건 무결성 검증 (2026-12-13)
+
+- `complete_injury_treatment`는 치료 시작 사건이 치료 이벤트 ID 목록에 있다는 사실만으로 완료를 허용하지 않는다.
+- 시작 사건 행위자가 환자 본인인지, 관련 엔티티에 환자와 부상 ID가 함께 있는지, 비공개 사건이 아닌지, 사건의 충족 치료 조건이 현재 부상 기록과 정확히 일치하는지 재검증한다.
+- 위조 행위자, 비공개 시작 사건, 부상 ID 누락, 충족 조건 불일치 회귀 테스트를 추가했다.
+- GitHub Actions run 49057292479 / commit 54b49a47a2049b32f535a493c249073f929b26a9: 1,126 passed / 0 failed; browser JS syntax, Docker build, container startup and /health smoke test passed.
