@@ -1030,3 +1030,13 @@
 - 검증: GitHub Actions run 49066231625, commit c53807db13031db80710c0c058194f577318678d: **1,199 passed / 0 failed**; browser JavaScript syntax, Docker build, container startup 및 /health smoke test 통과.
 - 4단계 능력치·성장·자원 **91→92%**. 단계별 **100/95/95/92/99/99/96/76/90/67**, 동일 가중 전체 **90.9%**. 6단계는 성격 기반 장기 목표·수련 외 장기 목표가 남아 있어 99% 유지한다.
 - 외부 무료 영속 호스팅과 실제 운영 검증은 여전히 사용자 선택/외부 환경에 종속된다. playable_beta=false, PR #1 Draft + Open 유지.
+
+
+## 2026-12-13 인벤토리 물품 증여 UI/API
+
+- 인벤토리 패널에서 주인공이 소유·보유하고 같은 장소에 있는 물품 전체 수량을 같은 장소의 NPC에게 증여하는 기능을 연결했다. UI 선택지는 현재 위치와 소유/보유 상태를 기준으로 제한한다.
+- 인증 세션의 실제 주인공 ID를 사용하고, 서버가 item owner/holder, recipient 존재, 세 인물/물품의 동일 위치, expected_world_tick을 검증한다. 클라이언트는 이전 종류·새 소유자·새 보유자를 지정할 수 없다. 증여 사건과 기존 물품 이전 원장을 남긴다.
+- 분할·원격 이전·타인 소유 물품 이전은 지원하지 않는다. 기존 PlayerInventoryActions 어댑터를 재사용하며 시간/화폐 비용을 추가하지 않는다.
+- 검증: GitHub Actions run 49066701548, commit 33b16c5423859b536a33e220654fc7b52b665670: **1,202 passed / 0 failed**; browser JavaScript syntax, Docker build, container startup 및 /health smoke test 통과.
+- 8단계 UI/상호작용 **76→77%**. 단계별 **100/95/95/92/99/99/96/77/90/67**, 동일 가중 전체 **91.0%**. 장비 장착/해제, 지도·이미지, 추가 도감/상호작용 등은 계속 미완료다.
+- playable_beta=false. PR #1 Draft + Open 유지; 병합/공개 배포하지 않는다.
