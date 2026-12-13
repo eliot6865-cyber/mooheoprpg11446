@@ -243,7 +243,10 @@ class InjuryRecord(CanonicalModel):
             ):
                 raise ValueError(f"injury {key} must be a non-positive integer")
         complication = self.effects.get("complication")
-        if complication is not None and complication not in {"출혈", "내상", "장기 손상"}:
+        if complication is not None and (
+            not isinstance(complication, str)
+            or complication not in {"출혈", "내상", "장기 손상"}
+        ):
             raise ValueError("injury complication must be 출혈, 내상, or 장기 손상")
         penalties = self.effects.get("stat_penalties", {})
         if not isinstance(penalties, dict):
