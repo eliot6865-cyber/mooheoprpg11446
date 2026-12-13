@@ -35,6 +35,8 @@ jobs:
       - name: Check browser JavaScript syntax
         run: |
           node --check app/static/app.js
+          node --check app/static/gm-ai-config.js
+          node --check app/static/gm-ai-client.js
           node --check app/static/character-setup.js
           node --check app/static/local-bootstrap.mjs
           node --check app/static/engine-worker.js
@@ -43,6 +45,8 @@ jobs:
           node --check app/static/local-save-store.mjs
           node --check tests/pyodide_runtime_smoke.mjs
           node --check tests/browser_worker_smoke.mjs
+          node --check cloudflare/gm-ai-worker/src/index.js
+          node --test tests/gm_ai_worker.test.mjs
           node --test tests/local_save_format.test.mjs
           npm install --prefix "$RUNNER_TEMP/pyodide-smoke" --no-save --no-package-lock pyodide@314.0.8 fake-indexeddb@6.2.4
           FAKE_INDEXEDDB_MODULE="$RUNNER_TEMP/pyodide-smoke/node_modules/fake-indexeddb/build/esm/index.js" node --test tests/local_save_store.test.mjs
