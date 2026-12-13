@@ -287,6 +287,122 @@
       });
       helpPanelLinks.append(button);
     }
+
+    const bridge = document.createElement("section");
+    bridge.className = "preview-card";
+    bridge.setAttribute("aria-label", "ChatGPT GM 연동");
+    const heading = document.createElement("h3");
+    heading.textContent = "ChatGPT GM 연동";
+    const instructions = document.createElement("p");
+    instructions.textContent = "현재 플레이어에게 공개된 상태만 내보냅니다. 컨텍스트를 ChatGPT에 전달해 행동을 선언하고, ChatGPT가 반환한 명령 JSON을 아래에 붙여 넣으세요. 실제 판정과 저장은 이 기기의 로컬 엔진이 수행합니다.";
+    const exportButton = document.createElement("button");
+    exportButton.type = "button";
+    exportButton.className = "preview-submit";
+    exportButton.textContent = "현재 게임 상태로 GM 컨텍스트 생성";
+    const contextArea = document.createElement("textarea");
+    contextArea.rows = 8;
+    contextArea.readOnly = true;
+    contextArea.setAttribute("aria-label", "ChatGPT에 전달할 GM 컨텍스트");
+    contextArea.placeholder = "GM 컨텍스트가 여기에 생성됩니다.";
+    const commandLabel = document.createElement("label");
+    commandLabel.textContent = "ChatGPT가 반환한 행동 명령 JSON";
+    const commandArea = document.createElement("textarea");
+    commandArea.rows = 7;
+    commandArea.setAttribute("aria-label", "ChatGPT 행동 명령 JSON");
+    commandArea.placeholder = '{"format":"wuxia-rpg-gm-command","format_version":1,...}';
+    const executeButton = document.createElement("button");
+    executeButton.type = "button";
+    executeButton.className = "preview-submit";
+    executeButton.textContent = "명령 검증 후 게임에 적용";
+    const resultArea = document.createElement("pre");
+    resultArea.className = "preview-result";
+    resultArea.setAttribute("role", "status");
+    resultArea.textContent = "아직 GM 명령을 실행하지 않았습니다.";
+    exportButton.addEventListener("click", async () => {
+      exportButton.disabled = true;
+      resultArea.textContent = "플레이어 공개 상태를 읽고 있습니다...";
+      try {
+        if (!playerReadModel) playerReadModel = await window.localGameEngine.readPlayerView();
+        const metadata = window.localGameEngine.metadata || {};
+        const context = {
+          format: "wuxia-rpg-gm-context",
+          format_version: 1,
+          rule_version: metadata.rule_version,
+          world_version: metadata.world_version,
+          rules_hash: metadata.rules_hash,
+          expected_world_tick: playerReadModel.dashboard.world_clock.tick,
+          player_visible_state: playerReadModel,
+          player_instruction: "정본과 기존 게임 규칙을 따르세요. 행동 성공이나 주사위 결과를 임의로 확정하지 말고, 기존 엔진이 지원하는 행동만 구조화 명령으로 제안하세요. 숨겨진 정보는 추측해 사실처럼 말하지 마세요."
+        };
+        contextArea.value = JSON.stringify(context, null, 2);
+        resultArea.textContent = "GM 컨텍스트를 만들었습니다. 전체 내용을 복사해 ChatGPT 대화에 전달하세요.";
+      } catch (error) {
+        resultArea.textContent = "컨텍스트 생성 실패: " + error.message;
+      } finally {
+        exportButton.disabled = false;
+      }
+    });
+    const supportedActions = new Set([
+      "recover", "accept_quest", "abandon_quest", "complete_quest",
+      "claim_quest_item_reward", "train", "travel_start", "travel_stop",
+      "opportunity_discover", "opportunity_acquire", "injury_record_condition",
+      "injury_use_item", "injury_begin_treatment", "injury_complete_treatment",
+      "share_information", "gift_currency", "transfer_item", "create_family",
+      "combat_start", "combat_attack", "combat_activate_defense",
+      "combat_activate_passive_defense", "combat_npc_turn", "combat_respond",
+      "combat_recover_status", "advance_time"
+    ]);
+    executeButton.addEventListener("click", async () => {
+      executeButton.disabled = true;
+      try {
+        const command = JSON.parse(commandArea.value);
+        const metadata = window.localGameEngine.metadata || {};
+        if (!playerReadModel) playerReadModel = await window.localGameEngine.readPlayerView();
+        const currentTick = playerReadModel.dashboard.world_clock.tick;
+        if (command.format !== "wuxia-rpg-gm-command" || command.format_version !== 1) {
+          throw new Error("지원하지 않는 GM 명령 형식입니다.");
+        }
+        if (command.rule_version !== metadata.rule_version || command.world_version !== metadata.world_version) {
+          throw new Error("정본 또는 세계 버전이 현재 게임과 다릅니다. 새 컨텍스트를 생성하세요.");
+        }
+        if (!Number.isInteger(command.expected_world_tick) || command.expected_world_tick !== currentTick) {
+          throw new Error("오래된 GM 명령입니다. 최신 컨텍스트를 생성해 다시 요청하세요.");
+        }
+        if (!supportedActions.has(command.action)) {
+          throw new Error("기존 엔진에서 허용하지 않는 행동입니다: " + String(command.action));
+        }
+        if (!command.payload || typeof command.payload !== "object" || Array.isArray(command.payload)) {
+          throw new Error("행동 payload는 JSON 객체여야 합니다.");
+        }
+        if (Object.prototype.hasOwnProperty.call(command.payload, "expected_world_tick")
+            && command.payload.expected_world_tick !== currentTick) {
+          throw new Error("payload의 세계 시각이 현재 게임과 다릅니다.");
+        }
+        resultArea.textContent = "로컬 엔진이 행동 조건과 대상을 검증하고 판정 중입니다...";
+        const actionResult = await window.localGameEngine.runAction(command.action, {
+          ...command.payload,
+          expected_world_tick: currentTick
+        });
+        playerReadModel = await window.localGameEngine.readPlayerView();
+        renderPlayerPanel(currentPanelIndex);
+        const handback = {
+          format: "wuxia-rpg-gm-result",
+          format_version: 1,
+          action: command.action,
+          gm_narration_before_resolution: typeof command.gm_narration === "string" ? command.gm_narration : "",
+          engine_result: actionResult,
+          player_visible_state_after_action: playerReadModel
+        };
+        resultArea.textContent = "엔진 적용 완료. 아래 결과를 ChatGPT에 전달해 최종 상황 서술을 요청하세요.";
+        commandArea.value = JSON.stringify(handback, null, 2);
+      } catch (error) {
+        resultArea.textContent = "GM 명령 거부/실패: " + error.message + "\n게임 상태는 엔진의 검증을 통과한 경우에만 변경됩니다.";
+      } finally {
+        executeButton.disabled = false;
+      }
+    });
+    bridge.append(heading, instructions, exportButton, contextArea, commandLabel, commandArea, executeButton, resultArea);
+    helpPanelLinks.append(bridge);
   }
 
   function populateInjuryTreatmentOptions() {
