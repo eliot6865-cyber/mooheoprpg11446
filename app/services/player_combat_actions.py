@@ -452,10 +452,12 @@ class PlayerCombatActions:
                         defense_art.overall_mastered,
                     ),
                 )
+                # The combat resolver charges the response AP exactly once;
+                # this preflight only reserves the declared MP cost.
                 remaining_ap, remaining_mp = spend_action_resources(
                     current_ap=ap_remaining[player.character_id],
                     current_mp=player.mp,
-                    ap_cost=1 + status_effects["ap_cost_increase"],
+                    ap_cost=0,
                     mp_cost=mp_cost,
                 )
                 load = calculate_encumbrance(player, state.items)
