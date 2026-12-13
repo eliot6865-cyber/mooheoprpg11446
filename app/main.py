@@ -58,7 +58,10 @@ from app.rules.character import (
     simultaneous_meditation_method_limit,
     resolve_initial_core_stats,
 )
-from app.rules.combat import classify_weapon_affinity_roll, weapon_affinity_numeric_modifier
+from app.rules.combat import (
+    classify_weapon_affinity_roll, weapon_affinity_numeric_modifier,
+    WEAPON_AFFINITY_TYPES, WEAPON_AFFINITY_ROLL_FIELDS,
+)
 from app.rules.calculations import calculate_max_hp, calculate_max_mp
 
 STATIC_DIR = Path(__file__).parent / "static"
@@ -137,18 +140,18 @@ class RandomCharacterRollPreviewRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    weapon_type: str = Field(min_length=1, max_length=40)
+    weapon_type: str | None = Field(default=None, min_length=1, max_length=40)
     background_id: str | None = Field(default=None, min_length=1, max_length=64)
 
     @model_validator(mode="after")
     def validate_weapon_type(self):
-        if not self.weapon_type.strip():
+        if self.weapon_type is not None and not self.weapon_type.strip():
             raise ValueError("weapon_type cannot be blank")
         if self.background_id is not None:
             background = STARTING_BACKGROUNDS.get(self.background_id)
             if background is None:
                 raise ValueError("unknown starting background")
-            if self.weapon_type != background.weapon_type:
+            if self.weapon_type is not None and self.weapon_type != background.weapon_type:
                 raise ValueError("weapon_type does not match the selected background")
         return self
 
@@ -392,12 +395,16 @@ class CharacterRollPreviewRequest(BaseModel):
     weapon_type: str | None = None
     background_id: str | None = Field(default=None, min_length=1, max_length=64)
     weapon_affinity_roll: Annotated[StrictInt, Field(ge=1, le=100)] | None = None
+    weapon_affinity_rolls: dict[str, Annotated[StrictInt, Field(ge=1, le=100)]] | None = None
     constitution_roll: Annotated[StrictInt, Field(ge=1, le=1000)] | None = None
     yin_yang_roll: Annotated[StrictInt, Field(ge=1, le=100)] | None = None
 
     @model_validator(mode="after")
     def validate_weapon_affinity_input(self):
-        if (self.weapon_type is None) != (self.weapon_affinity_roll is None):
+        if self.weapon_affinity_rolls is not None:
+            if set(self.weapon_affinity_rolls) != set(WEAPON_AFFINITY_TYPES):
+                raise ValueError("weapon_affinity_rolls must include every canonical weapon family")
+        elif (self.weapon_type is None) != (self.weapon_affinity_roll is None):
             raise ValueError("weapon_type and weapon_affinity_roll must be supplied together")
         if self.weapon_type is not None and not self.weapon_type.strip():
             raise ValueError("weapon_type cannot be blank")
@@ -529,6 +536,10 @@ def _character_creation_draft_view(session) -> dict:
         core_stat_rolls={field: rolls[field] for field in ("STR", "AGI", "STA", "DUR", "SENSE")},
         weapon_type=background.weapon_type,
         weapon_affinity_roll=rolls["weapon_affinity_roll"],
+        weapon_affinity_rolls=(
+            {kind: rolls[field] for kind, field in WEAPON_AFFINITY_ROLL_FIELDS.items()}
+            if all(field in rolls for field in WEAPON_AFFINITY_ROLL_FIELDS.values()) else None
+        ),
         constitution_roll=rolls["constitution_roll"],
         yin_yang_roll=rolls["yin_yang_roll"],
         background_id=draft.background_id,
@@ -1488,8 +1499,11 @@ def preview_random_character_rolls(payload: RandomCharacterRollPreviewRequest) -
             stat: secrets.randbelow(100) + 1
             for stat in ("STR", "AGI", "STA", "DUR", "SENSE")
         },
-        weapon_type=payload.weapon_type,
-        weapon_affinity_roll=secrets.randbelow(100) + 1,
+        weapon_type=(payload.weapon_type or (STARTING_BACKGROUNDS[payload.background_id].weapon_type if payload.background_id else "검")),
+        weapon_affinity_roll=(weapon_rolls := {kind: secrets.randbelow(100) + 1 for kind in WEAPON_AFFINITY_TYPES})[
+            payload.weapon_type or (STARTING_BACKGROUNDS[payload.background_id].weapon_type if payload.background_id else "검")
+        ],
+        weapon_affinity_rolls=weapon_rolls,
         constitution_roll=secrets.randbelow(1000) + 1,
         yin_yang_roll=secrets.randbelow(100) + 1,
         background_id=payload.background_id,
