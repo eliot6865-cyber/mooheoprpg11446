@@ -37,6 +37,47 @@ def _severity(damage_percent: int, critical: bool) -> str:
     return _SEVERITIES[index]
 
 
+def _complication_effects(
+    body_part: str,
+    severity: str,
+    *,
+    has_known_vitals: bool,
+) -> tuple[str | None, int]:
+    """Derive explicit ongoing injury effects from the adjudicated site and grade.
+
+    Limb wounds bleed from 중상 upward; torso injuries cause internal damage
+    from 중상 upward; head injuries cause ongoing internal damage from 중증.
+    The per-shijin loss is one HP per severity rank, capped at three. Unknown
+    vitals never receive a numeric HP delta.
+    """
+    rank = {"경미": 0, "중상": 1, "중증": 2, "위중": 3}.get(severity)
+    if rank is None or rank == 0:
+        return None, 0
+    if body_part in {"왼팔", "오른팔", "왼다리", "오른다리"}:
+        complication = "출혈"
+        loss = rank
+    elif body_part == "몸통":
+        complication = "장기 손상" if rank == 3 else "내상"
+        loss = rank
+    elif body_part == "머리" and rank >= 2:
+        complication = "내상"
+        loss = rank - 1
+    else:
+        return None, 0
+    return complication, -loss if has_known_vitals else 0
+
+
+def _treatment_prerequisites(complication: str | None) -> list[str]:
+    conditions = ["의원의 진찰"]
+    if complication == "출혈":
+        conditions.append("지혈 처치")
+    elif complication == "내상":
+        conditions.extend(["내상 진찰", "기혈 안정 처치"])
+    elif complication == "장기 손상":
+        conditions.extend(["응급 처치", "장기 손상 진찰", "기혈 안정 처치"])
+    return conditions
+
+
 def adjudicate_combat_injury(
     character: CharacterRecord,
     *,
@@ -103,13 +144,28 @@ def adjudicate_combat_injury(
         "왼다리": "AGI",
         "오른다리": "AGI",
     }[body_part]
+    complication, hp_per_shijin = _complication_effects(
+        body_part,
+        severity,
+        has_known_vitals=character.hp is not None and character.max_hp is not None,
+    )
+    effects = {"stat_penalties": {affected_stat: _SEVERITIES.index(severity) + 1}}
+    if complication is not None:
+        effects["complication"] = complication
+    if hp_per_shijin:
+        effects["hp_per_shijin"] = hp_per_shijin
+    treatment_conditions = _treatment_prerequisites(complication)
     injury = InjuryRecord(
         injury_id=injury_id,
         name=f"{body_part} {severity} 부상",
         severity=severity,
         body_part=body_part,
-        description=f"{attacker_name}의 공격으로 발생한 {body_part} 부상",
-        effects={"stat_penalties": {affected_stat: _SEVERITIES.index(severity) + 1}},
+        description=(
+            f"{attacker_name}의 공격으로 발생한 {body_part} 부상"
+            + (f" · {complication}" if complication else "")
+        ),
+        effects=effects,
+        treatment_conditions=treatment_conditions,
         status="진행중",
         incapacitated=incapacitated,
         cause_event_id=combat_event_id,
@@ -135,6 +191,9 @@ def adjudicate_combat_injury(
             "body_part_roll": body_part_roll,
             "critical": critical,
             "incapacitated": incapacitated,
+            "complication": complication,
+            "hp_per_shijin": hp_per_shijin,
+            "treatment_conditions": treatment_conditions,
         },
         result=f"{character.name}에게 {body_part} {severity} 부상 발생",
     )
