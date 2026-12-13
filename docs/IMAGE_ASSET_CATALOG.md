@@ -162,6 +162,6 @@
 | 무공 도해 | Chinese martial arts form: Crouching Tiger Pounces on Prey | https://wellcomecollection.org/works/nru565hk | Wellcome Collection 작품 페이지. 다운로드별 라이선스 문구 재확인 후 CC BY 4.0 크레딧 적용 | Yijin jing의 웅크림·도약 동작 목판 삽화. 동작의 중심·자세를 설명하는 참고용 |
 | 아이템 보충 | Han dynasty bronze incense burner (F1915.73) | https://www.si.edu/object/incense-burner:fsg_F1915.73 | Smithsonian Open Access CC0 | 한대 청동 향로 단독 유물 이미지. 독립 아이템 실루엣 참고, 손그림풍과 분리 |
 | 아이템 보충 | Qing dynasty bronze-and-wood incense burner (F1916.171a-b) | https://www.si.edu/object/incense-burner:fsg_F1916.171a-b | Smithsonian Open Access CC0 | 금·은 상감 청동 향로와 목제 뚜껑. F1915.73과 별도 유물이며 장식 디테일 참고용 |
-| 아이템 보충 | Cup with handles, raised linked curls, and birds (F1931.19) | https://collections.si.edu/search/record/nmnhanthropology_? | Smithsonian Open Access CC0로 검색 결과 확인, 개별 객체 URL·미디어 링크 확보 전 적용 보류 | 전국시대 옥잔. 독립 아이템 참고 후보이나 원본 개별 페이지 주소를 확정하기 전 고유 수량에 포함하지 않음 |
+| 아이템 보충 | Cup with handles, raised linked curls, and birds (F1931.19) | https://www.si.edu/object/cup-handles-raised-linked-curls-and-birds:fsg_F1931.19 | Smithsonian Open Access CC0, 개별 객체 페이지 확인 완료 | 전국시대 옥잔. 독립 아이템 참고 후보이나 단독 옥잔 유물 이미지. 실사 사진 보충 후보 |
 
 이번 묶음은 단독 인물 초상과 독립 유물 중심으로 확장했다. 여성·남성·노년 초상은 정본 스타일의 직접 대체물이 아니라 얼굴·복식·실루엣 참고용이다. Wellcome 무공 자료는 원본 작품 페이지에서 다운로드별 재사용 조건을 다시 확인한 뒤 적용한다. Smithsonian CC0 자료는 사진 자산으로 분류하며 손그림풍 아이템 아트와 혼용하지 않는다.
