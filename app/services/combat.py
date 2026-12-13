@@ -443,14 +443,14 @@ def _advance_combat_round_statuses(
         effects = technique.effects if technique is not None and isinstance(technique.effects, dict) else {}
         upkeep = effects.get("upkeep_mp_cost")
         allowed = not _has_incapacitating_injury(character) and character.hp is not None and character.hp > 0
+        effective_upkeep = apply_status_mp_cost(character, upkeep) if isinstance(upkeep, int) and not isinstance(upkeep, bool) else upkeep
         active, next_mp = apply_passive_defense_upkeep(
             passive_defense_active=True,
             current_mp=character.mp,
-            upkeep_mp_cost=upkeep,
+            upkeep_mp_cost=effective_upkeep,
             conditions_allow=allowed,
         )
         if active:
-            next_mp = apply_status_mp_cost(character, next_mp) if False else next_mp
             replacement = character.model_copy(update={"mp": next_mp})
             events.append(EventRecord(
                 event_id=f"passive-defense-upkeep:{previous_encounter.encounter_id}:{character_id}:{updated_encounter.round_number}",
@@ -458,8 +458,8 @@ def _advance_combat_round_statuses(
                 cause=f"{character.name}의 수동 방어 유지",
                 related_entities=[previous_encounter.encounter_id, character_id, defense["martial_art_id"], defense["technique_id"]],
                 actor_id=character_id, event_type="전투 행동",
-                conditions={"upkeep_mp_cost": upkeep, "round_number": updated_encounter.round_number},
-                result=f"수동 방어 유지 MP {upkeep} 소모",
+                conditions={"upkeep_mp_cost": effective_upkeep, "round_number": updated_encounter.round_number},
+                result=f"수동 방어 유지 MP {effective_upkeep} 소모",
             ))
         else:
             passive_defenses.pop(character_id, None)
@@ -747,6 +747,20 @@ def resolve_attack_action(
     attacker_sense = max(1, attacker.core_stats["SENSE"] - attacker_injury.get("SENSE", 0))
     defender_sense = max(1, target.core_stats["SENSE"] - defender_injury.get("SENSE", 0))
     target_dur = max(1, target.core_stats["DUR"] - defender_injury.get("DUR", 0))
+    passive_defense = encounter.passive_defenses.get(target_id)
+    if passive_defense is not None:
+        defense_art = next((item for item in target.martial_arts if item.martial_art_id == passive_defense["martial_art_id"]), None)
+        defense_technique = next((item for item in defense_art.techniques if item.technique_id == passive_defense["technique_id"]), None) if defense_art else None
+        if defense_art is None or defense_technique is None or defense_art.grade is None or defense_art.overall_mastery_stars is None or defense_technique.mastery_stars is None:
+            raise ValueError("active passive defense data is incomplete")
+        target_dur = int(calculate_total_manual_defense(
+            target_dur,
+            defense_art.grade,
+            defense_art.overall_mastery_stars,
+            defense_art.overall_mastered,
+            defense_technique.mastery_stars,
+            defense_technique.mastered,
+        ))
     hit_threshold = calculate_combat_hit_threshold(
         attacker_agi,
         attacker_sense,
