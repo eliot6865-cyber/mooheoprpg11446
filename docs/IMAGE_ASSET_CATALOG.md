@@ -145,3 +145,23 @@
 | 무공 도해 | Chinese martial arts form: Crouching Tiger Pounces on Prey | https://wellcomecollection.org/works/nru565hk | Wellcome Collection 페이지의 라이선스 표기 및 이미지별 다운로드 조건 적용 전 재확인 | 웅크린 뒤 도약하는 자세 도해. 동작 흐름 참고용, 권리 확인 전 적용 보류 |
 
 이번 묶음의 남성·여성·노년 초상은 과거 선택한 현대 웹툰풍 예시와 동일한 화풍이 아니다. 후보 수를 넓히기 위한 역사 삽화 보충군이며, 정본 NPC의 고정 이미지로 자동 배정하지 않는다. 장소와 단독 무기 이미지는 이번 검색에서 스타일·권리 기준을 함께 만족하는 신규 개별 원본을 충분히 확인하지 못해 억지로 추가하지 않았다.
+
+
+## 확장 수집 후보 — 5차 추가분 (선호 예시 분위기 확장)
+
+| 임시 분류 | 작품 | 출처 | 확인된 권리 상태 | 적합도·처리 |
+|---|---|---|---|---|
+| 여성 인물 보충 | Portrait of Lady Hejia (和嘉公主) | https://commons.wikimedia.org/wiki/File:Lady_Hejia.jpg | Commons 구조화 정보상 Public Domain, 청대 초상화 재현 | 고해상도 단독 여성 궁중 초상(3,093×7,001). W-03/W-07/W-22의 우아한 복식 참고용이나 역사화풍이라 B등급 |
+| 여성 인물 보충 | Portrait of a Court Lady Alleged to be Empress Xiaozhuang (S1991.141) | https://commons.wikimedia.org/wiki/File:S1991.141.jpg | Smithsonian 소장품의 2D 역사화, Commons Public Domain Mark 표시 | 고해상도 비단 채색 초상(4,165×7,200). 단독 인물·복식 구성 참고용 |
+| 여성 인물 보충 | Princess Shouzang (壽藏公主) | https://commons.wikimedia.org/wiki/File:Princess_Shouzang.jpg | Commons에 Public Domain 표시, Smithsonian 소장품의 청대 비단 채색 초상 | 전신에 가까운 단독 여성 초상. 고전 궁중 복식·실루엣 참고용 |
+| 여성 인물 보충 | Empress Xiao-Yi / Imperial Consort Ling | https://commons.wikimedia.org/wiki/File:Empress_Xiao-Yi.JPG | Giuseppe Castiglione(1688–1766)의 작품, 2D 역사화 Public Domain 표시 | 청대 궁중 여성 초상. 회화풍 보충 자료, 현대 NPC 고정 적용 전 별도 적합도 검토 |
+| 남성 인물 보충 | Seated Portrait of Emperor Ming Wuzong | https://commons.wikimedia.org/wiki/File:Portrait_assis_de_l%27empereur_Ming_Wuzong.png | 명대 초상화 재현, Public Domain 표시 | 단독 남성 군주 초상(2,067×2,904). M-11/M-12의 복식·자세 참고용 |
+| 남성 인물 보충 | Seated Portrait of Emperor Ming Xuanzong | https://commons.wikimedia.org/wiki/File:Portrait_assis_de_l%27empereur_Ming_Xuanzong.jpg | 명대 초상화 재현, Public Domain 표시 | 단독 남성 군주 초상(2,356×2,968). 앞선 초상과 별도 작품으로 분류 |
+| 노년 인물 보충 | Portrait of an Elderly Man (Ming-era portrait) | https://commons.wikimedia.org/wiki/File:Portrait_of_an_Elderly_Man.jpg | 작품 저자 사망 1562년, 2D 역사화 재현 Public Domain Mark 표시 | 노년 남성 얼굴·복식 참고. E-01/E-03/E-04 계열의 원로 NPC 다양성 보충 |
+| 노년 인물 보충 | Portrait of an elderly man (alternate Commons record) | https://commons.wikimedia.org/wiki/File:Portrait_of_an_elderly_man.jpg | Commons Public Domain Mark 표시 | 대소문자 차이가 있는 별도 파일 페이지. 동일 원본/동일 이미지 여부 확인 전 고유 수량에 합산하지 않음 |
+| 무공 도해 | Chinese martial arts form: Crouching Tiger Pounces on Prey | https://wellcomecollection.org/works/nru565hk | Wellcome Collection 작품 페이지. 다운로드별 라이선스 문구 재확인 후 CC BY 4.0 크레딧 적용 | Yijin jing의 웅크림·도약 동작 목판 삽화. 동작의 중심·자세를 설명하는 참고용 |
+| 아이템 보충 | Han dynasty bronze incense burner (F1915.73) | https://www.si.edu/object/incense-burner:fsg_F1915.73 | Smithsonian Open Access CC0 | 한대 청동 향로 단독 유물 이미지. 독립 아이템 실루엣 참고, 손그림풍과 분리 |
+| 아이템 보충 | Qing dynasty bronze-and-wood incense burner (F1916.171a-b) | https://www.si.edu/object/incense-burner:fsg_F1916.171a-b | Smithsonian Open Access CC0 | 금·은 상감 청동 향로와 목제 뚜껑. F1915.73과 별도 유물이며 장식 디테일 참고용 |
+| 아이템 보충 | Cup with handles, raised linked curls, and birds (F1931.19) | https://collections.si.edu/search/record/nmnhanthropology_? | Smithsonian Open Access CC0로 검색 결과 확인, 개별 객체 URL·미디어 링크 확보 전 적용 보류 | 전국시대 옥잔. 독립 아이템 참고 후보이나 원본 개별 페이지 주소를 확정하기 전 고유 수량에 포함하지 않음 |
+
+이번 묶음은 단독 인물 초상과 독립 유물 중심으로 확장했다. 여성·남성·노년 초상은 정본 스타일의 직접 대체물이 아니라 얼굴·복식·실루엣 참고용이다. Wellcome 무공 자료는 원본 작품 페이지에서 다운로드별 재사용 조건을 다시 확인한 뒤 적용한다. Smithsonian CC0 자료는 사진 자산으로 분류하며 손그림풍 아이템 아트와 혼용하지 않는다.
