@@ -1207,8 +1207,14 @@
         option.textContent = item.label;
         backgroundSelect.append(option);
       }
-      backgroundSelect.value = "";
-      backgroundSelect.required = true;
+      if (characterCreationDraft) {
+        backgroundSelect.value = characterCreationDraft.background_id;
+        backgroundSelect.disabled = true;
+      } else {
+        backgroundSelect.value = "";
+        backgroundSelect.disabled = false;
+        backgroundSelect.required = true;
+      }
       renderStartingBackground();
     } catch (error) {
       backgroundSelect.replaceChildren();
