@@ -56,7 +56,8 @@ import json
 import secrets
 from app.domain.models import GameState, SaveRecord
 from app.services.session import GameSession
-from app.services.player_character_creation_actions import PlayerCharacterCreationActionsfrom uuid import uuid4
+from app.services.player_character_creation_actions import PlayerCharacterCreationActions
+from app.rules.economy import calculate_market_price_wen, calculate_barter_value_delta_wenfrom uuid import uuid4
 from app.domain.calendar import format_world_datetime
 from app.domain.models import EventRecord
 from app.services.player_quest_actions import PlayerQuestActions
@@ -124,6 +125,14 @@ def _local_dispatch(raw_request):
         return _local_snapshot()
     if action == "read_player_view":
         return _local_session.read_player_view()
+    if action == "market_quote":
+        payload = request["payload"]
+        quote = calculate_market_price_wen(base_price_wen=payload["base_price_wen"], supply_index=payload["supply_index"], demand_index=payload["demand_index"], regional_price_index_percent=payload.get("regional_price_index_percent", 100))
+        return {"quote_wen": quote, **payload, "regional_price_index_percent": payload.get("regional_price_index_percent", 100), "reference_only": True}
+    if action == "barter_compare":
+        payload = request["payload"]
+        delta = calculate_barter_value_delta_wen(offered_values_wen=payload["offered_values_wen"], requested_values_wen=payload["requested_values_wen"])
+        return {"offered_total_wen": sum(payload["offered_values_wen"]), "requested_total_wen": sum(payload["requested_values_wen"]), "offered_minus_requested_wen": delta, "reference_only": True}
     if action == "preview_character_rolls":
         return preview_character_rolls(SimpleNamespace(**request["payload"]))
     if action == "random_character_roll_preview":
