@@ -445,6 +445,136 @@ def generate_npc_faction_information_plans(
                         continue
                     raise
 
+    # A network agent may disclose a private fact to a trusted outsider only
+    # when a public relationship-change record proves both parties and the
+    # original private event belongs to the sender's own faction.
+    for sender in network_senders:
+        sender_faction = _npc_faction_id(sender)
+        if (
+            _npc_is_unable_to_act(updated, sender)
+            or any(t.npc_id == sender.character_id and t.status == "이동중" for t in updated.npc_travels)
+        ):
+            continue
+        sender_location = _location_id(sender.location)
+        if sender_location is None:
+            continue
+        for relationship in sorted(
+            (item for item in updated.relationships if item.subject_id == sender.character_id),
+            key=lambda item: item.target_id,
+        ):
+            recipient = next((npc for npc in updated.npcs if npc.character_id == relationship.target_id), None)
+            if (
+                recipient is None
+                or recipient.character_id == sender.character_id
+                or _npc_faction_id(recipient) in (None, sender_faction)
+                or _location_id(recipient.location) != sender_location
+                or _npc_is_unable_to_act(updated, recipient)
+                or any(t.npc_id == recipient.character_id and t.status == "이동중" for t in updated.npc_travels)
+            ):
+                continue
+            trust = (
+                relationship.trust
+                if isinstance(relationship.trust, int)
+                and not isinstance(relationship.trust, bool)
+                and 0 <= relationship.trust <= 100 else -1
+            )
+            wariness = (
+                relationship.wariness
+                if isinstance(relationship.wariness, int)
+                and not isinstance(relationship.wariness, bool)
+                and 0 <= relationship.wariness <= 100 else 101
+            )
+            hostility = (
+                relationship.hostility
+                if isinstance(relationship.hostility, int)
+                and not isinstance(relationship.hostility, bool)
+                and 0 <= relationship.hostility <= 100 else 100
+            )
+            grudge = (
+                relationship.grudge
+                if isinstance(relationship.grudge, int)
+                and not isinstance(relationship.grudge, bool)
+                and 0 <= relationship.grudge <= 100 else 100
+            )
+            if trust < 80 or wariness > 20 or hostility >= NPC_HOSTILITY_COMBAT_THRESHOLD or grudge >= NPC_GRUDGE_COMBAT_THRESHOLD:
+                continue
+            relationship_event = next(
+                (event for event in updated.events if event.event_id == relationship.cause_event_id),
+                None,
+            )
+            if (
+                relationship_event is None
+                or relationship_event.event_type != "관계 변화"
+                or relationship_event.information_visibility == "비공개"
+                or not {sender.character_id, recipient.character_id}.issubset(set(relationship_event.related_entities))
+            ):
+                continue
+            for source in sorted(updated.information, key=lambda item: item.information_id):
+                if (
+                    source.visibility != "비공개"
+                    or sender.character_id not in source.known_by
+                    or recipient.character_id in source.known_by
+                ):
+                    continue
+                source_event = next(
+                    (event for event in updated.events if event.event_id == source.source_event_id),
+                    None,
+                )
+                source_owner = next(
+                    (
+                        character for character in ([updated.player] if updated.player is not None else []) + updated.npcs
+                        if source_event is not None and character.character_id == source_event.actor_id
+                    ),
+                    None,
+                )
+                if (
+                    source_event is None
+                    or source_event.information_visibility != "비공개"
+                    or source_owner is None
+                    or _npc_faction_id(source_owner) != sender_faction
+                ):
+                    continue
+                if any(
+                    plan.sender_id == sender.character_id
+                    and plan.recipient_id == recipient.character_id
+                    and plan.source_information_id == source.information_id
+                    for plan in updated.information_transmission_plans
+                ) or any(
+                    tx.sender_id == sender.character_id
+                    and tx.recipient_id == recipient.character_id
+                    and tx.source_information_id == source.information_id
+                    for tx in updated.information_transmissions
+                ):
+                    continue
+                opaque_key = hashlib.sha256(
+                    f"leak|{sender_faction}|{source.information_id}|{sender.character_id}|{recipient.character_id}".encode("utf-8")
+                ).hexdigest()[:24]
+                plan_id = f"npc-leak:{opaque_key}:{current_shijin}"
+                result_id = f"npc-leak-info:{opaque_key}:{current_shijin}"
+                if any(info.information_id == result_id for info in updated.information):
+                    continue
+                try:
+                    updated = create_information_transmission_plan(
+                        updated,
+                        plan_id=plan_id,
+                        transmission_id=f"{plan_id}:tx",
+                        sender_id=sender.character_id,
+                        recipient_id=recipient.character_id,
+                        source_information_id=source.information_id,
+                        mode="유출",
+                        plan_event_id=f"{plan_id}:plan-event",
+                        transmission_event_id=f"{plan_id}:send-event",
+                        occurred_at=occurred_at,
+                        current_shijin=current_shijin,
+                        resulting_information_id=result_id,
+                        transmitted_summary=source.summary,
+                        recipient_belief="보류",
+                    )
+                except ValueError as exc:
+                    if "already exists" in str(exc) or "already reserved" in str(exc):
+                        continue
+                    raise
+
     # Counterintelligence records only leaks already proven by the canonical
     # transmission ledger. It never guesses that a private fact was leaked.
     for transmission in sorted(
