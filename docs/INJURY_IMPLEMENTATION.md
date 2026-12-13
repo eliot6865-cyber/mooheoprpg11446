@@ -87,3 +87,13 @@
 - 시작 사건 행위자가 환자 본인인지, 관련 엔티티에 환자와 부상 ID가 함께 있는지, 비공개 사건이 아닌지, 사건의 충족 치료 조건이 현재 부상 기록과 정확히 일치하는지 재검증한다.
 - 위조 행위자, 비공개 시작 사건, 부상 ID 누락, 충족 조건 불일치 회귀 테스트를 추가했다.
 - GitHub Actions run 49057292479 / commit 54b49a47a2049b32f535a493c249073f929b26a9: 1,126 passed / 0 failed; browser JS syntax, Docker build, container startup and /health smoke test passed.
+
+
+## 심각도별 최소 치료 경과 시간 및 완료 API/UI (2026-12-13)
+
+- 부상 치료는 치료 시작 사건에 정본 세계 시진을 기록한다. 최소 경과 시간은 경미 1시진(2시간), 중상 6시진(12시간), 중증 18시진(36시간), 위중 36시진(72시간)이다. 영구 부상은 일반 치료 완료 대상이 아니다.
+- 치료 완료 판정은 시작 사건의 환자·부상 연결 및 조건 증거를 다시 확인하고, 현재 세계 시진에서 최소 경과 시간이 지났는지 서버가 계산한다. 클라이언트 시각이나 제출한 경과 시간은 신뢰하지 않는다.
+- 플레이어 이동/전투 중이거나 같은 장소에 행동 가능한 의료 NPC가 없으면 완료할 수 없다. 치료 완료 사건이 기록된 뒤에만 부상 상태를 회복으로 전이한다.
+- HP/MP 회복, 출혈·내상·장기 손상 후유증의 자동 제거는 발생하지 않는다. 정본에 없는 약재 효능이나 수치 회복을 임의로 붙이지 않는다.
+- 인증 API `/api/v1/player/actions/injuries/complete-treatment` 및 신체 상태 패널의 완료 판정 UI를 연결했다. 시간 미충족 시 남은 시진을 오류 응답으로 표시한다.
+- 검증: GitHub Actions run 49057802488 / commit 5c4e01aa882296ddc561685c0358bb6a5f48e8ff: 1,130 passed / 0 failed; browser JS syntax, Docker build, container startup and /health smoke test passed.
