@@ -930,3 +930,48 @@ body:not(.game-active) #character-draft-controls { background:rgba(10,15,22,.48)
   #character-roll-preview-form .roll-grid-affinity { grid-template-columns:1fr; }
   .ai-gm-shortcut { min-height:40px; padding:8px 11px; font-size:12px; }
 }
+
+
+/* Wuxia scene illustration layer: CSS-drawn ink mountains, moon and river.
+   Decorative only; it never reads or changes game state. */
+.game-scene {
+  isolation:isolate;
+  background:
+    radial-gradient(circle at 79% 23%,rgba(236,211,163,.76) 0 1.4%,rgba(222,195,146,.28) 1.8%,transparent 8%),
+    radial-gradient(ellipse at 77% 22%,rgba(207,177,128,.12),transparent 24%),
+    linear-gradient(174deg,transparent 0 57%,rgba(111,132,143,.17) 57.2% 58%,transparent 58.4%),
+    linear-gradient(165deg,transparent 0 64%,rgba(181,191,187,.12) 64.2% 65%,transparent 65.4%),
+    linear-gradient(180deg,#28313b 0%,#202a34 48%,#131d27 100%);
+}
+.game-scene::before {
+  content:"";
+  position:absolute;
+  z-index:0;
+  inset:0;
+  pointer-events:none;
+  opacity:.86;
+  background:
+    linear-gradient(148deg,transparent 0 42%,rgba(10,17,25,.9) 42.2% 100%) 0 100%/58% 78% no-repeat,
+    linear-gradient(32deg,transparent 0 43%,rgba(18,27,36,.96) 43.2% 100%) 100% 100%/64% 86% no-repeat,
+    linear-gradient(155deg,transparent 0 45%,rgba(65,79,87,.72) 45.2% 100%) 18% 100%/54% 64% no-repeat,
+    linear-gradient(25deg,transparent 0 48%,rgba(76,88,91,.62) 48.2% 100%) 82% 100%/52% 70% no-repeat,
+    linear-gradient(180deg,transparent 0 72%,rgba(8,16,24,.9) 72.2% 100%);
+  clip-path:polygon(0 0,100% 0,100% 100%,0 100%);
+}
+.game-scene::after {
+  z-index:0;
+  opacity:.34;
+  background:
+    linear-gradient(180deg,transparent 48%,rgba(9,16,24,.26) 100%),
+    repeating-linear-gradient(135deg,transparent 0 22px,rgba(226,203,163,.07) 23px,transparent 24px 48px);
+}
+.game-scene > * { position:relative; z-index:1; }
+.game-scene-title { text-shadow:0 2px 3px rgba(0,0,0,.92),0 8px 28px rgba(0,0,0,.72); }
+@media(max-width:560px) {
+  .game-scene {
+    background:
+      radial-gradient(circle at 82% 24%,rgba(236,211,163,.7) 0 1.5%,rgba(222,195,146,.22) 2%,transparent 9%),
+      linear-gradient(180deg,#28313b 0%,#202a34 48%,#131d27 100%);
+  }
+  .game-scene::before { opacity:.72; }
+}
