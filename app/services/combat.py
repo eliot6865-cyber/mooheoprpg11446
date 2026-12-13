@@ -427,8 +427,13 @@ def _advance_combat_round_statuses(
     updated_encounter: CombatEncounterRecord,
     occurred_at: str,
 ) -> GameState:
-    """Decrement explicit round-based conditions once when a new round begins."""
-    if updated_encounter.round_number <= previous_encounter.round_number:
+    """Apply upkeep when a guarded fighter's turn begins and tick round statuses."""
+    round_advanced = updated_encounter.round_number > previous_encounter.round_number
+    turn_started = (
+        updated_encounter.current_actor_id is not None
+        and updated_encounter.current_actor_id != previous_encounter.current_actor_id
+    )
+    if not round_advanced and not turn_started:
         return state
     characters = {item.character_id: item for item in _characters(state)}
     player = state.player
@@ -436,8 +441,13 @@ def _advance_combat_round_statuses(
     events = list(state.events)
     changed = False
     passive_defenses = {key: dict(value) for key, value in updated_encounter.passive_defenses.items()}
-    for character_id, defense in list(passive_defenses.items()):
-        character = characters[character_id]
+
+    # Upkeep is paid once when the guard owner's next turn begins, not at an
+    # unrelated participant's turn or merely because the round counter changed.
+    actor_id = updated_encounter.current_actor_id
+    if turn_started and actor_id in passive_defenses:
+        defense = passive_defenses[actor_id]
+        character = characters[actor_id]
         art = next((item for item in character.martial_arts if item.martial_art_id == defense["martial_art_id"]), None)
         technique = next((item for item in art.techniques if item.technique_id == defense["technique_id"]), None) if art else None
         effects = technique.effects if technique is not None and isinstance(technique.effects, dict) else {}
@@ -458,78 +468,81 @@ def _advance_combat_round_statuses(
         if active:
             replacement = character.model_copy(update={"mp": next_mp})
             events.append(EventRecord(
-                event_id=f"passive-defense-upkeep:{previous_encounter.encounter_id}:{character_id}:{updated_encounter.round_number}",
+                event_id=f"passive-defense-upkeep:{previous_encounter.encounter_id}:{actor_id}:{updated_encounter.round_number}",
                 occurred_at=occurred_at, location=previous_encounter.location_id,
                 cause=f"{character.name}의 수동 방어 유지",
-                related_entities=[previous_encounter.encounter_id, character_id, defense["martial_art_id"], defense["technique_id"]],
-                actor_id=character_id, event_type="전투 행동",
+                related_entities=[previous_encounter.encounter_id, actor_id, defense["martial_art_id"], defense["technique_id"]],
+                actor_id=actor_id, event_type="전투 행동",
                 conditions={"upkeep_mp_cost": effective_upkeep, "round_number": updated_encounter.round_number},
                 result=f"수동 방어 유지 MP {effective_upkeep} 소모",
             ))
         else:
-            passive_defenses.pop(character_id, None)
+            passive_defenses.pop(actor_id, None)
             replacement = character
             events.append(EventRecord(
-                event_id=f"passive-defense-ended:{previous_encounter.encounter_id}:{character_id}:{updated_encounter.round_number}",
+                event_id=f"passive-defense-ended:{previous_encounter.encounter_id}:{actor_id}:{updated_encounter.round_number}",
                 occurred_at=occurred_at, location=previous_encounter.location_id,
                 cause=f"{character.name}의 수동 방어 종료",
-                related_entities=[previous_encounter.encounter_id, character_id, defense["martial_art_id"], defense["technique_id"]],
-                actor_id=character_id, event_type="전투 행동",
-                conditions={"upkeep_mp_cost": upkeep, "reason": "기혈 운행 불가 또는 유지 MP 부족"},
+                related_entities=[previous_encounter.encounter_id, actor_id, defense["martial_art_id"], defense["technique_id"]],
+                actor_id=actor_id, event_type="전투 행동",
+                conditions={"upkeep_mp_cost": effective_upkeep, "reason": "기혈 운행 불가 또는 유지 MP 부족"},
                 result="수동 방어 자세 종료; 자동 재활성화하지 않음",
             ))
         if replacement != character:
-            if player is not None and player.character_id == character_id:
+            if player is not None and player.character_id == actor_id:
                 player = replacement
             else:
-                npcs = [replacement if item.character_id == character_id else item for item in npcs]
-            characters[character_id] = replacement
-            changed = True
+                npcs = [replacement if item.character_id == actor_id else item for item in npcs]
+            characters[actor_id] = replacement
         changed = True
-    for character_id in previous_encounter.participant_ids:
-        character = characters[character_id]
-        remaining = []
-        for raw in character.status_conditions:
-            if not isinstance(raw, dict) or raw.get("duration_unit") != "전투 라운드":
-                remaining.append(raw)
-                continue
-            condition = dict(raw)
-            duration = condition.get("remaining_duration")
-            if isinstance(duration, bool) or not isinstance(duration, int) or duration < 1:
-                raise ValueError("round-based status requires a positive remaining duration")
-            if duration > 1:
-                condition["remaining_duration"] = duration - 1
-                remaining.append(condition)
+
+    if round_advanced:
+        for character_id in previous_encounter.participant_ids:
+            character = characters[character_id]
+            remaining = []
+            for raw in character.status_conditions:
+                if not isinstance(raw, dict) or raw.get("duration_unit") != "전투 라운드":
+                    remaining.append(raw)
+                    continue
+                condition = dict(raw)
+                duration = condition.get("remaining_duration")
+                if isinstance(duration, bool) or not isinstance(duration, int) or duration < 1:
+                    raise ValueError("round-based status requires a positive remaining duration")
+                if duration > 1:
+                    condition["remaining_duration"] = duration - 1
+                    remaining.append(condition)
+                    changed = True
+                    continue
+                event_id = (
+                    f"combat-status-expiry:{previous_encounter.encounter_id}:"
+                    f"{character_id}:{condition['condition_id']}:{previous_encounter.round_number}"
+                )
+                if any(event.event_id == event_id for event in events):
+                    raise ValueError("combat status expiry event ID already exists")
+                events.append(EventRecord(
+                    event_id=event_id,
+                    occurred_at=occurred_at,
+                    location=previous_encounter.location_id,
+                    cause=f"{character.name}의 {condition.get('name', '상태 이상')} 지속시간 만료",
+                    related_entities=[previous_encounter.encounter_id, character_id, condition["condition_id"]],
+                    actor_id=character_id,
+                    event_type="상태 이상 만료",
+                    conditions={
+                        "condition_id": condition["condition_id"],
+                        "duration_unit": "전투 라운드",
+                        "expired_after_round": previous_encounter.round_number,
+                    },
+                    result=f"{condition.get('name', '상태 이상')}의 전투 라운드 지속시간이 만료되어 제거됨",
+                ))
                 changed = True
-                continue
-            event_id = (
-                f"combat-status-expiry:{previous_encounter.encounter_id}:"
-                f"{character_id}:{condition['condition_id']}:{previous_encounter.round_number}"
-            )
-            if any(event.event_id == event_id for event in events):
-                raise ValueError("combat status expiry event ID already exists")
-            events.append(EventRecord(
-                event_id=event_id,
-                occurred_at=occurred_at,
-                location=previous_encounter.location_id,
-                cause=f"{character.name}의 {condition.get('name', '상태 이상')} 지속시간 만료",
-                related_entities=[previous_encounter.encounter_id, character_id, condition["condition_id"]],
-                actor_id=character_id,
-                event_type="상태 이상 만료",
-                conditions={
-                    "condition_id": condition["condition_id"],
-                    "duration_unit": "전투 라운드",
-                    "expired_after_round": previous_encounter.round_number,
-                },
-                result=f"{condition.get('name', '상태 이상')}의 전투 라운드 지속시간이 만료되어 제거됨",
-            ))
-            changed = True
-        if remaining != character.status_conditions:
-            replacement = character.model_copy(update={"status_conditions": remaining})
-            if player is not None and player.character_id == character_id:
-                player = replacement
-            else:
-                npcs = [replacement if item.character_id == character_id else item for item in npcs]
+            if remaining != character.status_conditions:
+                replacement = character.model_copy(update={"status_conditions": remaining})
+                if player is not None and player.character_id == character_id:
+                    player = replacement
+                else:
+                    npcs = [replacement if item.character_id == character_id else item for item in npcs]
+                characters[character_id] = replacement
+
     if not changed:
         return state
     return GameState.model_validate({
