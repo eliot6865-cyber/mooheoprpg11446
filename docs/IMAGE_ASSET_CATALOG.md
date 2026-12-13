@@ -208,3 +208,30 @@
 - 옥잔 두 점과 도자기 잔 두 점은 형태가 유사해도 서로 다른 박물관 객체다. 다만 게임 내 아이템 슬롯에서 동일한 외형으로 중복 등록하지 않고 실루엣·장식 차이를 비교한다.
 - 붓통과 붓은 한 객체 번호의 세트 구성품이므로 게임 아이템 후보 수량은 세트 1개로 계산한다.
 - 《武備志》 원전은 무기·무공 자료를 더 발굴하기 위한 자료원이며, PDF 한 권을 수십 개 자산으로 부풀려 세지 않는다.
+
+
+## 확장 수집 후보 — 8차 추가분 (생활 거리 회화·문방구·옥 장신구)
+
+| 임시 분류 | 작품 | 출처 | 확인된 권리 상태 | 적합도·처리 |
+|---|---|---|---|---|
+| 장소·거리 생활 | Chinese street scene, Robert Frederick Blum (after 1890) | https://commons.wikimedia.org/wiki/File:Blum,_Robert_Frederick,_Chinese_street_scene,_after_1890.jpg | 작가 1903년 사망, 2D 작품 Public Domain 표시 | 생활형 거리 회화. L-01의 상점·행인 배치 참고용. 현대 게임 배경과 화풍 구분 |
+| 장소·강변 도시 | Huangpu River, Wang Tao travel illustrations (1870) | https://commons.wikimedia.org/wiki/File:HuangPu.JPG | 1870년 자료, Public Domain 표시 | 상하이 황푸강·도시 풍경. 강변 상업지구/나루터 배경 참고. 2,537×4,006 |
+| 아이템·문방구 | Brush Washer (Met 29.100.351) | https://www.metmuseum.org/art/collection/search/50932 | The Met Open Access, Public Domain 이미지 | 청 강희기 도화유 도자기 필세. 문인·서재 아이템 |
+| 아이템·문방구 | Brush Washer (Met 64.279.2) | https://www.metmuseum.org/art/collection/search/50791 | The Met Open Access, Public Domain 이미지 | 청 강희기 월백유 필세. 위 필세와 별도 객체 |
+| 아이템·문방구 | Brush Washer (Met 29.100.350) | https://www.metmuseum.org/art/collection/search/50933 | The Met Open Access, Public Domain 이미지 | 청 강희기 도화유 필세. 29.100.351과 유사한 시리즈이므로 디자인 중복 여부 확인 |
+| 아이템·문방구 | Brush Washer (Met 29.100.349) | https://www.metmuseum.org/art/collection/search/50978 | The Met Open Access, Public Domain 이미지 | 17~18세기 도화유 필세. 별도 객체, 유사 형태 주의 |
+| 아이템·문방구 | Brush washer with twin dragons (Met 2014.767) | https://www.metmuseum.org/art/collection/search/668767 | The Met Open Access, Public Domain 이미지 | 원대 동합금 쌍룡 필세. 용 장식과 금속 재질이 뚜렷한 단독 아이템 |
+| 아이템·문방구 | Jade brush washer (Met 65.86.181a,b) | https://www.metmuseum.org/art/collection/search/43266 | The Met Open Access, Public Domain 이미지 | 청대 복숭아·물새 형상 옥 필세. 유기적 조형의 아이템 참고 |
+| 아이템·문방구 | Moonlight-glazed brush washer (Met 64.279.1) | https://www.metmuseum.org/art/collection/search/42244 | The Met Open Access, Public Domain 이미지 | 1713~1722년 월백유 도자기 필세. 단독 그릇 아이템 |
+| 아이템·문방구 | Jade brush washer (Met 02.18.706) | https://www.metmuseum.org/art/collection/search/42135 | The Met Open Access, Public Domain 이미지 | 18세기 옥 필세. 문양·형태 참고 |
+| 아이템·장신구 | Jade pendant (Met 1974.356.58) | https://www.metmuseum.org/art/collection/search/42954 | The Met Open Access, Public Domain 이미지 | 18세기 옥 패물. 부적·장신구 아이템 참고 |
+| 아이템·장신구 | Jade pendant (Met 65.86.141) | https://www.metmuseum.org/art/collection/search/43372 | The Met Open Access, Public Domain 이미지 | 18세기 옥 패물. 독립 객체 |
+| 아이템·장신구 | Ancient Chinese jade-and-cotton pendant (Met 2008.190.256a,b) | https://www.metmuseum.org/art/collection/search/141700 | The Met Open Access, Public Domain 이미지 | 한대~후한 시기 옥·면 재료 패물. 고대 장신구 참고 |
+| 아이템·장신구 | Jade pendant (Met 65.86.177) | https://www.metmuseum.org/art/collection/search/42765 | The Met Open Access, Public Domain 이미지 | 18세기 연옥 패물. 단독 장신구 |
+| 아이템·보관함 | Covered box with lotus spray (Met 65.86.142a,b) | https://www.metmuseum.org/art/collection/search/43303 | The Met Open Access, Public Domain 이미지 | 청대 연꽃무늬 옥 뚜껑 상자. 보물함·귀중품 상자 형태 참고 |
+
+### 8차 묶음 메모
+
+- Met의 필세·옥패·상자 객체는 개별 페이지에 Public Domain 표시가 있는 자료를 중심으로 기록했다. 모두 게임용 손그림 아이템이 아니라 실물 유물의 시각 참고 후보이다.
+- 동일한 시리즈의 필세는 객체 번호가 달라도 외형이 매우 비슷할 수 있으므로, 실제 게임 아이템 후보로 전환할 때는 정면·측면·세부 장식의 차이를 비교한다. 유사한 변형품을 무리하게 서로 다른 아이템으로 세지 않는다.
+- Blum의 거리 회화와 Huangpu 강변 자료는 생활형 배경 기준을 확장하기 위한 회화/기록 이미지다. 산수화처럼 인물·건축·상업 활동이 거의 없는 배경과는 구분한다.
