@@ -139,3 +139,16 @@
 - Chromium 종단 테스트에서 캐릭터 확정 뒤 로컬 읽기 모델의 캐릭터 이름을 검증하도록 확장했다. CI 결과는 아직 확인되지 않았으므로 실제 브라우저 통과 및 UI 연결 완료로 간주하지 않는다.
 - 기존 29개 UI 패널은 아직 서버 API 호출 경로가 남아 있다. 다음 단계는 기존 UI의 조회 계약을 패널별로 대조하고, 조회 전용 패널부터 로컬 브리지에 연결하는 것이다.
 - 진행률은 CI 및 UI 종단 검증 전까지 변경하지 않는다.
+
+
+## 2026-12-13 로컬 브라우저 UI·정적 배포 검증 상태 갱신
+
+이 항목은 위 초기 기준선/초기 구현 기록보다 최신인 통합 검증 결과다.
+
+- 기존 29개 UI 패널을 실제 로컬 Worker 읽기 모델 및 전용 화면에 연결했다. 27개 데이터 바인딩 패널의 경로를 테스트에서 실제 읽기 모델에 대조하고, UI가 호출하는 행동 action이 Worker dispatch에 구현되어 있는지 정적 검사한다.
+- 실제 Chromium 브라우저에서 정적 사이트의 루트 진입, Worker/Pyodide 초기화, 29개 패널 렌더링, IndexedDB 자동 저장/새 Worker 복원, 행동 실행 후 세이브 내보내기, 새 브라우저 컨텍스트 첫 화면 세이브 가져오기 및 복원을 검증한다.
+- UI 유휴 대기와 페이지 종료/재접속 중 세계 시계가 변하지 않으며, 플레이어의 명시적 시간 행동만 1시진을 진행한다. 변조 파일 거부 시 현재 세션은 보존된다. 로컬 UI는 API/계정 서버 endpoint를 호출하지 않는다.
+- 정적 배포 빌드 `scripts/build_static_site.py`는 `dist/index.html` 및 `dist/static/`를 생성하고, 프로젝트 하위 경로에서 Worker/엔진 파일이 로드되도록 상대 경로를 사용한다. CI는 루트와 `/mooheop-mimic-beta/` 하위 경로 모두 실제 브라우저로 실행한다.
+- Chromium 모바일 viewport 375/390/430px에서 작업 영역 1열, 메뉴 2열, 가로 넘침 없음 조건을 확인했다.
+- GitHub Actions run `49077301483`, commit `b10d2463d5478012f6c59abeb42603c2a50aee13`: **1,214 passed / 0 failed**; static build, JS syntax, Pyodide, Chromium Worker/IndexedDB/UI/save transfer/offline pause/subpath/mobile, Docker build 및 container health 통과.
+- 이 검증은 실제 iPhone Safari 기기, 다른 물리 기기 간 실제 파일 다운로드/업로드, 공개 Pages 설정/배포, 사용자 선택 주소의 TLS/실서비스 검증을 대신하지 않는다. 해당 항목 전까지 공개 베타 완료로 표시하지 않는다.
