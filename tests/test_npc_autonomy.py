@@ -37,6 +37,7 @@ from app.services.npc_autonomy import (
     generate_npc_trade_goals,
     generate_npc_message_goals,
     generate_npc_hostility_encounters,
+    generate_npc_training_goals,
     create_npc_goal,
 )
 
@@ -5113,3 +5114,76 @@ def test_network_npc_does_not_leak_without_valid_trust_and_low_wariness(trust, w
         state, current_shijin=0, occurred_at="시각",
     )
     assert not any(plan.mode == "유출" for plan in updated.information_transmission_plans)
+
+
+def test_npc_training_goal_executes_with_talent_based_server_xp(monkeypatch):
+    import app.services.npc_autonomy as npc_module
+    from app.domain.calendar import format_world_datetime
+    from app.domain.models import MartialArtRecord
+
+    monkeypatch.setattr(npc_module.secrets, "randbelow", lambda upper: 99)
+    base = npc_state()
+    npc = base.npcs[0].model_copy(update={
+        "talent": "수재",
+        "martial_arts": [MartialArtRecord(
+            martial_art_id="art-training",
+            name="기초검법",
+            category="검법",
+            overall_mastery_stars=2,
+            overall_mastery_xp=0,
+            techniques=[],
+        )],
+    })
+    source_event = EventRecord(
+        event_id="npc-growth-source",
+        occurred_at=format_world_datetime(4),
+        related_entities=["npc-a", "art-training", "action-training"],
+        event_type="NPC 성장",
+        conditions={
+            "combat_action_id": "action-training",
+            "encounter_id": "encounter-training",
+        },
+        result="실전 경험 축적",
+    )
+    state = GameState.model_validate({
+        **base.model_dump(),
+        "npcs": [npc.model_dump()],
+        "events": [source_event.model_dump()],
+        "world_tick_shijin": 5,
+    })
+
+    generated = generate_npc_training_goals(state, current_shijin=5)
+    repeated = generate_npc_training_goals(generated, current_shijin=5)
+    assert len(generated.npc_goals) == 1
+    assert len(repeated.npc_goals) == 1
+    goal = generated.npc_goals[0]
+    assert goal.action_type == "train"
+    assert goal.target_id == "art-training"
+    assert goal.source_event_id == "npc-growth-source"
+
+    planned = plan_npc_goal_schedules(generated, current_shijin=5)
+    schedule = planned.npc_schedules[0]
+    assert schedule.action_type == "train"
+    assert schedule.due_at_shijin == 6
+    due_state = GameState.model_validate({
+        **planned.model_dump(),
+        "world_tick_shijin": 6,
+    })
+
+    executed = execute_npc_schedule(
+        due_state,
+        schedule_id=schedule.schedule_id,
+        current_shijin=6,
+        occurred_at=format_world_datetime(6),
+        world_preconditions={},
+    )
+
+    trained_npc = executed.npcs[0]
+    assert trained_npc.martial_arts[0].overall_mastery_xp == 14
+    assert executed.npc_schedules[0].status == "executed"
+    assert executed.npc_goals[0].status == "완료"
+    training_event = next(
+        event for event in executed.events if event.event_type == "NPC 수련"
+    )
+    assert training_event.conditions["quality_roll"] == 100
+    assert training_event.conditions["awarded_xp"] == 14
