@@ -269,10 +269,26 @@ try {
   const afterClosedTab = await page.evaluate(() => window.localGameEngine.snapshot());
   assert.equal(afterClosedTab.state.world_tick_shijin, explicitlyAdvanced.state.world_tick_shijin, "Closing the game advanced the world clock");
   assert.equal(afterClosedTab.state.player?.name, uiRestored.playerName, "Closing the game lost the local player");
+
+  // Check the responsive layout at a common mobile viewport width.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobileLayout = await page.evaluate(() => {
+    const workspace = document.querySelector(".workspace");
+    const navigation = document.querySelector("#panel-navigation");
+    return {
+      viewportWidth: window.innerWidth,
+      documentWidth: document.documentElement.scrollWidth,
+      workspaceColumns: getComputedStyle(workspace).gridTemplateColumns.trim().split(/\\s+/).length,
+      navigationColumns: getComputedStyle(navigation).gridTemplateColumns.trim().split(/\\s+/).length
+    };
+  });
+  assert.equal(mobileLayout.workspaceColumns, 1, "Mobile layout should use one workspace column");
+  assert.equal(mobileLayout.navigationColumns, 2, "Mobile navigation should use two columns");
+  assert.ok(mobileLayout.documentWidth <= mobileLayout.viewportWidth + 1, "Mobile layout has horizontal page overflow");
   assert.deepEqual(localApiRequests, [], "Local UI attempted to call a server API or account endpoint");
   assert.deepEqual(pageErrors, [], "Real local UI raised an uncaught browser error");
-  console.log("Browser Worker + IndexedDB + real UI + offline pause smoke passed:", JSON.stringify({
-    ...result, panelCount: uiRestored.panelCount, closedTabTick: afterClosedTab.state.world_tick_shijin
+  console.log("Browser Worker + IndexedDB + real UI + offline pause + mobile viewport smoke passed:", JSON.stringify({
+    ...result, panelCount: uiRestored.panelCount, closedTabTick: afterClosedTab.state.world_tick_shijin, mobileLayout
   }));
 } finally {
   await browser?.close();
