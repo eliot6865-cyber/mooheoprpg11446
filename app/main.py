@@ -382,6 +382,7 @@ class PlayerRecoveryRequest(BaseModel):
 
     activity: Literal["rest", "sleep", "meditation"]
     elapsed_shijin: Annotated[StrictInt, Field(gt=0)]
+    meditation_method_id: str | None = Field(default=None, min_length=1, max_length=128)
     expected_world_tick: Annotated[StrictInt, Field(ge=0)]
 
 
@@ -773,6 +774,7 @@ def recover_player(payload: PlayerRecoveryRequest, request: Request) -> dict:
         PlayerProgressionActions(session).recover(
             payload.activity,
             payload.elapsed_shijin,
+            meditation_method_id=payload.meditation_method_id,
             expected_world_tick=payload.expected_world_tick,
         )
     except ValueError as exc:
