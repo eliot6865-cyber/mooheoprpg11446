@@ -38,7 +38,7 @@ def test_runtime_readiness_does_not_claim_game_is_playable():
     assert payload["playable_beta"] is False
     assert "authenticated_account_identity" not in payload["blockers"]
     assert "player_read_api_session_binding" not in payload["blockers"]
-    assert "unverified_save_restart_gate" in payload["blockers"]
+    assert "unverified_save_restart_gate" not in payload["blockers"]
     assert "character_creation_rules_incomplete" not in payload["blockers"]
     assert "gameplay_action_api_and_ui_integration" in payload["blockers"]
     assert "정본 공동 물품 보상 수령" in payload["blocker_messages"]["gameplay_action_api_and_ui_integration"]
@@ -1062,6 +1062,19 @@ def test_runtime_readiness_recognizes_container_sidecar_supervisor_without_claim
     assert response.status_code == 200
     payload = response.json()
     assert "save_validator_sidecar_execution_schedule" not in payload["blockers"]
-    assert "unverified_save_restart_gate" in payload["blockers"]
+    assert "unverified_save_restart_gate" not in payload["blockers"]
     assert "free_deployment_persistent_storage" in payload["blockers"]
     assert payload["playable_beta"] is False
+
+
+def test_runtime_readiness_reports_pending_unverified_account_snapshots(monkeypatch):
+    import app.main as main_module
+
+    monkeypatch.setenv("WUXIA_SAVE_VALIDATOR_SCHEDULER_ENABLED", "true")
+    monkeypatch.setattr(main_module._account_sessions, "pending_validation_count", lambda: 2)
+    response = client.get("/api/v1/runtime/readiness")
+    assert response.status_code == 200
+    payload = response.json()
+    assert "unverified_save_restart_gate" in payload["blockers"]
+    assert "2개 계정" in payload["blocker_messages"]["unverified_save_restart_gate"]
+    assert "save_validator_sidecar_execution_schedule" not in payload["blockers"]
