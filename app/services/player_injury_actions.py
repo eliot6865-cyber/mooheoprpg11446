@@ -1,0 +1,197 @@
+"""Authenticated player actions for evidence-backed injury treatment."""
+
+from uuid import uuid4
+
+from app.domain.models import EventRecord, GameState, InjuryRecord
+from app.domain.calendar import format_world_datetime
+from app.services.injuries import begin_injury_treatment
+
+
+_MEDICAL_OCCUPATION_TERMS = ("의원", "의술", "의방", "약방", "의사")
+
+
+def _location_id(value) -> str | None:
+    if isinstance(value, str):
+        return value
+    if isinstance(value, dict):
+        location_id = value.get("location_id")
+        return location_id if isinstance(location_id, str) else None
+    return None
+
+
+def _occupation_text(value) -> str:
+    if isinstance(value, str):
+        return value
+    if isinstance(value, dict):
+        return " ".join(str(item) for item in value.values())
+    if isinstance(value, (list, tuple, set)):
+        return " ".join(str(item) for item in value)
+    return ""
+
+
+def _has_active_incapacitating_injury(character) -> bool:
+    for raw in character.injuries:
+        if not isinstance(raw, dict) or not raw.get("injury_id"):
+            continue
+        injury = InjuryRecord.model_validate(raw)
+        if injury.incapacitated and injury.status in {"진행중", "치료중", "영구"}:
+            return True
+    return False
+
+
+class PlayerInjuryActions:
+    """Expose only player-owned injury actions backed by a co-located medical NPC."""
+
+    def __init__(self, session):
+        self._session = session
+
+    @staticmethod
+    def _player_id(state: GameState) -> str:
+        if state.player is None:
+            raise ValueError("player character has not been created")
+        return state.player.character_id
+
+    def record_medical_treatment_condition(
+        self,
+        injury_id: str,
+        condition: str,
+        *,
+        expected_world_tick: int | None = None,
+    ) -> GameState:
+        """Ask a present medical NPC to perform one declared treatment prerequisite."""
+        def transition(state: GameState) -> GameState:
+            player_id = self._player_id(state)
+            player = state.player
+            location_id = _location_id(player.location)
+            if not location_id:
+                raise ValueError("player must have a known location for medical treatment")
+            if any(
+                item.player_id == player_id and item.status == "이동중"
+                for item in state.player_travels
+            ):
+                raise ValueError("player cannot receive treatment while traveling")
+            if any(
+                item.status == "진행중" and player_id in item.participant_ids
+                for item in state.combat_encounters
+            ):
+                raise ValueError("player cannot receive treatment during active combat")
+
+            injury_index = next(
+                (
+                    index for index, raw in enumerate(player.injuries)
+                    if isinstance(raw, dict) and raw.get("injury_id") == injury_id
+                ),
+                None,
+            )
+            if injury_index is None:
+                raise ValueError("structured player injury not found")
+            injury = InjuryRecord.model_validate(player.injuries[injury_index])
+            if injury.status != "진행중":
+                raise ValueError("only an untreated active injury can receive medical prerequisites")
+            if condition not in injury.treatment_conditions:
+                raise ValueError("treatment condition is not declared for this injury")
+            if condition in injury.satisfied_treatment_conditions:
+                raise ValueError("treatment condition has already been recorded")
+
+            available_doctors = []
+            for npc in state.npcs:
+                if _location_id(npc.location) != location_id:
+                    continue
+                occupation = _occupation_text(npc.occupation)
+                if not any(term in occupation for term in _MEDICAL_OCCUPATION_TERMS):
+                    continue
+                if isinstance(npc.hp, int) and npc.hp <= 0:
+                    continue
+                if isinstance(npc.life_status, str) and npc.life_status in {"사망", "사망 확정"}:
+                    continue
+                if _has_active_incapacitating_injury(npc):
+                    continue
+                if any(
+                    travel.npc_id == npc.character_id and travel.status == "이동중"
+                    for travel in state.npc_travels
+                ):
+                    continue
+                if any(
+                    encounter.status == "진행중" and npc.character_id in encounter.participant_ids
+                    for encounter in state.combat_encounters
+                ):
+                    continue
+                available_doctors.append((npc.character_id, npc, occupation))
+            if not available_doctors:
+                raise ValueError("no available medical NPC is present at the player's location")
+            _, doctor, doctor_occupation = sorted(available_doctors, key=lambda item: item[0])[0]
+
+            duplicate = any(
+                event.event_type == condition
+                and event.actor_id == doctor.character_id
+                and player_id in event.related_entities
+                and injury_id in event.related_entities
+                for event in state.events
+            )
+            if duplicate:
+                raise ValueError("medical treatment condition evidence already exists")
+
+            event_id = f"injury-medical-condition:{uuid4()}"
+            event = EventRecord(
+                event_id=event_id,
+                occurred_at=format_world_datetime(state.world_tick_shijin),
+                location=location_id,
+                cause=f"{doctor.name}의 {player.name} 부상 치료",
+                related_entities=[player_id, injury_id, doctor.character_id],
+                actor_id=doctor.character_id,
+                event_type=condition,
+                conditions={
+                    "patient_id": player_id,
+                    "injury_id": injury_id,
+                    "doctor_id": doctor.character_id,
+                    "doctor_occupation": doctor_occupation,
+                    "treatment_condition": condition,
+                },
+                result=f"{doctor.name}이 {condition}을 시행",
+                witnesses=[player_id],
+                information_visibility="공개",
+            )
+            updated_injuries = list(player.injuries)
+            updated_injuries[injury_index] = injury.model_copy(update={
+                "satisfied_treatment_conditions": [
+                    *injury.satisfied_treatment_conditions,
+                    condition,
+                ],
+            }).model_dump()
+            updated_player = player.model_copy(update={"injuries": updated_injuries})
+            return GameState.model_validate({
+                **state.model_dump(),
+                "player": updated_player.model_dump(),
+                "events": [*state.events, event.model_dump()],
+            })
+
+        return self._session.apply(
+            transition,
+            expected_world_tick=expected_world_tick,
+        )
+
+    def begin_treatment(
+        self,
+        injury_id: str,
+        *,
+        expected_world_tick: int | None = None,
+    ) -> GameState:
+        """Begin treatment only after the server verifies every declared condition."""
+        def transition(state: GameState) -> GameState:
+            player_id = self._player_id(state)
+            return begin_injury_treatment(
+                state,
+                character_id=player_id,
+                injury_id=injury_id,
+                event_id=f"injury-treatment-start:{uuid4()}",
+                occurred_at=format_world_datetime(state.world_tick_shijin),
+                current_shijin=state.world_tick_shijin,
+            )
+
+        return self._session.apply(
+            transition,
+            expected_world_tick=expected_world_tick,
+        )
+
+
+__all__ = ["PlayerInjuryActions"]
