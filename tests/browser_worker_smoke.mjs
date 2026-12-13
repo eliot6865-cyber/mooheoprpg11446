@@ -100,7 +100,22 @@ const fixture = `<!doctype html>
     if (!resumedDraft.resumed || resumedDraft.snapshot.state.character_creation_draft?.draft_id !== storedDraft.draft_id) {
       throw new Error("Character creation draft did not resume from local IndexedDB after worker restart");
     }
-    const confirmed = await engine.confirm(resumedDra    const panelBindings = ${JSON.stringify(localPanelBindings)};
+    const confirmed = await engine.confirm(resumedDraft.snapshot.state.world_tick_shijin);
+    if (confirmed.state.player?.name !== "브라우저 Worker 검증인") throw new Error("Canonical campaign was not initialized");
+    const playerReadModel = await engine.readPlayerView();
+    if (playerReadModel.character_sheet?.identity?.name !== "브라우저 Worker 검증인") throw new Error("Local player read model did not expose the confirmed character");
+    const requiredReadModelKeys = [
+      "player_death", "dashboard", "character_sheet", "inventory", "economy",
+      "quest_board", "quest_journal", "relationships", "character_codex",
+      "faction_codex", "family_history", "known_information", "messages",
+      "player_schedule", "public_rumors", "opportunity_journal", "combat_history",
+      "combat_preparation", "reputation_history", "crafting_research_history",
+      "chronicle", "player_travel", "travel_destinations", "direct_travel_destinations"
+    ];
+    const missingReadModelKeys = requiredReadModelKeys.filter(key => !Object.prototype.hasOwnProperty.call(playerReadModel, key));
+    if (missingReadModelKeys.length) throw new Error("Local read model is missing canonical player fields: " + missingReadModelKeys.join(", "));
+    if (!playerReadModel.dashboard || !playerReadModel.inventory || !playerReadModel.economy) throw new Error("Local read model omitted required panel data");
+    const panelBindings = ${JSON.stringify(localPanelBindings)};
     const unresolvedPanelBindings = panelBindings.filter(({ path: bindingPath }) => {
       let value = playerReadModel;
       for (const key of bindingPath.split(".")) {
@@ -109,13 +124,7 @@ const fixture = `<!doctype html>
       }
       return false;
     });
-    if (unresolvedPanelBindings.length) {
-      throw new Error("Existing panels reference missing local read data: " +
-        unresolvedPanelBindings.map(item => item.index + ":" + item.path).join(", "));
-    }
-    ew Error("Existing panels reference missing local read data: " +
-        unresolvedPanelBindings.map(item => item.index + ":" + item.path).join(", "));
-    }
+    if (unresolvedPanelBindings.length) throw new Error("Existing panels reference missing local read data: " + unresolvedPanelBindings.map(item => item.index + ":" + item.path).join(", "));
     const marketQuote = await engine.marketQuote({ base_price_wen: 100, supply_index: 50, demand_index: 50, regional_price_index_percent: 100 });
     if (marketQuote.quote_wen !== 100 || marketQuote.reference_only !== true) throw new Error("Local market quote did not use canonical economy calculation");
     const barterQuote = await engine.barterCompare({ offered_values_wen: [80, 40], requested_values_wen: [100] });
@@ -124,6 +133,7 @@ const fixture = `<!doctype html>
     if (!recovery.recovered || recovery.player.dashboard.world_clock.tick !== playerReadModel.dashboard.world_clock.tick + 1) throw new Error("Local recovery action did not advance the canonical world clock exactly once");
     const persistedRecovery = await engine.readPlayerView();
     if (persistedRecovery.dashboard.world_clock.tick !== recovery.player.dashboard.world_clock.tick) throw new Error("Local player action was not reflected in the read model after persistence");
+
     const saveText = await engine.exportSave();
     const imported = await engine.importSave(saveText);
     if (imported.state.player?.name !== "브라우저 Worker 검증인") {
