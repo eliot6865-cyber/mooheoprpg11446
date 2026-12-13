@@ -3463,7 +3463,7 @@ def _try_npc_autonomous_retreat(
     npc = next((item for item in state.npcs if item.character_id == npc_id), None)
     if npc is None or npc.hp is None or npc.max_hp is None or npc.max_hp <= 0:
         return state
-    if npc.hp < 0 or npc.hp * 100 > npc.max_hp * 20:
+    if npc.hp <= 0 or npc.hp * 100 > npc.max_hp * 20:
         return state
     if encounter.ap_remaining.get(npc_id, 0) < 1 or _npc_has_incapacitating_injury(npc):
         return state
@@ -3512,6 +3512,7 @@ def _try_npc_autonomous_retreat(
     available_routes = [
         route for route in state.travel_routes
         if route.origin_location_id == origin
+        and route.destination_location_id != origin
     ]
     if not available_routes:
         return state
