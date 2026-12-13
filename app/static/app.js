@@ -1345,6 +1345,8 @@
         if (!photo) throw new Error("No sufficiently relevant reusable character illustration");
         characterImageCache.set(key,photo); try { localStorage.setItem(key,JSON.stringify(photo)); } catch {}
       }
+      // Cached results can resolve before renderReadableValue appends the card to the DOM.
+      await Promise.resolve();
       if (!container.isConnected) return;
       const image=document.createElement("img"); image.src=photo.src; image.alt=name+" 인물 삽화"; image.loading="lazy"; image.decoding="async"; image.referrerPolicy="no-referrer";
       image.onerror=()=>{container.replaceChildren();container.classList.add("image-unavailable");};
