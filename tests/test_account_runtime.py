@@ -17,6 +17,7 @@ def test_account_session_registry_autosaves_every_committed_transition(tmp_path)
 
     assert second.world_state["marker"] == "second"
     assert registry.save_count("kakao:12345") == 2
+    assert registry.pending_validation_count() == 1
 
     from app.services.persistence import SQLiteSaveStore
 
@@ -53,6 +54,7 @@ def test_account_session_registry_isolates_accounts_and_validates_identity(tmp_p
     assert b.snapshot().world_state == {}
     assert registry.save_count("kakao:34567") == 1
     assert registry.save_count("kakao:45678") == 0
+    assert registry.pending_validation_count() == 1
     with pytest.raises(ValueError, match="authenticated Kakao"):
         registry.get_or_create("not-an-authenticated-account")
 
@@ -121,6 +123,7 @@ def test_account_session_registry_activates_latest_verified_save_after_restart(t
 
     assert session.snapshot().world_state == {"restored": "verified-state"}
     assert restarted.save_count(account) == 1
+    assert restarted.pending_validation_count() == 0
 
 
 def test_account_session_registry_rolls_back_atomically_and_records_target(tmp_path):
