@@ -38,8 +38,11 @@
       error.status = response.status;
       throw error;
     }
-    if (!result || typeof result.kind !== "string" || typeof result.narration !== "string") {
-      throw new Error("AI GM 응답 형식이 올바르지 않습니다.");
+    if (!result || typeof result.kind !== "string" || typeof result.narration !== "string"
+        || typeof result.continuity_summary !== "string") {
+      const error = new Error("AI GM 응답 형식이 올바르지 않습니다.");
+      error.status = 502;
+      throw error;
     }
     result.provider = "cloudflare";
     return result;
