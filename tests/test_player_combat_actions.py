@@ -1118,3 +1118,59 @@ def test_last_capable_npc_in_group_retreats_after_allies_are_incapacitated():
         if event.event_type == "전투 결과" and event.result == "도주"
     )
     assert retreat_event.conditions["retreat_threshold_percent"] == 20
+
+
+def test_executed_npc_attack_accumulates_mastery_and_combat_insight_xp(monkeypatch):
+    import app.services.player_combat_actions as combat_module
+
+    monkeypatch.setattr(combat_module.secrets, "randbelow", lambda upper: 99)
+    base = npc_attack_session().snapshot()
+    npc = base.npcs[0]
+    art = next(item for item in npc.martial_arts if item.martial_art_id == "npc-sword")
+    technique = art.techniques[0].model_copy(update={"mastery_xp": 0})
+    art = art.model_copy(update={
+        "overall_mastery_xp": 0,
+        "techniques": [technique],
+    })
+    npc = npc.model_copy(update={
+        "martial_arts": [
+            art if item.martial_art_id == art.martial_art_id else item
+            for item in npc.martial_arts
+        ],
+    })
+    state = GameState.model_validate({
+        **base.model_dump(),
+        "npcs": [npc.model_dump()],
+    })
+    session = GameSession(state)
+    actions = PlayerCombatActions(session)
+
+    pending = actions.take_npc_turn(
+        encounter_id="npc-fight", expected_world_tick=7,
+    )
+    assert pending.combat_encounters[0].pending_attack is not None
+    action_id = pending.combat_encounters[0].pending_attack.action_id
+
+    resolved = actions.respond_to_npc_attack(
+        encounter_id="npc-fight",
+        response="stand",
+        expected_world_tick=7,
+    )
+
+    grown_npc = next(item for item in resolved.npcs if item.character_id == "npc")
+    grown_art = next(item for item in grown_npc.martial_arts if item.martial_art_id == "npc-sword")
+    assert grown_art.overall_mastery_xp == 1
+    assert grown_art.techniques[0].mastery_xp == 1
+    assert grown_npc.insights["combat_practice"] == 1
+    assert grown_npc.insight_xp["combat_practice"] == 1
+    growth_event = next(
+        event for event in resolved.events
+        if event.event_id == f"npc-combat-growth:{action_id}"
+    )
+    assert growth_event.event_type == "NPC 성장"
+    assert growth_event.conditions["awarded_xp"] == {
+        "overall_mastery_xp": 1,
+        "technique_mastery_xp": 1,
+        "combat_practice_insight_xp": 1,
+    }
+    assert resolved.player.insight_xp == {}
