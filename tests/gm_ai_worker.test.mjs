@@ -11,6 +11,7 @@ const validBody = {
   mode: "turn",
   player_input: "객잔에 들어가 구석 자리에 앉아 주변 대화를 듣는다.",
   conversation_history: [],
+  continuity_summary: "",
   player_visible_state: {
     dashboard: { world_clock: { tick: 10 }, character: { name: "검증 캐릭터" } },
     character_codex: []
@@ -108,6 +109,7 @@ test("returns a dialogue-only response without a game command", async () => {
       name: "return_gm_turn",
       arguments: {
         kind: "conversation",
+        continuity_summary: "객잔에서 주모와 첫 대화를 나눴다.",
         narration: "주모가 고개를 끄덕이며 말한다. \"어서 오시오. 무엇을 찾으시오?\""
       }
     }]
@@ -126,6 +128,7 @@ test("returns only one validated existing engine action", async () => {
       name: "return_gm_turn",
       arguments: {
         kind: "action",
+        continuity_summary: "객잔에 들어가 자리를 잡으려 했다.",
         narration: "객잔 안으로 들어가 자리를 잡으려 한다.",
         command: {
           action: "recover",
@@ -148,6 +151,7 @@ test("rejects unknown action names and malformed action payloads", async () => {
       name: "return_gm_turn",
       arguments: {
         kind: "action",
+        continuity_summary: "",
         narration: "행동을 제안한다.",
         command: { action: "invented_action", payload: {}, gm_narration: "시도한다." }
       }
@@ -163,6 +167,7 @@ test("resolution mode never permits a second action", async () => {
       name: "return_gm_turn",
       arguments: {
         kind: "action",
+        continuity_summary: "",
         narration: "결과를 설명한다.",
         command: { action: "recover", payload: { activity: "휴식", elapsed_shijin: 1 }, gm_narration: "다시 행동한다." }
       }
@@ -178,13 +183,13 @@ test("resolution mode never permits a second action", async () => {
   assert.equal(response.status, 502);
 });
 
-test("daily Workers AI quota exhaustion returns a dedicated manual-fallback code", async () => {
+test("daily Workers AI quota exhaustion returns a dedicated local-fallback code", async () => {
   const mock = envWith(() => { throw new Error("3036: You have used up your daily free allocation of 10,000 neurons."); });
   const response = await worker.fetch(request("/api/gm/turn", validBody), mock.env);
   assert.equal(response.status, 429);
   const result = await response.json();
   assert.equal(result.code, "AI_DAILY_QUOTA_EXCEEDED");
-  assert.match(result.error, /ChatGPT 수동 GM/);
+  assert.match(result.error, /기기 내 AI/);
 });
 
 test("temporary AI capacity errors do not masquerade as daily quota exhaustion", async () => {
