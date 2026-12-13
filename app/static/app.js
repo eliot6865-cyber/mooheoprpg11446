@@ -403,6 +403,7 @@
           player_instruction: "너는 이 게임의 GM이다. 정본과 기존 게임 규칙을 따르고, player_visible_state에 포함된 정보만 플레이어가 확인한 사실로 취급한다. 행동 성공이나 주사위 결과를 임의로 확정하지 말고 command_contract에 정의된 기존 엔진 행동만 구조화 명령으로 제안한다. 숨겨진 정보는 추측해 사실처럼 말하지 않는다."
         };
         contextArea.value = JSON.stringify(context, null, 2);
+        pendingManualPlayerInput = "";
         resultArea.textContent = "GM 컨텍스트를 만들었습니다. 전체 내용을 복사해 ChatGPT 대화에 전달하세요.";
       } catch (error) {
         resultArea.textContent = "컨텍스트 생성 실패: " + error.message;
