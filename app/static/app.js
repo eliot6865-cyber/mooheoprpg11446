@@ -929,6 +929,7 @@
   wireCombatForm("combat-passive-defense-form", "/api/v1/player/actions/combat/activate-passive-defense", "수동 방어");
   wireCombatForm("combat-npc-turn-form", "/api/v1/player/actions/combat/npc-turn", "NPC 행동");
   wireCombatForm("combat-response-form", "/api/v1/player/actions/combat/respond", "피격 응답");
+  wireCombatForm("combat-status-recovery-form", "/api/v1/player/actions/combat/recover-status", "상태 회복");
 
 
   const trainingForm = document.getElementById("training-form");
