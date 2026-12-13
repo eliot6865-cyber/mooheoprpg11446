@@ -121,11 +121,13 @@ class PlayerInjuryActions:
                 raise ValueError("no available medical NPC is present at the player's location")
             _, doctor, doctor_occupation = sorted(available_doctors, key=lambda item: item[0])[0]
 
+            known_character_ids = {player_id, *(item.character_id for item in state.npcs)}
             duplicate = any(
                 event.event_type == condition
-                and event.actor_id == doctor.character_id
+                and event.actor_id in known_character_ids
                 and player_id in event.related_entities
                 and injury_id in event.related_entities
+                and event.information_visibility != "비공개"
                 for event in state.events
             )
             if duplicate:
@@ -179,6 +181,16 @@ class PlayerInjuryActions:
         """Begin treatment only after the server verifies every declared condition."""
         def transition(state: GameState) -> GameState:
             player_id = self._player_id(state)
+            if any(
+                item.player_id == player_id and item.status == "이동중"
+                for item in state.player_travels
+            ):
+                raise ValueError("player cannot begin treatment while traveling")
+            if any(
+                item.status == "진행중" and player_id in item.participant_ids
+                for item in state.combat_encounters
+            ):
+                raise ValueError("player cannot begin treatment during active combat")
             return begin_injury_treatment(
                 state,
                 character_id=player_id,
