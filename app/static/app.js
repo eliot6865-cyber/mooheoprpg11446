@@ -1855,6 +1855,7 @@
   });
   const previewForm = document.getElementById("character-roll-preview-form");
   const previewResult = document.getElementById("character-roll-preview-result");
+  const weaponAffinityTypes = ["검", "도", "창", "극·월아", "봉", "쌍검", "비수·단도", "암기", "활·궁", "편·연병기", "부채·철선", "선장·석장"];
   const renderCharacterPreview = (result, isDraft = false) => {
     const statLabels = {
       STR: "근력", AGI: "민첩", STA: "체력", DUR: "내구", SENSE: "감각"
@@ -1875,15 +1876,16 @@
     if (result.background) {
       lines.push("", `시작 배경: ${result.background.label}`, `출신/시작 위치: ${result.background.origin} · ${result.background.starting_location}`);
     }
-    if (result.weapon_affinity) {
-      const modifier = result.weapon_affinity.modifier;
-      lines.push(
-        "",
-        `무기 적성: ${result.weapon_affinity.weapon_type} · ${result.weapon_affinity.grade} (D100 ${result.weapon_affinity.roll})`,
-        `적중 보정: ${modifier.hit_bonus_percentage_points >= 0 ? "+" : ""}${modifier.hit_bonus_percentage_points}%p`,
-        `피해 보정: ${modifier.damage_bonus_percent}%`,
-        "적용 효과: 해당 무기 종류의 공격 적중률과 피해 보정에 반영됩니다."
-      );
+    const affinityRows = result.weapon_affinities || (result.weapon_affinity ? [result.weapon_affinity] : []);
+    if (affinityRows.length) {
+      lines.push("", "무기 계통별 적성 · 각 계통 독립 D100");
+      affinityRows.forEach(item => {
+        const modifier = item.modifier || {};
+        const hit = Number(modifier.hit_bonus_percentage_points || 0);
+        const damage = Number(modifier.damage_bonus_percent || 0);
+        lines.push(`- ${item.weapon_type}: ${item.grade} (D100 ${item.roll}) · 명중 ${hit >= 0 ? "+" : ""}${hit}%p · 피해 ${damage >= 0 ? "+" : ""}${damage}%`);
+      });
+      lines.push("적용 효과: 실제 사용하는 무기 계통과 일치하는 적성만 해당 공격에 적용됩니다.");
     }
     if (result.constitution_rarity) {
       lines.push(
@@ -2001,21 +2003,15 @@
   });
   const randomRollButton = document.getElementById("random-character-roll");
   randomRollButton.addEventListener("click", async () => {
-    const weaponType = String(new FormData(previewForm).get("weapon_type") || "").trim();
-    if (!weaponType) {
-      previewForm.elements.namedItem("weapon_type").setCustomValidity("무기 종류를 먼저 입력해 주세요.");
-      previewForm.elements.namedItem("weapon_type").reportValidity();
-      previewForm.elements.namedItem("weapon_type").setCustomValidity("");
-      return;
-    }
     randomRollButton.disabled = true;
     previewResult.textContent = "로컬 엔진에서 주사위 판정을 진행하는 중...";
     try {
-      const result = await window.localGameEngine.randomCharacterRollPreview(weaponType, backgroundSelect.value || null);
+      const result = await window.localGameEngine.randomCharacterRollPreview(backgroundSelect.value || null);
       const rolls = {
         talent_roll: result.talent.roll, STR: result.core_stats.STR.roll, AGI: result.core_stats.AGI.roll,
         STA: result.core_stats.STA.roll, DUR: result.core_stats.DUR.roll, SENSE: result.core_stats.SENSE.roll,
-        weapon_affinity_roll: result.weapon_affinity.roll, constitution_roll: result.constitution_rarity.roll,
+        ...Object.fromEntries((result.weapon_affinities || []).map(item => [`weapon_affinity_roll__${item.weapon_type}`, item.roll])),
+        constitution_roll: result.constitution_rarity.roll,
         yin_yang_roll: result.yin_yang_tendency.roll
       };
       Object.entries(rolls).forEach(([name, value]) => { previewForm.elements.namedItem(name).value = value; });
@@ -2030,9 +2026,10 @@
     const payload = {
       talent_roll: Number(values.get("talent_roll")),
       core_stat_rolls: { STR: Number(values.get("STR")), AGI: Number(values.get("AGI")), STA: Number(values.get("STA")), DUR: Number(values.get("DUR")), SENSE: Number(values.get("SENSE")) },
-      weapon_type: String(values.get("weapon_type")).trim(),
+      weapon_type: "검",
       background_id: backgroundSelect.value || undefined,
-      weapon_affinity_roll: Number(values.get("weapon_affinity_roll")),
+      weapon_affinity_rolls: Object.fromEntries(weaponAffinityTypes.map(kind => [kind, Number(values.get(`weapon_affinity_roll__${kind}`))])),
+      weapon_affinity_roll: Number(values.get("weapon_affinity_roll__검")),
       constitution_roll: Number(values.get("constitution_roll")),
       yin_yang_roll: Number(values.get("yin_yang_roll"))
     };
