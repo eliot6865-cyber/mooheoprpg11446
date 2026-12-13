@@ -151,9 +151,14 @@ def complete_injury_treatment(
     has_start_event = any(
         event.event_id in injury.treatment_event_ids
         and event.event_type == "부상 치료"
+        and event.actor_id == character_id
+        and character_id in event.related_entities
+        and injury_id in event.related_entities
+        and event.information_visibility != "비공개"
         and isinstance(event.conditions, dict)
         and event.conditions.get("injury_id") == injury_id
         and event.conditions.get("phase") == "시작"
+        and event.conditions.get("satisfied_treatment_conditions") == injury.satisfied_treatment_conditions
         for event in state.events
     )
     if not has_start_event:
