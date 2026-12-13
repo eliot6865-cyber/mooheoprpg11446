@@ -982,7 +982,12 @@ def resolve_attack_action(
         for participant_id in encounter.participant_ids
         if _side_for(encounter, participant_id) != _side_for(encounter, actor_id)
     }
-    incapacitated_ids = _incapacitated_character_ids(intermediate)
+    post_attack_characters = ([player] if player is not None else []) + npcs
+    incapacitated_ids = {
+        character.character_id
+        for character in post_attack_characters
+        if _has_incapacitating_injury(character)
+    }
     surviving_opposing_sides = {
         _side_for(encounter, participant_id)
         for participant_id in living_ids
