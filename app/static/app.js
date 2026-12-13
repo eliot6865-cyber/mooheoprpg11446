@@ -761,9 +761,24 @@
       }
       playerReadModel = result.player;
       renderPlayerPanel(currentPanelIndex);
-      questClaimResult.textContent = result.item
-        ? `보상 수령 완료: ${result.item.name} ${result.item.quantity}개 · 현재 위치에 귀속`
-        : "보상 배분 결과 수량 0개 · 중복 수령 방지 기록 완료";
+      const claimedItems = Array.isArray(result.items)
+        ? result.items
+        : (result.item ? [result.item] : []);
+      const claims = Array.isArray(result.claims)
+        ? result.claims
+        : (result.claim ? [result.claim] : []);
+      const zeroShareCount = claims.filter(claim => claim.quantity === 0).length;
+      if (claimedItems.length) {
+        const itemSummary = claimedItems
+          .map(item => `${item.name} ${item.quantity}개`)
+          .join(", ");
+        const zeroShareNote = zeroShareCount
+          ? ` · 배분 0개 기록 ${zeroShareCount}건`
+          : "";
+        questClaimResult.textContent = `보상 수령 완료: ${itemSummary} · 현재 위치에 귀속${zeroShareNote}`;
+      } else {
+        questClaimResult.textContent = "모든 보상 배분 결과 수량 0개 · 중복 수령 방지 기록 완료";
+      }
       questClaimForm.reset();
     } catch (error) {
       questClaimResult.textContent = `보상 수령 실패: ${error.message}`;
