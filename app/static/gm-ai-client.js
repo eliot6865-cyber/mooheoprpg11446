@@ -2,6 +2,7 @@
   "use strict";
   const endpoint = String(window.WUXIA_GM_AI_ENDPOINT || "").trim().replace(/\/+$/, "");
   const localAI = window.WuxiaGmLocalAI;
+  let dailyQuotaExhausted = false;
   function remoteConfigured() {
     if (!endpoint) return false;
     try {
@@ -58,21 +59,18 @@
     );
   }
   async function turn(payload) {
-    if (remoteConfigured()) {
+    if (remoteConfigured() && !dailyQuotaExhausted) {
       try {
         return await remoteTurn(payload);
       } catch (error) {
+        if (error && error.code === "AI_DAILY_QUOTA_EXCEEDED") dailyQuotaExhausted = true;
         if (!canUseLocalFallback(error)) throw error;
-        if (!localAI || !localAI.isSupported()) {
-          const unavailable = new Error("클라우드 AI 한도 또는 연결 문제가 발생했지만, 이 브라우저는 기기 내 AI(WebGPU)를 지원하지 않습니다. 게임 엔진과 저장 데이터는 그대로 유지됩니다.");
-          unavailable.code = "LOCAL_AI_UNAVAILABLE";
-          throw unavailable;
-        }
-        return localAI.turn(payload);
       }
     }
     if (!localAI || !localAI.isSupported()) {
-      const unavailable = new Error("AI GM 서버 주소가 설정되지 않았고, 이 브라우저에서도 기기 내 AI(WebGPU)를 사용할 수 없습니다.");
+      const unavailable = new Error(remoteConfigured()
+        ? "클라우드 AI를 사용할 수 없고, 이 브라우저는 기기 내 AI(WebGPU)를 지원하지 않습니다. 게임 엔진과 저장 데이터는 그대로 유지됩니다."
+        : "AI GM 서버 주소가 설정되지 않았고, 이 브라우저에서도 기기 내 AI(WebGPU)를 사용할 수 없습니다.");
       unavailable.code = "LOCAL_AI_UNAVAILABLE";
       throw unavailable;
     }
