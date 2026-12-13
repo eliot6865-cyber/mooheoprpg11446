@@ -1138,9 +1138,9 @@
     const name = String(item?.name || item?.title || item?.display_name || item?.item_name || "");
     const type = String(item?.type || item?.category || item?.item_type || "");
     const label = name + " " + type;
-    if (/목봉|봉|곤|staff|gun/i.test(label)) return '"Chinese staffs" historical martial arts staff';
-    if (/검|도|칼|sword|blade|jian|dao/i.test(label)) return '"Wubei Zhi" Chinese sword historical illustration';
-    if (/창|모|spear|qiang/i.test(label)) return '"Wubei Zhi" Ming dynasty spear illustration';
+    if (/목봉|봉|곤|staff|gun/i.test(label)) return 'Chinese wuxia manhua webtoon staff weapon hand drawn illustration single object isolated white background';
+    if (/검|도|칼|sword|blade|jian|dao/i.test(label)) return 'Chinese wuxia manhua webtoon sword weapon hand drawn illustration single object isolated white background';
+    if (/창|모|spear|qiang/i.test(label)) return 'Chinese wuxia manhua webtoon spear halberd weapon hand drawn illustration single object isolated white background';
     if (/책|비급|서책|두루마리|manual|scroll/i.test(label)) return 'Chinese antique book martial arts manual woodblock';
     if (/약|환|단약|영약|herb|pill|elixir/i.test(label)) return 'traditional Chinese medicine antique herbal medicine illustration';
     if (/갑옷|의복|옷|armor|clothing/i.test(label)) return 'Qing dynasty Chinese armor traditional clothing museum';
@@ -1167,8 +1167,10 @@
     if (/책|비급|서책|scroll|manual/i.test(label) && /book|scroll|manual|manuscript|calligraphy|古籍|武備志/i.test(title)) score += 80;
     if (/약|환|영약|herb|pill|elixir/i.test(label) && /herb|medicine|pill|porcelain|药|藥/i.test(title)) score += 80;
     if (/wubei|武備志|muyed|도보통지|historical|antique|traditional/i.test(title)) score += 25;
-    if (/illustration|painting|drawing|artwork|manhua|manga|comic|anime|woodblock|print|scroll|mural|concept.?art|digital.?art|video.?game|game.?art/i.test(title)) score += 55;
-    if (/modern|replica|cosplay|toy|logo|icon|screenshot|interface|ui.?asset/i.test(title)) score -= 120;
+    if (/manhua|webtoon|manga|comic|hand.?drawn|illustration|drawing|concept.?art|character.?design|game.?art/i.test(title)) score += 75;
+    if (/painting|artwork|woodblock|print|scroll|mural|digital.?art/i.test(title)) score += 25;
+    if (/3d|render|photograph|photography|photo|realistic|replica|cosplay|toy|logo|icon|clip.?art|vector|screenshot|interface|ui.?asset|collection|weapon.?set|multiple.?weapons/i.test(title)) score -= 160;
+    if (/isolated|white.?background|transparent|single.?weapon|weapon.?design/i.test(title)) score += 20;
     const info = page.imageinfo?.[0] || {}, width = Number(info.width || 0), height = Number(info.height || 0);
     if (width >= 900 || height >= 900) score += 25;
     else if (width < 400 || height < 400) score -= 40;
@@ -1184,10 +1186,9 @@
         const type = String(item?.type || item?.category || item?.item_type || "");
         const queries = [...new Set([
           itemImageQuery(item),
-          /목봉|봉|곤|staff/i.test(label + type) ? "wooden staff martial arts weapon historical China" : "",
-          /목봉|봉|곤|staff/i.test(label + type) ? "Shaolin staff martial arts museum historical weapon" : "",
-          /검|도|sword|blade/i.test(label + type) ? "Chinese antique sword jian dao museum collection" : "",
-          /창|spear|qiang/i.test(label + type) ? "Chinese ancient spear weapon museum collection" : "",
+          /목봉|봉|곤|staff/i.test(label + type) ? "Chinese wuxia manhua hand drawn staff weapon prop single object white background" : "",
+          /검|도|sword|blade/i.test(label + type) ? "Chinese wuxia webtoon sword prop hand drawn isolated white background" : "",
+          /창|극|spear|halberd|qiang/i.test(label + type) ? "Chinese wuxia manhua spear halberd prop drawing isolated white background" : "",
           /책|비급|서책|scroll|manual/i.test(label + type) ? "Chinese antique martial arts manual woodblock book" : "",
           "traditional Chinese historical " + (type || "martial arts object") + " " + label
         ].filter(Boolean))];
@@ -1222,11 +1223,12 @@
     const female = /여|female|woman/i.test(gender);
     const male = /남|male|man/i.test(gender);
     let score = 0;
-    if (/illustration|painting|drawing|artwork|manhua|manga|comic|anime|woodblock|mural|scroll|portrait|print|concept.?art|character.?design|digital.?art|video.?game|game.?art/i.test(title)) score += 55;
+    if (/manhua|webtoon|manga|comic|hand.?drawn|illustration|drawing|concept.?art|character.?design|game.?art/i.test(title)) score += 75;
+    if (/painting|artwork|woodblock|mural|scroll|portrait|print|digital.?art/i.test(title)) score += 20;
     if (/woman|female|lady|swordswoman|武女|女俠|女侠|仕女|美人/i.test(title)) score += female ? 45 : male ? -45 : 10;
     if (/man|male|gentleman|swordsman|warrior|俠客|侠客|武者|劍客|剑客/i.test(title)) score += male ? 40 : female ? -40 : 10;
     if (/sword|sabre|martial|武術|武术|劍|剑|刀/i.test(title)) score += 25;
-    if (/photograph|photography|photo|selfie|statue|sculpture|cosplay|modern|logo|screenshot|interface/i.test(title)) score -= 100;
+    if (/photograph|photography|photo|selfie|photorealistic|3d|render|statue|sculpture|cosplay|modern|logo|screenshot|interface|stock.?photo/i.test(title)) score -= 160;
     const role = String(person?.role || person?.occupation || person?.identity || person?.title || person?.position || "").toLowerCase();
     const faction = String(person?.sect || person?.faction || person?.clan || person?.organization || "").toLowerCase();
     const weapon = String(person?.weapon || person?.preferred_weapon || person?.weapon_type || "").toLowerCase();
@@ -1322,9 +1324,9 @@
         const weapon=String(person?.weapon||person?.preferred_weapon||person?.weapon_type||"");
         const female=/여|female|woman/i.test(gender);
         const queries=[
-          "Chinese wuxia RPG video game concept art "+name+" character design illustration",
-          "Chinese martial arts manhua manga comic character "+name+" portrait",
-          "Chinese traditional painting "+name+" wuxia martial artist character portrait illustration",
+          "Chinese wuxia manhua webtoon game character portrait hand drawn illustration "+name+" single character plain background",
+          "Chinese martial arts webtoon comic character design "+name+" portrait illustration",
+          "Chinese wuxia RPG 2D game concept art hand painted character portrait "+name,
           [faction,role,weapon,female?"female":"male","Chinese historical martial arts character illustration"].filter(Boolean).join(" "),
           [role,weapon,female?"Chinese woman":"Chinese man","traditional Chinese martial arts painting"].filter(Boolean).join(" "),
           female?"Chinese female warrior traditional costume portrait painting":"Chinese male warrior traditional costume portrait painting"
@@ -1382,55 +1384,55 @@
     const location = playerReadModel.character_sheet?.identity?.location;
     const locationName = typeof location === "string" ? location : location?.label || location?.location_name || "";
     const imageTopics = [
-      "Chinese wuxia video game concept art jianghu mountain village illustration",
-      "Chinese martial arts manhua comic panel traditional wuxia character art",
-      "Chinese fantasy RPG game concept art ancient town environment",
-      "Chinese wuxia ink wash landscape jianghu mountain village traditional ancient China",
-      "Chinese wuxia martial arts master training swordsmanship ink painting",
-      "Chinese traditional medicine herbs apothecary ancient wuxia illustration",
-      "Chinese wuxia swordsmanship sword and scabbard traditional ink painting",
-      "ancient Chinese wuxia weapons armor traditional historical illustration",
-      "ancient Chinese jianghu market herbal goods traditional painting",
-      "Chinese wuxia scholar martial artist portrait traditional ink painting",
-      "Chinese ancient martial arts secret manual calligraphy scroll",
-      "traditional Chinese ancient weapon collection wuxia illustration",
-      "Chinese wuxia mountain scenery ink wash painting",
-      "ancient Chinese jianghu oath friendship tea house ink painting",
-      "Chinese wuxia duel sword fight traditional ink painting",
-      "ancient Chinese martial clan ancestral hall wuxia painting",
-      "ancient Chinese jianghu mission notice calligraphy",
-      "ancient Chinese wuxia city panorama ink wash painting",
-      "traditional Chinese ancient tea house interior wuxia",
-      "ancient Chinese archive library bamboo books scrolls",
-      "Chinese wuxia cultivation meditation mountain temple ink painting",
-      "ancient Chinese jianghu market street traditional painting",
-      "Chinese wuxia mountain pass travel road ink wash painting",
-      "ancient Chinese martial arts wanted notice calligraphy",
-      "traditional Chinese courtyard daily life ink painting",
-      "Chinese ancient battle strategy map wuxia illustration",
-      "traditional Chinese blacksmith workshop sword forging",
-      "Chinese wuxia mysterious divination observatory mountain",
-      "ancient Chinese hidden mountain temple secret realm ink painting",
-      "ancient Chinese letter calligraphy wax seal",
-      "ancient Chinese family genealogy ancestral scroll",
-      "ancient Chinese hand drawn wuxia map scroll"
+      "Chinese wuxia webtoon game background art lively ancient village street wooden shops market illustration",
+      "Chinese martial arts manhua webtoon scene background hand painted 2D game art",
+      "Chinese ancient town environment concept art illustrated wooden architecture market street",
+      "Chinese wuxia webtoon mountain village background illustration ancient China",
+      "Chinese wuxia martial arts master training scene hand drawn comic background",
+      "Chinese traditional medicine shop herbs apothecary webtoon background illustration",
+      "Chinese wuxia sword training courtyard hand drawn manhua background",
+      "Chinese wuxia weapon workshop illustrated game concept art",
+      "ancient Chinese jianghu market herbal goods webtoon background art",
+      "Chinese wuxia scholar study room illustrated character environment",
+      "Chinese ancient martial arts manual illustrated scroll book art",
+      "traditional Chinese weapons workshop manhua background illustration",
+      "Chinese wuxia mountain scenery 2D game background illustration",
+      "ancient Chinese jianghu tea house friendship webtoon background",
+      "Chinese wuxia duel scene hand drawn manhua panel",
+      "ancient Chinese martial clan ancestral hall illustrated background",
+      "ancient Chinese jianghu mission notice illustrated prop",
+      "ancient Chinese wuxia city panorama 2D game background art",
+      "traditional Chinese tea house interior webtoon background illustration",
+      "ancient Chinese archive library bamboo books illustrated background",
+      "Chinese wuxia cultivation meditation mountain temple webtoon background",
+      "ancient Chinese jianghu market street lively daily life game background",
+      "Chinese wuxia mountain pass travel road 2D illustrated background",
+      "ancient Chinese martial arts wanted notice illustrated paper prop",
+      "traditional Chinese courtyard daily life webtoon background art",
+      "ancient Chinese battle strategy map hand drawn wuxia illustration",
+      "traditional Chinese blacksmith workshop sword forging manhua background",
+      "Chinese wuxia divination observatory mountain illustrated background",
+      "ancient Chinese hidden mountain temple secret realm webtoon background",
+      "ancient Chinese letter calligraphy wax seal illustrated prop",
+      "ancient Chinese family genealogy ancestral scroll illustrated prop",
+      "ancient Chinese hand drawn wuxia map scroll illustration"
     ];
-    const query = [imageTopics[index] || "Chinese wuxia ink wash landscape jianghu", locationName].filter(Boolean).join(" ");
+    const query = [imageTopics[index] || "Chinese wuxia webtoon 2D illustrated game background", locationName].filter(Boolean).join(" ");
     const cacheKey = getSceneImageCacheKey(index);
     try {
       let photo = sceneImageCache.get(cacheKey) || readStoredSceneImage(cacheKey);
       if (!photo) {
-        const sceneQueries=[query+" wuxia video game concept art manhua illustration",query+" Chinese fantasy RPG environment digital painting",query+" Chinese traditional ink illustration"]; 
-        const sceneScore=page=>{const title=(page.title||"").toLowerCase(),tags=(page.tags||"").toLowerCase();return ["wuxia","martial","chinese","painting","illustration","drawing","artwork","manhua","comic","anime","concept art","digital art","game art","environment"].reduce((n,w)=>n+((title+" "+tags).includes(w)?5:0),0)-(/photograph|photo|statue|sculpture|cosplay|logo|screenshot/i.test(title)?100:0);};
+        const sceneQueries=[query+" hand drawn wuxia manhua webtoon 2D game background illustration",query+" Chinese wuxia webtoon environment concept art painterly 2D illustration",query+" illustrated ancient Chinese village street comic background art"];
+        const sceneScore=page=>{const title=(page.title||"").toLowerCase(),tags=(page.tags||"").toLowerCase(),combined=title+" "+tags;return ["wuxia","martial","chinese","illustration","drawing","artwork","manhua","webtoon","comic","concept art","game art","environment","hand drawn","painting"].reduce((n,w)=>n+(combined.includes(w)?7:0),0)-(/photograph|photography|photo|photorealistic|3d|render|statue|sculpture|cosplay|logo|screenshot|stock photo/i.test(combined)?160:0);};
         photo=await findOpenverseIllustration(sceneQueries,sceneScore,20);
         if(!photo){
-          const params=new URLSearchParams({action:"query",generator:"search",gsrsearch:query+" Chinese painting illustration traditional martial arts woodblock print -photograph -modern -western fantasy",gsrnamespace:"6",gsrlimit:"12",prop:"imageinfo",iiprop:"url|extmetadata",iiurlwidth:"1200",format:"json",origin:"*"});
+          const params=new URLSearchParams({action:"query",generator:"search",gsrsearch:query+" wuxia manhua webtoon hand drawn game illustration -photograph -photorealistic -3D -render",gsrnamespace:"6",gsrlimit:"12",prop:"imageinfo",iiprop:"url|extmetadata",iiurlwidth:"1200",format:"json",origin:"*"});
           const response=await fetch("https://commons.wikimedia.org/w/api.php?"+params.toString(),{headers:{"Accept":"application/json"}});
           if(!response.ok) throw new Error("이미지 검색 응답 오류");
           const data=await response.json(), pages=Object.values(data.query?.pages||{});
           const candidates=pages.filter(page=>page.imageinfo?.[0]?.thumburl?.startsWith("https://upload.wikimedia.org/")&&page.imageinfo?.[0]?.descriptionurl?.startsWith("https://commons.wikimedia.org/")&&reusableCommonsLicense(page.imageinfo?.[0]?.extmetadata||{})&&Math.max(Number(page.imageinfo?.[0]?.width||0),Number(page.imageinfo?.[0]?.height||0))>=600);
           if(!candidates.length) throw new Error("관련 이미지를 찾지 못했습니다.");
-          const chosen=candidates.sort((a,b)=>{const score=page=>{const title=(page.title||"").toLowerCase();return ["wuxia","martial","chinese","painting","illustration","drawing","artwork","manhua","comic","anime","woodblock","print","scroll","mural"].reduce((n,w)=>n+(title.includes(w)?3:0),0)-(/photograph|photo|statue|sculpture/i.test(title)?100:0);};return score(b)-score(a);})[0];
+          const chosen=candidates.sort((a,b)=>{const score=page=>{const title=(page.title||"").toLowerCase();return ["wuxia","martial","chinese","illustration","drawing","artwork","manhua","webtoon","comic","anime","woodblock","print","scroll","mural","hand drawn","game art"].reduce((n,w)=>n+(title.includes(w)?5:0),0)-(/photograph|photo|photorealistic|3d|render|statue|sculpture|cosplay|stock photo/i.test(title)?160:0);};return score(b)-score(a);})[0];
           const info=chosen.imageinfo[0],meta=info.extmetadata||{},license=reusableCommonsLicense(meta);
           photo={src:info.thumburl,page:info.descriptionurl,title:chosen.title.replace(/^File:/,""),artist:(meta.Artist?.value||"").replace(/<[^>]*>/g,"").trim(),provider:"Wikimedia Commons",license:license.name,licenseUrl:license.url};
         }
