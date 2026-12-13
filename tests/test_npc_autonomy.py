@@ -138,7 +138,7 @@ def test_npc_generates_and_executes_agreed_trade_goal_and_completes_matching_que
     )
     assert len(executed.trades) == 1
     assert executed.trade_offers[0].status == "체결"
-    assert next(item for item in executed.items if item.item_id == item.item_id).owner_id == "player"
+    assert next(item for item in executed.items if item.item_id == "item-trade-goal").owner_id == "player"
     assert executed.player.currency_wen == 50
     assert executed.npcs[0].currency_wen == 50
     assert executed.quests[0].status == "완료"
