@@ -1128,6 +1128,7 @@
 - 오프라인 정지 검증: 실제 UI가 열린 채 유휴 상태로 기다려도 세계 시진이 변하지 않는다. 플레이어가 `시간 1시진 경과`를 명시적으로 실행하면 정확히 1시진 증가하고, 페이지를 닫고 대기한 뒤 같은 브라우저 컨텍스트에서 다시 열어도 그 시각과 캐릭터가 유지된다. 테스트 결과 초기 `worldTick=1`, 명시적 진행 후 `closedTabTick=2`.
 - 기존 서버 UI를 전제로 했던 정적 계약 테스트를 로컬 엔진 호출 계약으로 전환했다. 서버 도메인 서비스/API의 동작 테스트는 유지했다.
 - Pyodide Worker 응답은 Python 객체를 JSON으로 직렬화한 뒤 브라우저에 전달한다. Python `None`이 브라우저 변환 과정에서 누락되어 nullable 필수 필드가 세이브에서 사라지던 문제를 해결했다. NPC 자율 행동과 시간 진행 후 생성된 물품의 `weight: null`도 저장 파일에 보존되는지 검증한다.
-- 검증: GitHub Actions run `49075321294`, commit `f4b5e2f60dacb0ca774dcf7b602f0f512bb768ff`: **1,213 passed / 0 failed**. Pyodide engine smoke, Chromium Worker + IndexedDB + 실제 UI + 명시적 시간 진행 + 종료/재접속 + 오프라인 정지 smoke, browser JavaScript syntax, Docker build, container startup 및 `/health` smoke test 통과.
+- 모바일 Chromium 390×844 에뮬레이션에서도 작업영역 1열, 메뉴 2열, 문서 가로 넘침 0px를 확인했다. 이는 실제 iOS Safari 기기 테스트를 대체하지 않는다.
+- 최종 검증: GitHub Actions run `49075520812`, commit `5698fb80f2db1e6f87a06be01539f69ce83ca86e`: **1,213 passed / 0 failed**. Pyodide engine smoke, Chromium Worker + IndexedDB + 실제 UI + 명시적 시간 진행 + 종료/재접속 + 오프라인 정지 + 모바일 viewport smoke, browser JavaScript syntax, Docker build, container startup 및 `/health` smoke test 통과.
 - 이 검증은 로컬 브라우저의 저장/복원과 오프라인 시간 정지 경로를 완료한 근거다. 실제 iOS Safari 기기 테스트, 서로 다른 기기 사이의 실제 파일 다운로드/업로드, 사용자 선택 호스팅의 배포·TLS·영속 저장 검증은 별도 미완료다.
 - 새 로컬 통합 WBS의 세부 패키지/가중치 감사가 완료되기 전에는 공식 통합 진행률을 임의로 산정하지 않는다. 외부 배포는 사용자 호스팅·도메인 선택 전까지 보류하고, `playable_beta=false`, PR #1 Draft + Open을 유지한다.
