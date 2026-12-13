@@ -975,7 +975,11 @@ def resolve_attack_action(
     living_ids = {
         character.character_id
         for character in ([player] if player is not None else []) + npcs
-        if character.hp is not None and character.hp > 0
+        if (
+            character.hp is not None
+            and character.hp > 0
+            and not _has_incapacitating_injury(character)
+        )
     }
     opposing_sides = {
         _side_for(encounter, participant_id)
