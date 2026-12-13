@@ -9,3 +9,7 @@ window.localEngineReady = engine.initialize().then(initialized => {
   window.localEngineError = error;
   throw error;
 });
+window.localEngineReady.then(
+  () => document.dispatchEvent(new Event("local-engine-ready")),
+  () => document.dispatchEvent(new Event("local-engine-ready"))
+);
