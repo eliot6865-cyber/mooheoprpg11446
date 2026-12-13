@@ -169,6 +169,8 @@ class MartialArtRecord(CanonicalModel):
     martial_art_id: str = Field(min_length=1)
     name: str = Field(min_length=1)
     category: str | None = None
+    meditation_max_mp_override: StrictInt | None = Field(default=None, gt=0)
+    meditation_recovery_per_shijin: StrictInt | None = Field(default=None, ge=0)
     yin_yang_attribute: Literal["음", "양", "중성"] | None = None
     grade: Literal["기본", "일반", "고급", "절학", "비전", "신공", "전설"] | None = None
     martial_realm_stars: StrictInt | None = Field(default=None, ge=1, le=10)
@@ -187,6 +189,16 @@ class MartialArtRecord(CanonicalModel):
     @classmethod
     def validate_compatibility_ids(cls, value: list[str]) -> list[str]:
         return _validate_nonempty_id_list(value)
+
+    @model_validator(mode="after")
+    def validate_meditation_profile(self) -> "MartialArtRecord":
+        if (
+            self.meditation_max_mp_override is not None
+            or self.meditation_recovery_per_shijin is not None
+        ) and "심법" not in (self.category or ""):
+            raise ValueError("meditation profile fields require a 심법 category")
+        return self
+
     advantages: Any = None
     weaknesses: Any = None
     countermeasures: Any = None
@@ -439,6 +451,11 @@ class CharacterRecord(CanonicalModel):
             not isinstance(value["meridian_condition"], str) or not value["meridian_condition"].strip()
         ):
             raise ValueError("meridian_condition must be a non-empty string")
+        if "active_meditation_method_id" in value and (
+            not isinstance(value["active_meditation_method_id"], str)
+            or not value["active_meditation_method_id"].strip()
+        ):
+            raise ValueError("active_meditation_method_id must be a non-empty string")
         return value
 
     @field_validator("injuries")
@@ -482,6 +499,14 @@ class CharacterRecord(CanonicalModel):
             raise ValueError("current HP cannot exceed maximum HP")
         if self.mp is not None and self.max_mp is not None and self.mp > self.max_mp:
             raise ValueError("current MP cannot exceed maximum MP")
+        active_meditation_id = self.meridians_dantian.get("active_meditation_method_id")
+        if active_meditation_id is not None:
+            active_method = next(
+                (art for art in self.martial_arts if art.martial_art_id == active_meditation_id),
+                None,
+            )
+            if active_method is None or "심법" not in (active_method.category or ""):
+                raise ValueError("active meditation method must reference a known 심법")
         return self
 
 
