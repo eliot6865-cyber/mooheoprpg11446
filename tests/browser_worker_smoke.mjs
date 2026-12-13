@@ -115,8 +115,8 @@ const fixture = `<!doctype html>
     if (appSource.includes("fetch(") || appSource.includes("/api/v1/") || appSource.includes("/auth/kakao/")) {
       throw new Error("Local player UI still contains a server API or account network dependency");
     }
-    const directUiActions = [...appSource.matchAll(/runAction\\("([^"]+)" /g)].map(match => match[1]);
-    const combatUiActions = [...appSource.matchAll(/wireCombatForm\\("[^"]+", "([^"]+)" /g)].map(match => match[1]);
+    const directUiActions = [...appSource.matchAll(/runAction\\("([^"]+)"/g)].map(match => match[1]);
+    const combatUiActions = [...appSource.matchAll(/wireCombatForm\\("[^"]+", "([^"]+)"/g)].map(match => match[1]);
     const missingUiActions = [...new Set([...directUiActions, ...combatUiActions])].filter(action => !workerSource.includes('action == "' + action + '"' ));
     if (missingUiActions.length) throw new Error("UI actions are not implemented by the local Worker: " + missingUiActions.join(", "));
         const panelMapMatch = appSource.match(/const playerPanelData = \{([\s\S]*?)\n  \};/);
