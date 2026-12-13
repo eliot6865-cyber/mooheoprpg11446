@@ -703,3 +703,12 @@
 - CI run 49006582211 / commit 1cc09239985ea369356f85431b920d7f92576776: **1,066 passed / 0 failed**; browser JavaScript syntax, Docker build, container startup and /health smoke test passed.
 - 5단계 전투 진행률 90→91%, 전체 동일 가중 진행률 **86.3%**. 단계별 100/95/95/85/91/89/91/66/86/65. playable_beta=false 유지.
 - 상세 효과 계약: docs/STATUS_EFFECT_IMPLEMENTATION.md.
+
+## 2026-12-13 호신공·수동 방어 전투 연결 및 회귀 검증
+
+- 호신공/수동 방어를 명시적 플레이어 행동으로 발동하도록 인증 API·전투 UI·읽기 모델에 연결했다. AP 1과 데이터에 명시된 최초 MP 비용을 지불하며, 유지 MP 비용이 없는/잘못된 초식은 발동을 거부한다.
+- 수동 방어의 추가 방어력은 정본의 무공 등급·전체 숙련도·초식 숙련도 공식을 사용해 기본 DUR에 더한다. 능동 방어와 병존한다.
+- 방어자 본인의 매 턴 시작 시 유지 MP를 지불하고, MP 부족·기혈 운행 차단·전투 불능이면 자동 재활성화 없이 종료한다. 회귀 테스트는 피해 감소, 매 턴 유지비, MP 부족 종료, 기혈 차단 종료 및 중복 ID 무결성을 확인한다.
+- GitHub Actions run 49046746099 / commit a5beaa0f3506309b4a5b273ec12e6246b59184b9: **1,073 passed / 0 failed**; browser JavaScript syntax, Docker image build, container startup and /health smoke test 통과.
+- 5단계 전투 진행률 91→92%, 전체 동일 가중 진행률 **86.4%**. 단계별 100/95/95/85/92/89/91/66/86/65.
+- 남은 범위: 막기·흘리기·특수 반격, 부상/상태 이상 수명주기의 잔여 치료·NPC-NPC 적용, NPC 범용 목표 매핑, 잔여 도감/UI/이미지, 무료 영속 호스팅 운영 검증. `playable_beta=false` 유지. PR #1 Draft + Open 유지; 병합/공개 배포하지 않음.
