@@ -1473,7 +1473,10 @@ def barter_compare(payload: BarterCompareRequest) -> dict:
 @app.post("/api/v1/character/roll-preview", tags=["character"])
 def preview_character_rolls(payload: CharacterRollPreviewRequest) -> dict:
     """Resolve only canonical D100 fields already supported by the rule engine."""
-    return _preview_character_rolls(payload)
+    try:
+        return _preview_character_rolls(payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @app.post("/api/v1/character/roll-preview/random", tags=["character"])
