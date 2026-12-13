@@ -717,6 +717,7 @@
 
   function renderPlayerPanel(index) {
     if (!playerReadModel && index !== 16 && index !== 28) return;
+    void renderContextImage(index);
     const entry = playerPanelData[index];
     if (advanceWorldTimeButton) advanceWorldTimeButton.disabled = false;
     if (playerGameEnded) {
@@ -877,7 +878,11 @@
       menuToggle.textContent = shouldOpen ? "☰ 메뉴 닫기" : "☰ 메뉴 열기";
     };
     setMenuOpen(!gameSidebar.hasAttribute("hidden"));
-    menuToggle.onclick = () => setMenuOpen(gameSidebar.hasAttribute("hidden"));
+    menuToggle.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      setMenuOpen(gameSidebar.hasAttribute("hidden"));
+    });
   }
 
   const nav = document.getElementById("panel-navigation");
