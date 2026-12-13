@@ -427,3 +427,26 @@ button.primary,
 .game-scene p, .game-character-meta, .game-info-card p, .preview-card p {
   font-family: inherit;
 }
+
+/* Inventory cards: show an actual object image area and hide implementation identifiers. */
+.readable-identifier, .readable-id-field { display:none !important; }
+.readable-item-card { display:grid; grid-template-columns:minmax(112px,150px) minmax(0,1fr); align-items:start; gap:16px; }
+.readable-item-art { grid-row:1 / span 20; min-height:150px; overflow:hidden; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; border:1px solid #776447; border-radius:10px; background:radial-gradient(ellipse at 50% 38%,rgba(228,189,121,.18),transparent 68%),linear-gradient(145deg,#27303a,#121820); color:#e4bd79; font-family:var(--font-wuxia); font-size:32px; }
+.readable-item-art img { display:block; width:100%; height:150px; object-fit:cover; }
+.readable-item-art a { color:#c3ccd8; font:10px/1.4 inherit; text-decoration:underline; }
+.readable-item-art.image-unavailable { color:#d8b778; }
+.readable-item-card h4 { align-self:end; }
+.readable-item-card .readable-fields { grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr)); }
+body, button, input, select, textarea, .readable-value, .readable-label,
+.panel-heading, .breadcrumb, .connection-state, .account-controls,
+.preview-card, .game-character-card, .game-info-card, .game-shortcuts,
+.readable-item, .readable-field, .game-resource, .game-summary-item {
+  font-family:var(--font-wuxia) !important;
+}
+.readable-value { letter-spacing:.005em; }
+.menu-toggle[hidden] { display:none !important; }
+@media(max-width:520px) {
+ .readable-item-card { grid-template-columns:1fr; }
+ .readable-item-art { grid-row:auto; min-height:180px; }
+ .readable-item-art img { height:180px; }
+}
