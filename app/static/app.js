@@ -1055,67 +1055,26 @@
   const marketResult = document.getElementById("market-quote-result");
 
   marketForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    if (!marketForm.reportValidity()) return;
+    event.preventDefault(); if (!marketForm.reportValidity()) return;
     const values = new FormData(marketForm);
-    const payload = {
-      base_price_wen: Number(values.get("base_price_wen")),
-      supply_index: Number(values.get("supply_index")),
-      demand_index: Number(values.get("demand_index")),
-      regional_price_index_percent: Number(values.get("regional_price_index_percent"))
-    };
-    marketResult.textContent = "참고 시세 계산 중...";
-    try {
-      const response = await fetch("/api/v1/economy/market-quote", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify(payload)
-      });
-      const result = await response.json();
-      if (!response.ok) {
-        throw new Error(typeof result.detail === "string" ? result.detail : JSON.stringify(result.detail));
-      }
-      marketResult.textContent = JSON.stringify(result, null, 2);
-    } catch (error) {
-      marketResult.textContent = `시세 계산 실패: ${error.message}`;
-    }
+    const payload = { base_price_wen: Number(values.get("base_price_wen")), supply_index: Number(values.get("supply_index")), demand_index: Number(values.get("demand_index")), regional_price_index_percent: Number(values.get("regional_price_index_percent")) };
+    marketResult.textContent = "로컬 참고 시세 계산 중...";
+    try { marketResult.textContent = JSON.stringify(await window.localGameEngine.marketQuote(payload), null, 2); }
+    catch (error) { marketResult.textContent = "시세 계산 실패: " + error.message; }
   });
-
   const barterForm = document.getElementById("barter-compare-form");
   const barterResult = document.getElementById("barter-compare-result");
 
   barterForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    if (!barterForm.reportValidity()) return;
+    event.preventDefault(); if (!barterForm.reportValidity()) return;
     const values = new FormData(barterForm);
-    const parseValues = (raw) => {
-      const parts = String(raw).split(",").map((part) => part.trim());
-      if (parts.some((part) => !/^[1-9][0-9]*$/.test(part))) return null;
-      return parts.map(Number);
-    };
-    const offered = parseValues(values.get("offered_values"));
-    const requested = parseValues(values.get("requested_values"));
-    if (!offered || !requested) {
-      barterResult.textContent = "각 물품 가치는 1 이상의 정수로 입력하고 쉼표로 구분해 주세요.";
-      return;
-    }
-    barterResult.textContent = "물물교환 가치 비교 중...";
-    try {
-      const response = await fetch("/api/v1/economy/barter-compare", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ offered_values_wen: offered, requested_values_wen: requested })
-      });
-      const result = await response.json();
-      if (!response.ok) {
-        throw new Error(typeof result.detail === "string" ? result.detail : JSON.stringify(result.detail));
-      }
-      barterResult.textContent = JSON.stringify(result, null, 2);
-    } catch (error) {
-      barterResult.textContent = `비교 실패: ${error.message}`;
-    }
+    const parseValues = raw => { const parts = String(raw).split(",").map(part => part.trim()); if (parts.some(part => !/^[1-9][0-9]*$/.test(part))) return null; return parts.map(Number); };
+    const offered = parseValues(values.get("offered_values")); const requested = parseValues(values.get("requested_values"));
+    if (!offered || !requested) { barterResult.textContent = "각 물품 가치는 1 이상의 정수로 입력하고 쉼표로 구분해 주세요."; return; }
+    barterResult.textContent = "로컬 물물교환 가치 비교 중...";
+    try { barterResult.textContent = JSON.stringify(await window.localGameEngine.barterCompare({ offered_values_wen: offered, requested_values_wen: requested }), null, 2); }
+    catch (error) { barterResult.textContent = "비교 실패: " + error.message; }
   });
-
   const previewForm = document.getElementById("character-roll-preview-form");
   const previewResult = document.getElementById("character-roll-preview-result");
   const renderCharacterPreview = (result, isDraft = false) => {
