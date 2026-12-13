@@ -16,7 +16,7 @@ concurrency:
 jobs:
   pytest:
     name: Run test suite
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - name: Check out selected revision

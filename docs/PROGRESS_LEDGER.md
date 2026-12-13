@@ -1070,3 +1070,7 @@
 - 검증 범위: 실제 module Worker 실행, Pyodide CDN 및 56개 Python 소스 적재, 기존 캐릭터 생성/정본 초기 세계 구성, IndexedDB 자동 저장, 세이브 파일 정상 왕복, 변조 파일 거부, 새 Worker에서 저장본 복원.
 - CI에 Playwright Chromium 설치 및 브라우저 smoke 단계를 추가했다. Playwright는 CI 임시 디렉터리에서만 설치하며 게임 배포 런타임 의존성으로 추가하지 않는다.
 - 이 커밋 시점에는 CI 실행 전이므로 브라우저 검증은 **구현/실행 대기**로 기록한다. 통과 전에는 실제 브라우저 Worker 검증 완료로 계산하지 않는다. iOS Safari, 다른 모바일 브라우저, 29개 UI 전체 연결은 여전히 미완료다.
+
+
+- 첫 CI run `49070409145`는 Playwright 설치 단계에서 실패했다. 원인은 GitHub `ubuntu-latest`가 Ubuntu 26.04로 해석되었고 Playwright 1.58.2가 해당 이미지의 Chromium 의존성 설치를 지원하지 않는 환경 문제다. 브라우저 테스트 본문은 실행되지 않았다.
+- 재발 방지를 위해 브라우저 검증 job runner를 지원되는 Ubuntu 24.04로 고정하고, runner에 포함된 시스템 라이브러리를 사용하도록 Playwright 설치 옵션을 조정했다. 재실행 결과 전까지 실제 브라우저 검증은 미완료 상태로 유지한다.
