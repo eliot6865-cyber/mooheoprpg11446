@@ -377,7 +377,7 @@ def test_allied_npc_turn_resolves_npc_vs_npc_damage_and_injury(monkeypatch):
     ally_art = enemy_sword.model_copy(update={
         "martial_art_id": "ally-sword",
         "techniques": [
-            technique.model_copy(update={"technique_id": "ally-slash"})
+            technique.model_copy(update={"technique_id": "ally-slash", "base_damage": 100})
             for technique in enemy_sword.techniques
         ],
     })
