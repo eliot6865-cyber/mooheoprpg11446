@@ -33,6 +33,7 @@ jobs:
         run: |
           node --check app/static/app.js
           node --check app/static/character-setup.js
+          node --check app/static/local-bootstrap.mjs
           node --check app/static/engine-worker.js
           node --check app/static/local-engine.mjs
           node --check app/static/local-save.mjs
