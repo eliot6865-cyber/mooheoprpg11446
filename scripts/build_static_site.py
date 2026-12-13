@@ -3,7 +3,6 @@
 
 from __future__ import annotations
 
-import base64
 import shutil
 import subprocess
 import sys
@@ -37,20 +36,9 @@ def main() -> None:
     OUTPUT.mkdir(parents=True)
     shutil.copytree(SOURCE, STATIC_OUTPUT)
 
-    # Generated character art is kept as text-safe base64 in source control and
-    # decoded into the deployable binary asset during the static build.
-    encoded_art = STATIC_OUTPUT / "art" / "characters" / "so-yeonhwa.webp.b64"
-    if encoded_art.is_file():
-        art_bytes = base64.b64decode(encoded_art.read_text(encoding="ascii").strip(), validate=True)
-        if not art_bytes.startswith(b"RIFF") or art_bytes[8:12] != b"WEBP":
-            raise RuntimeError("Generated character art is not a valid WebP asset")
-        decoded_art = encoded_art.with_suffix("")
-        decoded_art.write_bytes(art_bytes)
-        encoded_art.unlink()
-
     index = (SOURCE / "index.html").read_text(encoding="utf-8")
     for asset in ("styles.css", "local-bootstrap.mjs", "app.js", "character-setup.js"):
-        cache_version = "?v=20261213z" if asset in {"styles.css", "app.js", "character-setup.js"} else ""
+        cache_version = "?v=20261213aa" if asset in {"styles.css", "app.js", "character-setup.js"} else ""
         index = replace_required(
             index,
             f'="/static/{asset}"',
