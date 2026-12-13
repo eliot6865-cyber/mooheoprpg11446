@@ -312,7 +312,7 @@ def test_combat_injury_derives_complication_and_ongoing_damage_from_site_and_sev
 
 
 def test_unknown_vitals_record_complication_without_inventing_hp_loss():
-    target = CharacterRecord(character_id="target", name="대상")
+    target = CharacterRecord(character_id="target", name="대상", max_hp=100)
     updated, _ = adjudicate(target, damage=40, body_part_roll=20)
     injury = InjuryRecord.model_validate(updated.injuries[-1])
     assert injury.effects["complication"] == "내상"
