@@ -1,4 +1,5 @@
 import uuid
+from decimal import Decimal, ROUND_CEILING
 
 import pytest
 
@@ -147,3 +148,18 @@ def test_player_quest_board_lists_public_hooks_without_rewards_or_npc_identity()
     assert all(item["acceptance_mode"] in {"협력", "선점"} for item in board)
     assert all(item["public_notices"] for item in board)
     assert all("rewards" not in item and "related_entities" not in item for item in board)
+
+def test_seeded_mountain_routes_obey_documented_slower_travel_rate():
+    seeded = initialize_canonical_world(_player_state())
+    mountain_routes = [
+        route for route in seeded.travel_routes
+        if route.segments[0].travel_mode == "산악로"
+    ]
+    assert mountain_routes
+    for route in mountain_routes:
+        expected = int(
+            (route.total_distance_li / Decimal("2.5")).to_integral_value(
+                rounding=ROUND_CEILING
+            )
+        )
+        assert route.total_travel_time_shijin == expected
