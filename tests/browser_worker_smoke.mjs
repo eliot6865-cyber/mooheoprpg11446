@@ -381,6 +381,49 @@ try {
   assert.equal(await page.locator("#player-travel-controls").isVisible(), true,
     "지도·이동 did not open the player travel controls");
 
+  // Exercise the real player travel form against a destination exposed by the canonical read model.
+  const travelChoice = await page.evaluate(async () => {
+    const view = await window.localGameEngine.readPlayerView();
+    const destination = view.direct_travel_destinations?.[0]?.location_id;
+    return {
+      destination,
+      origin: view.character_sheet?.identity?.location,
+      tick: view.dashboard.world_clock.tick
+    };
+  });
+  assert.ok(travelChoice.destination, "The starting location has no canonical directly connected travel destination");
+  await page.locator("#player-travel-destination").fill(travelChoice.destination);
+  await page.locator("#player-travel-form").getByRole("button", { name: "이동 시작" }).click();
+  await page.waitForFunction(() => {
+    const result = document.querySelector("#player-travel-result")?.textContent || "";
+    return result.includes("이동을 시작했습니다")
+      && document.querySelector("#player-travel-form button[type='submit']")?.disabled === false;
+  }, null, { timeout: 30_000 });
+  const startedTravel = await page.evaluate(async () => {
+    const snapshot = await window.localGameEngine.snapshot();
+    const view = await window.localGameEngine.readPlayerView();
+    const active = view.player_travel?.find(item => item.status === "이동중");
+    return {
+      active,
+      playerLocation: snapshot.state.player?.location,
+      tick: snapshot.state.world_tick_shijin
+    };
+  });
+  assert.ok(startedTravel.active, "Player travel form did not create an active canonical travel record");
+  assert.equal(startedTravel.active.destination_location_id, travelChoice.destination);
+  assert.equal(startedTravel.tick, travelChoice.tick, "Starting travel must not advance world time");
+  await page.locator("#player-travel-stop").click();
+  await page.waitForFunction(() => {
+    const result = document.querySelector("#player-travel-result")?.textContent || "";
+    return result.includes("이동을 중단했습니다")
+      && document.querySelector("#player-travel-stop")?.disabled === false;
+  }, null, { timeout: 30_000 });
+  const stoppedTravel = await page.evaluate(async () => {
+    const view = await window.localGameEngine.readPlayerView();
+    return view.player_travel?.at(-1);
+  });
+  assert.equal(stoppedTravel?.status, "중단", "Player travel stop control did not stop the active canonical travel");
+
   await page.locator("#panel-navigation").getByRole("button", { name: "시간·일정·생활", exact: true }).click();
   await page.waitForFunction(() => document.querySelector("#panel-title")?.textContent === "시간·일정·생활");
   assert.equal(await page.locator("#player-recovery-controls").isVisible(), true,
