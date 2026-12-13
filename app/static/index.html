@@ -83,6 +83,13 @@
             </div>
             <button type="submit" class="preview-submit" id="campaign-create-submit">로컬 주사위로 생성 초안 저장</button>
           </form>
+          <div class="preview-card" id="campaign-save-import-controls">
+            <h4>기존 세이브 복원</h4>
+            <p>다른 브라우저나 기기에서 내보낸 JSON 세이브 파일을 선택하면 이 기기에 복원합니다. 기존 게임이 없는 첫 실행에서도 바로 가져올 수 있습니다.</p>
+            <button type="button" class="preview-submit" id="campaign-save-import-button">기존 세이브 파일 가져오기</button>
+            <input type="file" id="campaign-save-import-file" accept="application/json,.json" hidden>
+            <p id="campaign-save-import-result" class="pending-footnote" role="status"></p>
+          </div>
           <div id="character-draft-controls" class="preview-card" hidden>
             <h4>캐릭터 생성 초안</h4>
             <p>브라우저 로컬 엔진이 생성한 결과는 이 기기의 저장소에 저장됩니다. 서로 다른 항목 최대 2개까지 한 번씩 재굴림한 뒤 확정할 수 있습니다.</p>
