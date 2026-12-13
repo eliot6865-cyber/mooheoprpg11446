@@ -616,6 +616,11 @@ class CombatActionRecord(CanonicalModel):
     evasion_roll: StrictInt | None = Field(default=None, ge=1, le=100)
     evasion_attempted: StrictBool
     evasion_succeeded: StrictBool | None = None
+    defense_type: Literal["막기", "흘리기"] | None = None
+    defense_roll: StrictInt | None = Field(default=None, ge=1, le=100)
+    defense_succeeded: StrictBool | None = None
+    defense_martial_art_id: str | None = Field(default=None, min_length=1)
+    defense_technique_id: str | None = Field(default=None, min_length=1)
     hit: StrictBool
     critical: StrictBool
     damage: StrictInt = Field(ge=0)
@@ -627,11 +632,25 @@ class CombatActionRecord(CanonicalModel):
         if self.actor_id == self.target_id:
             raise ValueError("combat action actor and target must differ")
         if not self.evasion_attempted:
-            if self.evasion_succeeded is not None or self.defender_ap_spent != 0 or self.evasion_roll is not None:
-                raise ValueError("non-attempted evasion cannot have a result, roll, or AP cost")
+            if self.evasion_succeeded is not None or self.evasion_roll is not None:
+                raise ValueError("non-attempted evasion cannot have a result or roll")
+            if self.evasion_selected:
+                raise ValueError("selected evasion must be recorded as an attempt")
         else:
             if not self.evasion_selected or self.evasion_succeeded is None or self.defender_ap_spent < 1 or self.evasion_roll is None:
                 raise ValueError("attempted evasion requires selection, a roll, a result, and one AP")
+        defense_fields = (
+            self.defense_roll, self.defense_succeeded,
+            self.defense_martial_art_id, self.defense_technique_id,
+        )
+        if self.defense_type is None:
+            if any(value is not None for value in defense_fields):
+                raise ValueError("defense details require a block or parry response")
+            if not self.evasion_attempted and self.defender_ap_spent != 0:
+                raise ValueError("defender AP can only be spent on evasion, block, or parry")
+        else:
+            if self.evasion_attempted or any(value is None for value in defense_fields) or self.defender_ap_spent < 1:
+                raise ValueError("block/parry requires a separate D100 result, technique, and one AP")
         if not self.hit and (self.critical or self.damage != 0 or self.evasion_attempted):
             raise ValueError("a missed attack cannot crit, deal damage, or trigger evasion")
         if self.evasion_succeeded is True and (self.critical or self.damage != 0 or self.critical_roll is not None):
