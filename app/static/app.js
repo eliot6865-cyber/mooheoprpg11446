@@ -716,7 +716,7 @@
     const p=document.createElement("p");p.className="readable-value";p.textContent=String(value);wrap.append(p);return wrap;
   }
   const itemImageCache = new Map();
-  const itemImagePrefix = "wuxia-rpg-item-image-v1:";
+  const itemImagePrefix = "wuxia-rpg-item-image-v2:";
   function itemImageQuery(item) {
     const name = String(item?.name || item?.title || item?.display_name || item?.item_name || "");
     const type = String(item?.type || item?.category || item?.item_type || "");
@@ -741,6 +741,16 @@
     const key = itemImagePrefix + encodeURIComponent(identity);
     try {
       let photo = itemImageCache.get(key) || readItemImage(item);
+      const itemName = String(item?.name || item?.title || item?.display_name || "");
+      const itemType = String(item?.type || item?.category || item?.item_type || "");
+      if (!photo && /목봉|봉|곤|staff|gun/i.test(itemName + " " + itemType)) {
+        photo = {
+          src:"https://upload.wikimedia.org/wikipedia/commons/0/08/Korean_staff.jpg",
+          page:"https://commons.wikimedia.org/wiki/File:Korean_staff.jpg",
+          title:"무예도보통지의 곤봉 무예 삽화",
+          license:"Public Domain"
+        };
+      }
       if (!photo) {
         const params = new URLSearchParams({
           action:"query", generator:"search",
