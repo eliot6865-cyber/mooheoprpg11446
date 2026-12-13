@@ -116,6 +116,10 @@ export class LocalGameEngine {
     return this.request({ action: "read_player_view" });
   }
 
+  readCharacterCreationDraft() {
+    return this.request({ action: "read_character_creation_draft" });
+  }
+
   createDraft(details) {
     return this.applyMutation({ action: "create_draft", ...details });
   }
