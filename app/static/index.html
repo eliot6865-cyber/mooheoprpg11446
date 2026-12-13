@@ -313,6 +313,11 @@
             <label>전투 ID <input name="encounter_id" type="text" maxlength="128" required></label>
             <button type="submit" class="preview-submit">NPC 턴 진행</button>
           </form>
+          <form id="combat-retreat-form">
+            <label>전투 ID <input name="encounter_id" type="text" maxlength="128" required></label>
+            <label>후퇴 목적지 장소 ID <input name="destination_location_id" type="text" maxlength="128" required></label>
+            <button type="submit" class="preview-submit">후퇴 시도 (AP 1)</button>
+          </form>
           <form id="combat-response-form">
             <label>전투 ID <input name="encounter_id" type="text" maxlength="128" required></label>
             <label>방어 선택
