@@ -5232,6 +5232,7 @@ def test_npc_personal_long_term_goal_bonus_ranks_only_matching_existing_goal():
             {"action_type": "trade", "target_id": "offer-a", "priority_bonus": 25},
             {"action_type": "travel", "priority_bonus": 1000},  # outside the supported range
             {"action_type": "train", "priority_bonus": True},   # bool is not an integer score
+            {"action_type": "train", "priority_bonus": 30, "status": []},  # malformed status is ignored
         ],
     })
     goals = [
