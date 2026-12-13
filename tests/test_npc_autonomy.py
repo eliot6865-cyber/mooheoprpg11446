@@ -4988,3 +4988,128 @@ def test_estimated_public_information_is_rumored_not_deliberately_distorted():
     )
     assert len(updated.information_transmission_plans) == 1
     assert updated.information_transmission_plans[0].mode == "소문"
+
+
+
+def test_network_npc_leaks_private_information_only_to_trusted_external_contact():
+    sender = CharacterRecord(
+        character_id="trusted-leak-sender", name="정보망 조직원",
+        faction={"faction_id": "blood_shadow_tower"}, location="place-a", hp=100,
+    )
+    observer = CharacterRecord(
+        character_id="trusted-leak-observer", name="방첩 동료",
+        faction={"faction_id": "blood_shadow_tower"}, location="place-a", hp=100,
+    )
+    recipient = CharacterRecord(
+        character_id="trusted-leak-recipient", name="외부 신뢰 인물",
+        faction={"faction_id": "murim_alliance"}, location="place-a", hp=100,
+    )
+    source_event = EventRecord(
+        event_id="trusted-leak-source-event", occurred_at="시각",
+        related_entities=[sender.character_id, "secret-subject"],
+        event_type="비밀 정보", actor_id=sender.character_id,
+        information_visibility="비공개",
+    )
+    relation_event = EventRecord(
+        event_id="trusted-leak-relation-event", occurred_at="시각",
+        related_entities=[sender.character_id, recipient.character_id],
+        event_type="관계 변화", information_visibility="공개",
+    )
+    info = InformationRecord(
+        information_id="trusted-leak-source-info", subject_id="secret-subject",
+        source_event_id=source_event.event_id, confidence="확인",
+        visibility="비공개", summary="혈영루의 내부 비밀",
+        known_by=[sender.character_id, observer.character_id],
+    )
+    state = GameState(
+        npcs=[sender, observer, recipient],
+        relationships=[RelationshipRecord(
+            subject_id=sender.character_id, target_id=recipient.character_id,
+            trust=80, wariness=20, hostility=0, grudge=0,
+            cause_event_id=relation_event.event_id,
+        )],
+        events=[source_event, relation_event], information=[info], world_tick_shijin=0,
+    )
+    planned = generate_npc_faction_information_plans(
+        state, current_shijin=0, occurred_at="시각",
+    )
+    leak_plan = next(plan for plan in planned.information_transmission_plans if plan.mode == "유출")
+    plan_event = next(event for event in planned.events if event.event_id == leak_plan.plan_event_id)
+    assert plan_event.information_visibility == "비공개"
+    assert info.information_id not in plan_event.related_entities
+
+    with_goals = generate_npc_information_goals(planned, current_shijin=0)
+    scheduled = plan_npc_goal_schedules(with_goals, current_shijin=0)
+    leaked = execute_npc_schedule(
+        scheduled,
+        schedule_id=next(item.schedule_id for item in scheduled.npc_schedules if item.goal_id == scheduled.npc_goals[0].goal_id),
+        current_shijin=0,
+        occurred_at="시각",
+        world_preconditions={},
+    )
+    transmission = next(item for item in leaked.information_transmissions if item.mode == "유출")
+    leaked_info = next(
+        item for item in leaked.information
+        if item.information_id == transmission.resulting_information_id
+    )
+    assert leaked_info.visibility == "비공개"
+    assert leaked_info.confidence == "소문"
+    assert leaked_info.summary == info.summary
+    assert recipient.character_id in leaked_info.known_by
+    assert recipient.character_id not in next(
+        item for item in leaked.information if item.information_id == info.information_id
+    ).known_by
+    assert next(event for event in leaked.events if event.event_id == transmission.event_id).information_visibility == "비공개"
+    assert next(
+        event for event in leaked.events
+        if event.event_type == "NPC 정보 전달 실행" and event.actor_id == sender.character_id
+    ).information_visibility == "비공개"
+
+    detected = generate_npc_faction_information_plans(
+        leaked, current_shijin=0, occurred_at="시각",
+    )
+    assert any(
+        event.event_type == "NPC 정보 유출 탐지"
+        and event.actor_id == observer.character_id
+        for event in detected.events
+    )
+
+
+@pytest.mark.parametrize(("trust", "wariness"), [(True, 0), (79, 20), (80, 21), (80, -1), ("90", 0)])
+def test_network_npc_does_not_leak_without_valid_trust_and_low_wariness(trust, wariness):
+    sender = CharacterRecord(
+        character_id="leak-sender", name="정보망 조직원",
+        faction={"faction_id": "hyunmyeong_cult"}, location="place-a", hp=100,
+    )
+    recipient = CharacterRecord(
+        character_id="leak-recipient", name="외부 인물",
+        faction={"faction_id": "murim_alliance"}, location="place-a", hp=100,
+    )
+    source_event = EventRecord(
+        event_id="leak-source-event", occurred_at="시각",
+        related_entities=[sender.character_id, "subject"], event_type="비밀 정보",
+        actor_id=sender.character_id, information_visibility="비공개",
+    )
+    relation_event = EventRecord(
+        event_id="leak-relation-event", occurred_at="시각",
+        related_entities=[sender.character_id, recipient.character_id],
+        event_type="관계 변화",
+    )
+    info = InformationRecord(
+        information_id="leak-source-info", subject_id="subject",
+        source_event_id=source_event.event_id, confidence="확인",
+        visibility="비공개", summary="내부 비밀", known_by=[sender.character_id],
+    )
+    state = GameState(
+        npcs=[sender, recipient],
+        relationships=[RelationshipRecord(
+            subject_id=sender.character_id, target_id=recipient.character_id,
+            trust=trust, wariness=wariness, hostility=0, grudge=0,
+            cause_event_id=relation_event.event_id,
+        )],
+        events=[source_event, relation_event], information=[info], world_tick_shijin=0,
+    )
+    updated = generate_npc_faction_information_plans(
+        state, current_shijin=0, occurred_at="시각",
+    )
+    assert not any(plan.mode == "유출" for plan in updated.information_transmission_plans)
