@@ -278,6 +278,7 @@
         const snapshot = await window.localGameEngine.importSave(await file.text());
         playerReadModel = snapshot.player;
         playerGameEnded = false;
+        window.setGameMenuVisible?.(true);
         status.textContent = "세이브 파일을 가져와 이 기기에 저장했습니다. 외부 검증 상태는 미검증입니다.";
         renderPlayerPanel(0);
       } catch (error) { status.textContent = "가져오기 실패: " + error.message; }
@@ -648,7 +649,7 @@
   function renderReadableValue(value, key = "", depth = 0) {
     const wrap = document.createElement("div");
     wrap.className = depth === 0 ? "readable-section" : "readable-nested";
-    if (/(^|_)id$/.test(key) || key === "id") wrap.classList.add("readable-identifier");
+    if (/(^|_)(id|uuid)$/.test(key) || key === "id") wrap.classList.add("readable-identifier");
     if (value === null || value === undefined || value === "") {
       const empty = document.createElement("p"); empty.className = "readable-empty"; empty.textContent = "기록 없음"; wrap.append(empty); return wrap;
     }
@@ -656,13 +657,26 @@
       if (!value.length) { const empty=document.createElement("p"); empty.className="readable-empty"; empty.textContent="아직 기록된 항목이 없습니다."; wrap.append(empty); return wrap; }
       const list=document.createElement("div"); list.className="readable-list";
       value.forEach((item,index) => {
-        const card=document.createElement("article"); card.className="readable-item";
+        const card=document.createElement("article");
+        const isItemCollection = /item|inventory|owned|held|equipment|weapon|물품|장비/i.test(key);
+        card.className = isItemCollection ? "readable-item readable-item-card" : "readable-item";
+        if (isItemCollection && item && typeof item === "object") {
+          const art = document.createElement("div");
+          art.className = "readable-item-art";
+          art.setAttribute("aria-label", "물품 이미지");
+          card.append(art);
+          void attachItemImage(art, item);
+        }
         const heading=document.createElement("h4");
         const candidate=item && typeof item==="object" ? (item.name || item.title || item.subject || item.quest_name || item.person_name || item.location_name || item.display_name) : null;
         heading.textContent=String(candidate || (value.length>1 ? (humanizeField(key) || "기록")+" "+(index+1) : humanizeField(key)));
         card.append(heading);
         if(item && typeof item==="object") {
-          Object.entries(item).filter(([k])=>!["name","title","label","display_name"].includes(k)).forEach(([k,v])=>card.append(renderReadableValue(v,k,depth+1)));
+          Object.entries(item)
+            .filter(([k]) => !["name","title","label","display_name","id","uuid","item_id","owner_id","holder_id","created_at","updated_at"].includes(k)
+              && !/(^|_)(id|uuid)$/.test(k)
+              && !/^(granted_item_ids|record_id|source_id|schema_version|created_by)$/i.test(k))
+            .forEach(([k,v])=>card.append(renderReadableValue(v,k,depth+1)));
         } else {
           const p=document.createElement("p"); p.className="readable-value"; p.textContent=String(item); card.append(p);
         }
@@ -675,6 +689,7 @@
       if(!entries.length){const empty=document.createElement("p");empty.className="readable-empty";empty.textContent="기록 없음";wrap.append(empty);return wrap;}
       const grid=document.createElement("div");grid.className="readable-fields";
       for(const [childKey,childValue] of entries){
+        if (/(^|_)(id|uuid)$/.test(childKey) || ["id","uuid","granted_item_ids","schema_version","created_at","updated_at"].includes(childKey)) continue;
         const field=document.createElement("section");field.className="readable-field";
         if (/(^|_)(id|uuid)$/.test(childKey)) field.classList.add("readable-id-field");
         const label=document.createElement("span");label.className="readable-label";label.textContent=humanizeField(childKey);field.append(label);
@@ -686,6 +701,70 @@
     }
     const p=document.createElement("p");p.className="readable-value";p.textContent=String(value);wrap.append(p);return wrap;
   }
+  const itemImageCache = new Map();
+  const itemImagePrefix = "wuxia-rpg-item-image-v1:";
+  function itemImageQuery(item) {
+    const name = String(item?.name || item?.title || item?.display_name || item?.item_name || "");
+    const type = String(item?.type || item?.category || item?.item_type || "");
+    if (/목봉|봉|staff/i.test(name + " " + type)) return "Chinese martial arts wooden staff traditional weapon";
+    if (/검|도|창|무기|sword|blade|spear/i.test(name + " " + type)) return "traditional Chinese martial arts weapon historical";
+    if (/책|비급|서책|두루마리|manual|scroll/i.test(name + " " + type)) return "Chinese ancient martial arts book bamboo scroll";
+    if (/약|환|단약|영약|herb|pill/i.test(name + " " + type)) return "traditional Chinese medicine herb pill porcelain";
+    if (/갑옷|의복|옷|armor|clothing/i.test(name + " " + type)) return "traditional Chinese historical clothing armor";
+    return "ancient Chinese wuxia " + (type || "equipment") + " " + name;
+  }
+  function readItemImage(item) {
+    const id = String(item?.item_id || item?.id || item?.uuid || item?.name || item?.title || "");
+    if (!id) return null;
+    try {
+      const raw = localStorage.getItem(itemImagePrefix + encodeURIComponent(id));
+      const photo = raw && JSON.parse(raw);
+      return photo?.src?.startsWith("https://upload.wikimedia.org/") ? photo : null;
+    } catch { return null; }
+  }
+  async function attachItemImage(container, item) {
+    const identity = String(item?.item_id || item?.id || item?.uuid || item?.name || item?.title || "");
+    const key = itemImagePrefix + encodeURIComponent(identity);
+    try {
+      let photo = itemImageCache.get(key) || readItemImage(item);
+      if (!photo) {
+        const params = new URLSearchParams({
+          action:"query", generator:"search",
+          gsrsearch:itemImageQuery(item) + " -anime -game -modern",
+          gsrnamespace:"6", gsrlimit:"15", prop:"imageinfo",
+          iiprop:"url|extmetadata", iiurlwidth:"720", format:"json", origin:"*"
+        });
+        const response = await fetch("https://commons.wikimedia.org/w/api.php?" + params.toString(), {headers:{"Accept":"application/json"}});
+        if (!response.ok) throw new Error("image search unavailable");
+        const data = await response.json();
+        const candidates = Object.values(data.query?.pages || {}).filter(page =>
+          page.imageinfo?.[0]?.thumburl?.startsWith("https://upload.wikimedia.org/") &&
+          page.imageinfo?.[0]?.descriptionurl?.startsWith("https://commons.wikimedia.org/"));
+        if (!candidates.length) throw new Error("no item image");
+        const best = candidates.find(page => /wood|staff|weapon|sword|chinese|traditional|scroll|book|herb/i.test(page.title || "")) || candidates[0];
+        const info = best.imageinfo[0];
+        photo = {src:info.thumburl, page:info.descriptionurl, title:(best.title || "").replace(/^File:/,""),
+          license:(info.extmetadata?.LicenseShortName?.value || "라이선스 확인").replace(/<[^>]*>/g,"")};
+        itemImageCache.set(key, photo);
+        try { localStorage.setItem(key, JSON.stringify(photo)); } catch {}
+      } else itemImageCache.set(key, photo);
+      if (!container.isConnected) return;
+      const image = document.createElement("img");
+      image.src = photo.src; image.alt = String(item?.name || item?.title || "무협 물품");
+      image.loading = "lazy"; image.referrerPolicy = "no-referrer";
+      image.onerror = () => { container.classList.add("image-unavailable"); image.remove(); };
+      const credit = document.createElement("a");
+      credit.href = photo.page; credit.target = "_blank"; credit.rel = "noopener noreferrer";
+      credit.textContent = "이미지 출처";
+      container.replaceChildren(image, credit);
+    } catch {
+      if (container.isConnected) {
+        container.classList.add("image-unavailable");
+        container.textContent = "物";
+      }
+    }
+  }
+
   const sceneImageCache = new Map();
   const sceneImageStoragePrefix = "wuxia-rpg-context-image-v2:";
   let sceneImageRequest = 0;
@@ -1027,6 +1106,7 @@
       if (player) {
         playerReadModel = await engine.readPlayerView();
         document.querySelector(".data-pending").hidden = true;
+        window.setGameMenuVisible?.(true);
         campaignCreateCard.hidden = true;
         accountStatus.textContent = "이 기기의 로컬 저장본에서 플레이 상태 복원됨";
         renderPlayerPanel(0);
@@ -1059,6 +1139,7 @@
       if (snapshot.player) {
         playerReadModel = snapshot.player;
         document.querySelector(".data-pending").hidden = true;
+        window.setGameMenuVisible?.(true);
         campaignCreateCard.hidden = true;
         accountStatus.textContent = "외부 세이브 파일에서 플레이 상태 복원됨";
         renderPlayerPanel(0);
@@ -1645,6 +1726,7 @@
       characterCreationDraft = null;
       playerReadModel = await window.localGameEngine.readPlayerView();
       campaignCreateCard.hidden = true;
+      window.setGameMenuVisible?.(true);
       document.querySelector(".data-pending").hidden = true;
       accountStatus.textContent = "캐릭터 생성 완료 · 로컬 세계 초기화 및 자동 저장 완료";
       renderPlayerPanel(0);
