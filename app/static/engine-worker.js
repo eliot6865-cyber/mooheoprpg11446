@@ -355,6 +355,9 @@ def _local_dispatch(raw_request):
     if action == "combat_npc_turn":
         PlayerCombatActions(_local_session).take_npc_turn(encounter_id=request["encounter_id"], expected_world_tick=expected_tick)
         return {"advanced": True, "player": _local_session.read_player_view()}
+    if action == "combat_retreat":
+        PlayerCombatActions(_local_session).retreat(encounter_id=request["encounter_id"], destination_location_id=request["destination_location_id"], expected_world_tick=expected_tick)
+        return {"resolved": True, "player": _local_session.read_player_view()}
     if action == "combat_respond":
         PlayerCombatActions(_local_session).respond_to_npc_attack(encounter_id=request["encounter_id"], response=request["response"], martial_art_id=request.get("martial_art_id"), technique_id=request.get("technique_id"), counter_martial_art_id=request.get("counter_martial_art_id"), counter_technique_id=request.get("counter_technique_id"), expected_world_tick=expected_tick)
         return {"resolved": True, "player": _local_session.read_player_view()}
