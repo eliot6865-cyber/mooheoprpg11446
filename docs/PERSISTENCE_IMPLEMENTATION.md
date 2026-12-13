@@ -148,3 +148,11 @@
 - AccountSessionRegistry에 계정별 NPC 퀘스트 이동 시나리오를 연결해, NPC 이동 시작/도착 사건과 actor-scoped 완료 판정이 자동 저장되는지 검증한다.
 - 최신 미검증 스냅샷을 별도 validator 프로세스로 attestation하고, 새 AccountSessionRegistry 인스턴스가 활성 규칙 해시·검증기 버전과 일치하는 최신 검증 저장본만 복원하는지 검증한다.
 - CI run 48993960883: **998 passed / 0 failed**; Docker build, container startup, /health smoke test 통과.
+
+## 컨테이너 검증 감독자 및 동적 readiness 연결 (2026-12-13)
+
+- Dockerfile의 진입점은 `python -m app.services.runtime`이며, 감독자는 API 프로세스를 시작하기 전에 별도 Python 프로세스로 `save_validator --all-latest`를 실행하고 기본 300초 간격(허용 60~86,400초)으로 재실행한다.
+- `WUXIA_SAVE_VALIDATOR_SCHEDULER_ENABLED=true`는 컨테이너 이미지 기본 환경에 설정되어 있으며, 검증기 실행 실패가 저장본 게이트를 우회하지 않는다. 오류는 기록되고 다음 주기에 재시도한다.
+- `AccountSessionRegistry.pending_validation_count()`는 계정별 최신 저장본만 검사해 미검증/미연결/검증 대기 계정 수를 반환한다. `/api/v1/runtime/readiness`는 실제 대기 계정이 있을 때만 `unverified_save_restart_gate`를 보고한다. 대기 계정이 없고 감독자·검증 버전이 설정된 경우 이 보호 게이트 자체를 미완료 blocker로 오인하지 않는다.
+- 회귀 테스트는 자동 저장 계정 수, 검증 완료 저장본 제외, sidecar 미설정/설정 readiness, 대기 계정 수 표시를 확인한다.
+- 미완료 운영 경계: 실제 호스팅 제공자가 사용자 조건(0원·영속 디스크·단일 worker)을 충족하는지 아직 확인되지 않았다. 따라서 실제 재시작 후 자동 검증/복원, 디스크 손실 대비 백업/복구, 다중 worker/기기 간 공유 상태는 운영 환경에서 검증되지 않았다.
