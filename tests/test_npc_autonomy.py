@@ -5161,20 +5161,26 @@ def test_npc_training_goal_executes_with_talent_based_server_xp(monkeypatch):
     assert goal.target_id == "art-training"
     assert goal.source_event_id == "npc-growth-source"
 
-    planned = plan_npc_goal_schedules(generated, current_shijin=5)
+    planned = advance_world_time(
+        state,
+        elapsed_shijin=1,
+        occurred_at_by_tick={6: format_world_datetime(6)},
+        world_preconditions_by_tick={6: {}},
+    )
+    assert len(planned.npc_goals) == 1
     schedule = planned.npc_schedules[0]
     assert schedule.action_type == "train"
-    assert schedule.due_at_shijin == 6
+    assert schedule.due_at_shijin == 7
     due_state = GameState.model_validate({
         **planned.model_dump(),
-        "world_tick_shijin": 6,
+        "world_tick_shijin": 7,
     })
 
     executed = execute_npc_schedule(
         due_state,
         schedule_id=schedule.schedule_id,
-        current_shijin=6,
-        occurred_at=format_world_datetime(6),
+        current_shijin=7,
+        occurred_at=format_world_datetime(7),
         world_preconditions={},
     )
 
