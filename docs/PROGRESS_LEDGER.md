@@ -995,3 +995,10 @@
 - 검증: GitHub Actions run `49065178272`, commit `7a4ea9cb4f67ae45a6a0b328c5d2fc7a00577905`: **1,187 passed / 0 failed**; JS syntax, Docker build, container startup 및 /health smoke test 통과.
 - 8단계 UI·도감 **75→76%**, 9단계 저장·복원·롤백 **89→90%**. 단계별 **100/95/95/90/99/99/95/76/90/67**, 동일 가중 전체 **90.6%**.
 - 외부 VM 재시작·백업 복구·TLS/도메인·다중 인스턴스 검증은 무료 호스팅 제공자와 사용자 도메인 선택 후에만 가능하다. `playable_beta=false` 유지.
+
+
+## 2026-12-13 무카드 무료 호스팅 후보 추가 검토
+
+- alwaysdata Free는 카드 없이 가입 가능하고 무기한 무료지만 1GB SSD/256MB RAM/¼ CPU/3일 백업으로 제한되며, alwaysdata.net 주소만 허용하고 일반 24/7 서비스 운영을 제한한다. ASGI Uvicorn 실행 문서는 있으나 이 게임의 상시 FastAPI 백엔드가 무료 약관상 허용되는지 불명확하다.
+- 따라서 alwaysdata는 제공자 확인 및 메모리/지속성 시험 전까지 채택하지 않는다. 무카드·무비용을 엄격히 지키면서 현재 Docker+SQLite 구조를 안정적으로 운영할 수 있는 확정 후보는 아직 없다. Oracle Always Free는 카드 인증/임시 승인 보류를 사용자가 수락할 때만 후보로 남긴다.
+- 상세 근거: `docs/FREE_HOSTING_REVIEW.md`. 계정 생성·카드 등록·도메인 선택·배포는 수행하지 않았다. 10단계 67%, 전체 WBS 90.6% 유지.
