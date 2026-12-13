@@ -436,3 +436,12 @@ def test_character_codex_keeps_collection_key_for_portrait_rendering():
     assert "playerDataContent.append(renderReadableValue(value, rootKey));" in script
     assert "const isCharacterCollection = /character_codex|public_npc_profiles|npc_codex|character_profiles/i.test(key);" in script
     assert "if (isCharacterCollection) void attachCharacterImage(art, item);" in script
+
+def test_recovery_panel_selects_only_known_meditation_methods():
+    page = client.get("/ui")
+    script = client.get("/static/app.js")
+    worker = client.get("/static/engine-worker.js")
+    assert 'id="player-recovery-method"' in page.text
+    assert "populatePlayerRecoveryMeditationMethods" in script.text
+    assert 'meditation_method_id: activity === "meditation" ? meditationMethodId : null' in script.text
+    assert 'meditation_method_id=request.get("meditation_method_id")' in worker.text
