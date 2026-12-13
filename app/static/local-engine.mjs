@@ -163,6 +163,10 @@ export class LocalGameEngine {
     return this.applyMutation({ action, ...payload });
   }
 
+  marketQuote(payload) { return this.request({ action: "market_quote", payload }); }
+
+  barterCompare(payload) { return this.request({ action: "barter_compare", payload }); }
+
   terminate() {
     if (this.closed) return;
     this.closed = true;
