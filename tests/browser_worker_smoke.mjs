@@ -49,6 +49,24 @@ const fixture = `<!doctype html>
     if (!draft.state.character_creation_draft) throw new Error("Character draft was not created");
     const storedDraft = await engine.readCharacterCreationDraft();
     const draftPreview = await engine.previewCharacterCreationDraft();
+    if (draftPreview?.draft?.draft_id !== storedDraft.draft_id || draftPreview.preview?.preview_only !== true || draftPreview.preview?.committed !== false) {
+      throw new Error("Canonical character creation preview was not exposed by the local worker");
+    }
+    const previewStats = Object.keys(draftPreview.preview.core_stats || {}).sort().join(",");
+    if (previewStats !== "AGI,DUR,SENSE,STA,STR") throw new Error("Local character preview is missing canonical core stats");
+    const randomPreview = await engine.randomCharacterRollPreview(background.weapon_type, background.background_id);
+    if (!randomPreview.preview_only || randomPreview.talent?.roll < 1 || randomPreview.talent?.roll > 100) {
+      throw new Error("Local random character preview did not produce canonical rolls");
+    }
+    const manualPreview = await engine.previewCharacterRolls({
+      talent_roll: 50, core_stat_rolls: { STR: 50, AGI: 50, STA: 50, DUR: 50, SENSE: 50 },
+      weapon_type: background.weapon_type, background_id: background.background_id,
+      weapon_affinity_roll: 50, constitution_roll: 500, yin_yang_roll: 50
+    });
+    if (!manualPreview.preview_only || manualPreview.weapon_affinity?.roll !== 50) {
+      throw new Error("Local manual character preview did not use canonical rules");
+    }
+    const draftPreview = await engine.previewCharacterCreationDraft();
     if (draftPreview?.draft?.draft_id !== storedDraft.draft_id
         || draftPreview.preview?.preview_only !== true
         || draftPreview.preview?.committed !== false) {
