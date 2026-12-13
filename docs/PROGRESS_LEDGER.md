@@ -1201,4 +1201,4 @@
 - `tests/test_ui_shell.py`의 `renderReadablePanel(value, rootKey = "")` 계약 검사 문자열이 잘못 이스케이프되어 테스트 모듈 자체가 SyntaxError로 수집되지 않던 문제를 수정했다. 기대 문자열을 단일 인용 문자열로 작성해 Python 구문을 정상화했다.
 - 수정 커밋: `c98f8b1d5a2283d1bc8ce39dab9d6d112d52f8a9`.
 - GitHub Actions Tests run `49133559986`: **1,229 passed / 0 failed**. 정적 사이트 빌드, 브라우저 JavaScript 문법 검사, Pyodide 엔진 검사, 실제 Chromium Worker/IndexedDB 통합 검사, 의존성 설치, 배포 컨테이너 빌드 및 시작, `/health` smoke test, Python 전체 테스트가 모두 통과했다.
-- 이번 변경은 테스트 코드의 구문 오류 수정이며 게임 기능 완료 항목을 추가하지 않는다. 공식 진행률은 기존 **91.3%**를 유지한다. 실제 iOS Safari 기기 검증, 물리 기기 간 파일 이전, 구버전 정본 마이그레이션 및 장기 플레이 검증은 별도 미완료다. `playable_beta=false`, PR #1 Draft + Open, 미병합 상태를 유지한다.
+- 이번 변경은 테스트 코드의 구문 오류 수정이며 게임 기능 완료 항목을 추가하지 않는다. 과거 서버 중심 WBS의 **91.3%**는 역사적 관리 수치로만 보존하며, 새 로컬 통합 WBS의 공식 진행률은 세부 패키지·가중치 재감사 전까지 미산정으로 유지한다. 실제 iOS Safari 기기 검증, 물리 기기 간 파일 이전, 구버전 정본 마이그레이션 및 장기 플레이 검증은 별도 미완료다. `playable_beta=false`, PR #1 Draft + Open, 미병합 상태를 유지한다.
