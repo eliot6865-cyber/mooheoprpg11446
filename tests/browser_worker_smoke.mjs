@@ -83,6 +83,7 @@ const fixture = `<!doctype html>
 <script type="module">
   import { LocalGameEngine } from "./local-engine.mjs";
   import { encodeLocalSave } from "./local-save.mjs";
+  import { LocalSaveStore } from "./local-save-store.mjs";
   const report = (status, details = {}) => {
     window.__workerSmoke = { status, ...details };
     document.body.dataset.status = status;
@@ -199,6 +200,35 @@ const fixture = `<!doctype html>
     }
     if (await engine.saveStore.load() !== saveText) {
       throw new Error("Rejected canonical-version import overwrote the existing local save");
+    }
+    const archiveStore = new LocalSaveStore({ databaseName: "wuxia-save-archive-smoke-" + crypto.randomUUID() });
+    const staleRecord = JSON.parse(saveText).record;
+    const staleMetadata = { ...engine.metadata, rules_hash: "sha256:" + "c".repeat(64) };
+    staleRecord.rules_hash = staleMetadata.rules_hash;
+    const staleSaveText = await encodeLocalSave(staleRecord, staleMetadata);
+    await archiveStore.open();
+    await archiveStore.write(staleSaveText);
+    const recoveryEngine = new LocalGameEngine({ saveStore: archiveStore });
+    try {
+      const recovered = await recoveryEngine.initialize();
+      if (recovered.resumed || recovered.saveRecovery?.archived !== true) {
+        throw new Error("Incompatible existing local save was not safely archived");
+      }
+      const activeAfterRecovery = await archiveStore.load();
+      if (!activeAfterRecovery || activeAfterRecovery === staleSaveText) {
+        throw new Error("Canonical mismatch recovery did not establish a current active save");
+      }
+      const archiveDb = await archiveStore.open();
+      const archiveRows = await new Promise((resolve, reject) => {
+        const request = archiveDb.transaction("save_records", "readonly").objectStore("save_records").getAll();
+        request.onsuccess = () => resolve(request.result || []);
+        request.onerror = () => reject(request.error);
+      });
+      if (!archiveRows.some(row => row.key === recovered.saveRecovery.archivedKey && row.contents === staleSaveText)) {
+        throw new Error("Original incompatible save was not preserved byte-for-byte in the archive");
+      }
+    } finally {
+      recoveryEngine.terminate();
     }
     stage = "final_save_resume_initialize";
     engine.terminate();
