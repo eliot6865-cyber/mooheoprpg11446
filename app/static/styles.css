@@ -395,3 +395,35 @@ button:disabled, input:disabled, select:disabled, textarea:disabled {
  .readable-list { grid-template-columns:1fr; }
  .game-context-image img { max-height:220px; }
 }
+
+
+/* Wuxia-inspired typography: restrained serif display type, readable body copy. */
+:root {
+  --font-wuxia: "Noto Serif KR", "Nanum Myeongjo", "Batang", "Noto Serif", serif;
+}
+.brand h1,
+.panel-heading h2,
+.panel-group-title,
+.readable-item h4,
+.game-scene-title,
+.game-character-name,
+.game-info-card h3,
+.game-shortcuts h3,
+.preview-card h3,
+.sidebar-heading,
+.panel-link,
+.menu-toggle,
+button.primary,
+.read-only-tag {
+  font-family: var(--font-wuxia);
+  letter-spacing: .015em;
+}
+.brand h1, .panel-heading h2 { font-weight:800; letter-spacing:.045em; }
+.panel-group-title { font-size:12px; letter-spacing:.12em; }
+.panel-link { font-weight:600; }
+.readable-item h4, .game-info-card h3, .preview-card h3 { font-weight:700; }
+/* Keep long descriptions and data values in the highly legible sans-serif stack. */
+.readable-value, .readable-field, .panel-heading > div > p:not(.eyebrow),
+.game-scene p, .game-character-meta, .game-info-card p, .preview-card p {
+  font-family: inherit;
+}
