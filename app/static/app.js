@@ -658,7 +658,13 @@
   };
   function humanizeField(key) {
     const labels = { region:"권역",place:"장소",information_status:"정보 확인 상태",information_confidence:"정보 신뢰도",background:"출신 배경",faction:"소속 세력",starting_currency_wen:"초기 보유 은자",granted_item_ids:"지급 물품",deadline:"기한",quantity:"수량",weight_kg:"무게",weight:"무게",item_type:"물품 종류",item_category:"물품 분류",quality:"품질",grade:"등급",rarity:"희귀도",effects:"효과",effect:"효과",bonuses:"능력 보정",penalties:"불이익",requirements:"요구 조건",owner_id:"소유자",holder_id:"보유자",current_location:"현재 위치",acquired_at:"획득 시점",source:"출처",source_type:"획득 경위",confidence:"신뢰도",injuries:"부상",status_conditions:"신체 상태",severity:"심각도",body_part:"부위",recovery_status:"회복 상태",treatment_conditions:"치료 조건",duration:"지속 시간",martial_art:"무공",technique:"초식",weapon_type:"무기 종류",weapon_weight_kg:"무기 무게",clothing_name:"의복",training_name:"기초 수련",starting_location:"시작 위치",starting_region:"출신 권역",created_by:"생성 주체",schema_version:"자료 버전" };
-    return fieldLabels[key] || labels[key] || ({type:"분류",category:"분류",quantity:"수량",count:"수량",weight:"무게",weight_kg:"무게",quality:"품질",grade:"등급",rarity:"희귀도",condition:"상태",description:"설명",effect:"효과",effects:"효과",value:"가치",price:"가격",owner:"소유자",holder:"보유자",location:"위치",status:"상태",name:"명칭",title:"명칭"}[key]) || "기타";
+    return fieldLabels[key] || labels[key] || ({
+      type:"분류",category:"분류",quantity:"수량",count:"수량",weight:"무게",weight_kg:"무게",
+      quality:"품질",grade:"등급",rarity:"희귀도",condition:"상태",description:"설명",
+      effect:"효과",effects:"효과",value:"가치",price:"가격",owner:"소유자",holder:"보유자",
+      location:"위치",status:"상태",name:"명칭",title:"명칭",injury_id:"부상 기록",
+      item_id:"물품",created_at:"생성 시점",updated_at:"갱신 시점",source_id:"출처 기록"
+    }[key]) || "기타";
   }
   function renderReadableValue(value, key = "", depth = 0) {
     const wrap = document.createElement("div");
@@ -715,9 +721,6 @@
     }
     const p=document.createElement("p");p.className="readable-value";p.textContent=String(value);wrap.append(p);return wrap;
   }
-  const itemImageCache = new Map();
-  const itemImagePrefix = "wuxia-rpg-item-image-v2:";
-
   function itemImageQuery(item) {
     const name = String(item?.name || item?.title || item?.display_name || item?.item_name || "");
     const type = String(item?.type || item?.category || item?.item_type || "");
