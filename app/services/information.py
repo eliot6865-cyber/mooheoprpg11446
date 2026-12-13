@@ -103,7 +103,7 @@ def transmit_information(
         event_type="정보 전달",
         result=f"{sender_id} → {recipient_id}: {mode}",
         # This event records only the act of transmission, never the information ID or content.
-        information_visibility="공개",
+        information_visibility="비공개" if mode == "유출" else "공개",
     )
     transmission = InformationTransmissionRecord(
         transmission_id=transmission_id,
@@ -215,7 +215,7 @@ def create_information_transmission_plan(
         event_type="정보 전달 계획",
         result=mode,
         # The plan event exposes only the action and participants, not the source ID.
-        information_visibility="공개",
+        information_visibility="비공개" if mode == "유출" else "공개",
     )
     return GameState.model_validate({
         **state.model_dump(),
