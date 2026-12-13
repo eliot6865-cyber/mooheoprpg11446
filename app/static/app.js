@@ -773,7 +773,22 @@
     } catch {
       if (container.isConnected) {
         container.classList.add("image-unavailable");
-        container.textContent = "物";
+        const itemName = String(item?.name || item?.title || "물품");
+        const isStaff = /목봉|봉|staff/i.test(itemName + " " + String(item?.type || ""));
+        const isBlade = /검|도|창|sword|blade|spear/i.test(itemName + " " + String(item?.type || ""));
+        const shape = isStaff
+          ? '<path d="M78 28 L145 218" stroke="#9b6739" stroke-width="15" stroke-linecap="round"/><path d="M75 27 L142 217" stroke="#e1b477" stroke-width="3" stroke-linecap="round"/><path d="M72 24 L84 20 M139 224 L151 220" stroke="#4c3324" stroke-width="7" stroke-linecap="round"/><path d="M96 80 L108 76 M119 144 L131 140" stroke="#5d3b26" stroke-width="4"/>'
+          : isBlade
+            ? '<path d="M68 205 L148 35 Q157 22 164 35 L96 212 Z" fill="#c7cbd0" stroke="#7e8791" stroke-width="3"/><path d="M80 210 L60 230" stroke="#9b6739" stroke-width="11" stroke-linecap="round"/><path d="M57 198 L99 215" stroke="#d7b77d" stroke-width="8" stroke-linecap="round"/>'
+            : '<path d="M65 70 Q110 30 155 70 L145 188 Q110 220 75 188 Z" fill="#a77a48" stroke="#e1c28f" stroke-width="4"/><path d="M82 91 Q110 65 138 91 M86 120 L134 120 M90 150 L130 150" stroke="#563d2b" stroke-width="4" fill="none"/>';
+        const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 250"><defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#303a43"/><stop offset="1" stop-color="#121820"/></linearGradient></defs><rect width="220" height="250" rx="16" fill="url(#bg)"/><path d="M18 215 Q90 180 202 222" stroke="#b18a55" opacity=".3" fill="none" stroke-width="2"/><g opacity=".96">' + shape + '</g><text x="110" y="240" text-anchor="middle" font-size="11" fill="#d9c39d">武林 · 物品圖鑑</text></svg>';
+        const image = document.createElement("img");
+        image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+        image.alt = itemName + " 무협풍 삽화";
+        image.loading = "lazy";
+        const caption = document.createElement("span");
+        caption.textContent = "무협풍 물품 삽화";
+        container.replaceChildren(image, caption);
       }
     }
   }
