@@ -1,0 +1,152 @@
+/* Browser-local game engine worker. All messages are processed sequentially. */
+const PYODIDE_VERSION = "314.0.8";
+const PYODIDE_BASE = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
+let runtimePromise;
+let requestQueue = Promise.resolve();
+
+async function initializeRuntime() {
+  if (runtimePromise) return runtimePromise;
+  runtimePromise = (async () => {
+    const { loadPyodide } = await import(`${PYODIDE_BASE}pyodide.mjs`);
+    const pyodide = await loadPyodide({ indexURL: PYODIDE_BASE });
+    await pyodide.loadPackage("pydantic");
+
+    const response = await fetch("/static/engine/python-files.json", { cache: "no-cache" });
+    if (!response.ok) throw new Error(`Python engine manifest unavailable (${response.status})`);
+    const manifest = await response.json();
+    if (manifest.schema_version !== 1 || !Array.isArray(manifest.files)) {
+      throw new Error("Unsupported Python engine manifest");
+    }
+
+    for (const relativePath of manifest.files) {
+      if (typeof relativePath !== "string"
+          || !relativePath.startsWith("app/")
+          || !relativePath.endsWith(".py")
+          || relativePath.split("/").some(part => part === "..")) {
+        throw new Error("Invalid Python engine manifest entry");
+      }
+      const sourceResponse = await fetch(
+        `/static/engine/python/${relativePath}`,
+        { cache: "no-cache" }
+      );
+      if (!sourceResponse.ok) {
+        throw new Error(`Python engine source unavailable: ${relativePath}`);
+      }
+      const target = `/home/pyodide/${relativePath}`;
+      const parent = target.slice(0, target.lastIndexOf("/"));
+      pyodide.FS.mkdirTree(parent);
+      pyodide.FS.writeFile(target, await sourceResponse.text());
+    }
+
+    pyodide.runPython('import sys; sys.path.insert(0, "/home/pyodide")');
+    pyodide.runPython(`
+import json
+from app.domain.models import GameState
+from app.services.session import GameSession
+from app.services.player_character_creation_actions import PlayerCharacterCreationActions
+from app.services.character_creation import available_starting_backgrounds
+
+_local_session = None
+
+def _local_snapshot():
+    state = _local_session.snapshot()
+    return {
+        "state": state.model_dump(mode="json"),
+        "player": _local_session.read_player_view() if state.player is not None else None,
+    }
+
+def _local_dispatch(raw_request):
+    global _local_session
+    request = json.loads(raw_request)
+    action = request.get("action")
+
+    if action == "initialize":
+        if _local_session is None:
+            _local_session = GameSession(GameState())
+        state = _local_session.snapshot()
+        return {
+            "rule_version": "1.1",
+            "world_version": "2.0",
+            "start": {
+                "gregorian": "0900-01-01T23:00:00",
+                "shijin": "자시",
+                "dynasty": "당",
+                "emperor": "당 소종 이엽",
+                "reign": "광화 3년",
+                "capital": "장안",
+                "secondary_capital": "낙양",
+            },
+            "starting_backgrounds": available_starting_backgrounds(),
+            "snapshot": {
+                "state": state.model_dump(mode="json"),
+                "player": _local_session.read_player_view() if state.player is not None else None,
+            },
+        }
+
+    if _local_session is None:
+        raise ValueError("local game engine has not been initialized")
+
+    actions = PlayerCharacterCreationActions(_local_session)
+    expected_tick = request.get("expected_world_tick")
+    if action == "snapshot":
+        return _local_snapshot()
+    if action == "create_draft":
+        actions.create_draft(
+            background_id=request["background_id"],
+            name=request["name"],
+            age=request["age"],
+            gender=request["gender"],
+            expected_world_tick=expected_tick,
+        )
+        return _local_snapshot()
+    if action == "reroll":
+        actions.reroll(request["field"], expected_world_tick=expected_tick)
+        return _local_snapshot()
+    if action == "confirm":
+        actions.confirm(expected_world_tick=expected_tick)
+        return _local_snapshot()
+    if action == "advance_time":
+        amount = request.get("shijin", 1)
+        if isinstance(amount, bool) or not isinstance(amount, int) or amount < 1:
+            raise ValueError("shijin must be a positive integer")
+        _local_session.advance_time(amount, expected_world_tick=expected_tick)
+        return _local_snapshot()
+    raise ValueError("unsupported local engine action: " + str(action))
+`);
+    return pyodide;
+  })();
+  return runtimePromise;
+}
+
+async function handleRequest(message) {
+  if (!message || typeof message !== "object" || typeof message.id !== "string") {
+    throw new Error("Worker request must include a string id");
+  }
+  if (!message.payload || typeof message.payload !== "object") {
+    throw new Error("Worker request payload is required");
+  }
+  const pyodide = await initializeRuntime();
+  pyodide.globals.set("_local_request_json", JSON.stringify(message.payload));
+  const result = await pyodide.runPythonAsync(
+    "_local_dispatch(_local_request_json)"
+  );
+  try {
+    self.postMessage({ id: message.id, ok: true, result: result.toJs({ dict_converter: Object.fromEntries }) });
+  } finally {
+    result.destroy();
+    pyodide.globals.delete("_local_request_json");
+  }
+}
+
+self.addEventListener("message", event => {
+  const message = event.data;
+  requestQueue = requestQueue
+    .then(() => handleRequest(message))
+    .catch(error => {
+      self.postMessage({
+        id: message && typeof message.id === "string" ? message.id : null,
+        ok: false,
+        error: error && error.message ? error.message : String(error),
+      });
+    });
+});
