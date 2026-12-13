@@ -1,6 +1,6 @@
 import pytest
 
-from app.domain.models import CharacterRecord, EventRecord, GameState, QuestRecord
+from app.domain.models import CharacterRecord, EventRecord, GameState, QuestParticipationRecord, QuestRecord
 from app.services.quest_evidence import evaluate_quest_objective
 
 
@@ -295,3 +295,57 @@ def test_event_provenance_fields_are_first_class_and_actor_scoped():
         events=[event],
     )
     assert evaluate_quest_objective(state, "quest-1")["status"] == "충족"
+
+
+@pytest.mark.parametrize(
+    ("tick", "expected_status"),
+    [(1, "충족"), (2, "미확정")],
+)
+def test_positive_integer_deadline_uses_actor_acceptance_time(tick, expected_status):
+    event = _event(
+        related_entities=["quest-1", "opportunity-1", "player-1"],
+        quest_id="quest-1",
+        actor_id="player-1",
+        conditions={"actor_id": "player-1", "quest_id": "quest-1"},
+    )
+    state = _state(deadline=2, events=[event], tick=tick).model_copy(update={
+        "quest_participations": [
+            QuestParticipationRecord(
+                quest_id="quest-1",
+                character_id="player-1",
+                accepted_at_shijin=0,
+                status="진행중",
+            )
+        ]
+    })
+    result = evaluate_quest_objective(state, "quest-1", actor_id="player-1")
+    assert result["status"] == expected_status
+    if expected_status == "미확정":
+        assert result["reason"] == "quest_deadline_expired"
+
+
+def test_deadline_objective_requires_actor_scope_and_active_participation():
+    event = _event(
+        related_entities=["quest-1", "opportunity-1", "player-1"],
+        quest_id="quest-1",
+        actor_id="player-1",
+        conditions={"actor_id": "player-1", "quest_id": "quest-1"},
+    )
+    no_scope = evaluate_quest_objective(
+        _state(deadline=2, events=[event]), "quest-1",
+    )
+    assert no_scope["reason"] == "quest_deadline_requires_actor_scope"
+
+    no_participation = evaluate_quest_objective(
+        _state(deadline=2, events=[event]), "quest-1", actor_id="player-1",
+    )
+    assert no_participation["reason"] == "missing_active_quest_participation"
+
+
+@pytest.mark.parametrize("deadline", [True, 0, -1, 1.5, "2"])
+def test_malformed_or_nonpositive_quest_deadline_remains_unconfirmed(deadline):
+    result = evaluate_quest_objective(
+        _state(deadline=deadline, events=[_event()]), "quest-1", actor_id="player-1",
+    )
+    assert result["status"] == "미확정"
+    assert result["reason"] == "unsupported_quest_deadline"
