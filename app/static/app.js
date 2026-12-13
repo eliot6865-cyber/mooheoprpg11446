@@ -611,30 +611,106 @@
     const loc = identity.location;
     const location = typeof loc === "string" ? loc : loc?.label || loc?.location_name || loc?.location_id || "위치 정보 없음";
     const character = dashboard.character || {};
-    const make = (tag, cls, value) => { const el = document.createElement(tag); if (cls) el.className = cls; el.textContent = value == null || value === "" ? "—" : String(value); return el; };
+    const make = (tag, cls, value) => {
+      const el = document.createElement(tag);
+      if (cls) el.className = cls;
+      el.textContent = value == null || value === "" ? "—" : String(value);
+      return el;
+    };
+    const appendResource = (root, label, current, maximum, tone) => {
+      const card = make("section", "game-resource game-resource-" + tone, "");
+      const head = make("div", "game-resource-head", "");
+      head.append(make("span", "game-resource-label", label));
+      head.append(make("strong", "game-resource-value", (current ?? "—") + (maximum != null ? " / " + maximum : "")));
+      card.append(head);
+      if (Number.isFinite(current) && Number.isFinite(maximum) && maximum > 0) {
+        const track = make("div", "game-resource-track", "");
+        const fill = make("span", "game-resource-fill", "");
+        fill.style.width = Math.max(0, Math.min(100, current / maximum * 100)) + "%";
+        track.append(fill);
+        card.append(track);
+      }
+      root.append(card);
+    };
     playerDataContent.replaceChildren();
-    playerDataDescription.textContent = "현재 강호에서 확인된 주인공의 상태입니다. 실제 세계 시각과 게임 기록은 로컬 엔진의 정본 데이터를 따릅니다.";
-    const scene = make("section","game-scene","");
-    scene.append(make("p","game-scene-kicker","강호의 세계"),make("h3","game-scene-title",location),make("p","game-scene-subtitle",dashboard.world_clock?.datetime || "시각 정보 없음"),make("p","game-scene-copy","당신의 강호 여정이 이곳에서 이어집니다. 아래 메뉴에서 주변을 살피고 다음 행동을 선택하세요."));
-    const hero = make("section","game-character-card","");
-    hero.append(make("div","game-character-name",identity.name || character.name || "이름 없는 협객"));
-    hero.append(make("p","game-character-meta",[identity.age != null ? identity.age+"세" : "",identity.faction || "",cultivation.realm || "",cultivation.realm_stage || ""].filter(Boolean).join(" · ")));
-    const resources = make("div","game-resource-grid","");
-    for (const [label,value,max] of [["기혈",cultivation.hp,cultivation.max_hp],["내력",cultivation.mp,cultivation.max_mp]]) {
-      const card=make("div","game-resource",""); card.append(make("span","game-resource-label",label),make("strong","game-resource-value",(value ?? "—")+(max != null ? " / "+max : ""))); resources.append(card);
-    }
+    playerDataContent.classList.remove("readable-panel");
+    playerDataDescription.textContent = "주인공의 실제 상태와 현재 세계 기록입니다. 이 화면의 수치와 시각은 로컬 정본 엔진에서 읽어옵니다.";
+
+    const scene = make("section", "game-scene", "");
+    const sceneTop = make("div", "game-scene-topline", "");
+    sceneTop.append(make("span", "game-scene-kicker", "江湖 · 강호 여정"));
+    sceneTop.append(make("span", "game-scene-clock", dashboard.world_clock?.datetime || "시각 정보 없음"));
+    scene.append(sceneTop);
+    scene.append(make("h3", "game-scene-title", location));
+    const faction = identity.faction;
+    const factionLabel = typeof faction === "string" ? faction : faction?.name || faction?.label || "";
+    const meta = [identity.origin, factionLabel].filter(value => typeof value === "string" && value.trim());
+    scene.append(make("p", "game-scene-subtitle", meta.length ? meta.join(" · ") : "현재 위치"));
+    scene.append(make("p", "game-scene-copy", "강호의 흐름 속에서 다음 행보를 정하십시오. 주변 인물과 알려진 길, 공개된 의뢰를 살펴볼 수 있습니다."));
+    
+    const hero = make("section", "game-character-card", "");
+    const identityBlock = make("div", "game-character-identity", "");
+    identityBlock.append(make("span", "game-character-label", "주인공"));
+    identityBlock.append(make("div", "game-character-name", identity.name || character.name || "이름 정보 없음"));
+    const characterMeta = [identity.age != null ? identity.age + "세" : "", identity.gender || "", cultivation.realm || "", cultivation.realm_stage || ""].filter(Boolean);
+    identityBlock.append(make("p", "game-character-meta", characterMeta.join(" · ") || "확인된 신상 정보가 없습니다."));
+    hero.append(identityBlock);
+
+    const resources = make("div", "game-resource-grid", "");
+    appendResource(resources, "기혈 · HP", cultivation.hp, cultivation.max_hp, "hp");
+    appendResource(resources, "내력 · MP", cultivation.mp, cultivation.max_mp, "mp");
     hero.append(resources);
-    const abilities=make("section","game-info-card",""); abilities.append(make("h4","","기본 능력"));
-    const grid=make("div","game-stat-grid","");
+
+    const statsCard = make("section", "game-info-card game-ability-card", "");
+    const statsHeading = make("div", "game-section-heading", "");
+    statsHeading.append(make("span", "game-section-kicker", "CHARACTER"));
+    statsHeading.append(make("h4", "", "기본 능력"));
+    statsCard.append(statsHeading);
+    const grid = make("div", "game-stat-grid", "");
     const statLabels = { STR:"근력", AGI:"민첩", STA:"체력", DUR:"내구", SENSE:"감각" };
-    for (const key of ["STR","AGI","STA","DUR","SENSE"]) { const item=make("div","game-stat",""); item.append(make("span","",statLabels[key]),make("strong","",stats[key] ?? "—")); grid.append(item); }
-    abilities.append(grid);
-    const summary=make("section","game-summary-grid","");
-    const currency=Number.isFinite(character.currency_wen) ? character.currency_wen.toLocaleString("ko-KR")+"문" : "—";
-    for (const [label,value] of [["은자",currency],["진행 중 임무",dashboard.quests?.active ?? 0],["보유 물품",dashboard.inventory?.held_item_quantity ?? 0],["휴대 중량",dashboard.encumbrance?.carried_weight_kg != null ? dashboard.encumbrance.carried_weight_kg+"kg" : "—"]]) { const item=make("div","game-summary-item",""); item.append(make("span","",label),make("strong","",value)); summary.append(item); }
-    const shortcuts=make("section","game-shortcuts",""); shortcuts.append(make("h4","","강호 둘러보기"));
-    for (const [label,index] of [["지도·이동",19],["대화·상호작용",15],["퀘스트·임무",13],["인벤토리",5],["무공",3],["인물 도감",6]]) { const button=make("button","game-shortcut",label); button.type="button"; button.addEventListener("click",()=>getPanelButton(index)?.click()); shortcuts.append(button); }
-    playerDataContent.append(scene,hero,abilities,summary,shortcuts);
+    for (const key of ["STR", "AGI", "STA", "DUR", "SENSE"]) {
+      const item = make("div", "game-stat", "");
+      item.append(make("span", "", statLabels[key]));
+      item.append(make("strong", "", stats[key] ?? "—"));
+      grid.append(item);
+    }
+    statsCard.append(grid);
+
+    const summary = make("section", "game-summary-grid", "");
+    const currency = Number.isFinite(character.currency_wen) ? character.currency_wen.toLocaleString("ko-KR") + "문" : "—";
+    const summaryItems = [
+      ["보유 화폐", currency],
+      ["진행 중 임무", dashboard.quests?.active ?? 0],
+      ["보유 물품", dashboard.inventory?.held_item_quantity ?? 0],
+      ["진행 중 전투", dashboard.active_combat_count ?? 0]
+    ];
+    for (const [label, value] of summaryItems) {
+      const item = make("div", "game-summary-item", "");
+      item.append(make("span", "", label), make("strong", "", value));
+      summary.append(item);
+    }
+
+    const shortcuts = make("section", "game-shortcuts", "");
+    const shortcutHeading = make("div", "game-section-heading", "");
+    shortcutHeading.append(make("span", "game-section-kicker", "YOUR NEXT MOVE"));
+    shortcutHeading.append(make("h4", "", "강호에서 무엇을 하시겠습니까?"));
+    shortcuts.append(shortcutHeading);
+    const actions = [
+      ["주변 인물 살피기", 6, "인물 도감"],
+      ["길과 목적지 확인", 19, "지도·이동"],
+      ["공개 의뢰 살펴보기", 13, "퀘스트·임무"],
+      ["소지품 확인", 5, "인벤토리"],
+      ["무공과 수련 확인", 3, "무공"],
+      ["세계의 소문 듣기", 14, "세계 현황"]
+    ];
+    for (const [label, index, ariaLabel] of actions) {
+      const button = make("button", "game-shortcut", label);
+      button.type = "button";
+      button.setAttribute("aria-label", ariaLabel + " 패널 열기");
+      button.addEventListener("click", () => getPanelButton(index)?.click());
+      shortcuts.append(button);
+    }
+    playerDataContent.append(scene, hero, statsCard, summary, shortcuts);
   }
 
   const fieldLabels = {
