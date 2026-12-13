@@ -826,3 +826,11 @@
 - 플레이어 이동/전투 중 치료 시작도 거부한다. 의원이 떠난 상태에서는 부상 상태를 변경하지 않는다.
 - 검증: GitHub Actions run 49057077412 / commit fe7b94be7661b58c9ee3110d0a6a69bdda154424: 1,122 passed / 0 failed; JavaScript syntax, Docker build, container startup and /health smoke test 통과.
 - 전체 진행률은 기존 동일 가중 89.6% 유지. 이 보안/상태 검증 보강은 신규 단계 완료로 계산하지 않는다. 치료 도구·약재 소비 및 실제 회복 효과·기간은 정본 세부 규칙/데이터가 부족해 미완료 상태다.
+
+
+## 2026-12-13 치료 완료 사건 증거 검증 강화
+
+- 치료 완료는 치료 시작 사건의 환자 행위자, 환자·부상 연결, 공개 여부, 현재 부상에 선언된 충족 조건과의 정확한 일치까지 확인한다. 이벤트 ID 목록만 조작해 회복 상태를 만들 수 없도록 차단했다.
+- 위조 행위자·비공개 사건·부상 연결 누락·조건 목록 변조 테스트 추가.
+- 검증: GitHub Actions run 49057292479 / commit 54b49a47a2049b32f535a493c249073f929b26a9: 1,126 passed / 0 failed; JavaScript syntax, Docker build, container startup and /health smoke test 통과.
+- 전체 진행률 89.6% 유지. 남은 치료 도구/약재 소비와 실제 회복 효과·기간은 정본 데이터가 아직 미정이므로 구현 완료로 계산하지 않는다.
