@@ -856,6 +856,11 @@ def resolve_attack_action(
         evasion_roll=evasion_roll,
         weapon_affinity=None,
     )
+    recorded_defender_ap_spent = (
+        response_ap_spent
+        if resolution.evasion_attempted or defense_type is not None
+        else 0
+    )
     affinity = resolve_constitution_martial_affinity(
         martial_attribute=martial_art.yin_yang_attribute,
         constitution=target.constitution,
@@ -960,7 +965,7 @@ def resolve_attack_action(
         occurred_at_shijin=current_shijin,
         ap_spent=ap_cost,
         mp_spent=mp_cost,
-        defender_ap_spent=response_ap_spent,
+        defender_ap_spent=recorded_defender_ap_spent,
         hit_roll=hit_roll,
         critical_roll=critical_roll,
         evasion_selected=evasion_selected,
