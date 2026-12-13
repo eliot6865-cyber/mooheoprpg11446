@@ -322,3 +322,17 @@ def test_combat_start_ui_accepts_multiple_opponent_ids():
     assert 'name="opponent_ids"' in page.text
     assert 'formId === "combat-start-form"' in script.text
     assert '.split(",").map(value => value.trim()).filter(Boolean)' in script.text
+
+
+def test_inventory_panel_gifts_only_currently_owned_and_held_item_stacks():
+    page = client.get("/ui")
+    script = client.get("/static/app.js")
+    assert 'id="inventory-transfer-controls"' in page.text
+    assert 'id="inventory-transfer-form"' in page.text
+    assert 'id="inventory-transfer-item"' in page.text
+    assert 'id="inventory-transfer-recipient"' in page.text
+    assert 'inventoryTransferControls.hidden = index !== 5' in script.text
+    assert 'item.owner_id === playerId' in script.text
+    assert 'item.holder_id === playerId' in script.text
+    assert 'fetch("/api/v1/player/actions/transfer-item"' in script.text
+    assert 'expected_world_tick: expectedWorldTick' in script.text
