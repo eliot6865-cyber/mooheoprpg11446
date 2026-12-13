@@ -471,7 +471,7 @@
     aiControls.append(aiSendButton, aiExecuteButton, aiCancelButton);
     aiPanel.append(aiHeading, aiTranscript, aiInput, aiControls, aiStatus);
 
-remove manual details    const aiHistory = gmAiSession.history;
+    const aiHistory = gmAiSession.history;
     let pendingAiTurn = gmAiSession.pendingTurn;
     function renderAiLine(speaker, content) {
       const line = document.createElement("p");
