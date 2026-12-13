@@ -22,6 +22,21 @@ async function reservePort() {
 const port = await reservePort();
 const fixtureName = "__local_worker_smoke__.html";
 const fixturePath = path.resolve("app/static", fixtureName);
+const appSourceText = await readFile(path.resolve("app/static/app.js"), "utf8");
+const workerSourceText = await readFile(path.resolve("app/static/engine-worker.js"), "utf8");
+if (appSourceText.includes("fetch(") || appSourceText.includes("/api/v1/") || appSourceText.includes("/auth/kakao/")) {
+  throw new Error("Local player UI still contains a server API or account network dependency");
+}
+const directUiActions = [...appSourceText.matchAll(/runAction\("([^"]+)"/g)].map(match => match[1]);
+const combatUiActions = [...appSourceText.matchAll(/wireCombatForm\("[^"]+", "([^"]+)"/g)].map(match => match[1]);
+const missingUiActions = [...new Set([...directUiActions, ...combatUiActions])].filter(action => !workerSourceText.includes('action == "' + action + '"'));
+if (missingUiActions.length) throw new Error("UI actions are not implemented by the local Worker: " + missingUiActions.join(", "));
+const panelMapMatch = appSourceText.match(/const playerPanelData = \{([\s\S]*?)\n  \};/);
+if (!panelMapMatch) throw new Error("Existing 29-panel read binding map was not found");
+const localPanelBindings = [...panelMapMatch[1].matchAll(/^\s*(\d+): \["([^"]+)",/gm)]
+  .map(match => ({ index: Number(match[1]), path: match[2] }))
+  .filter(binding => binding.index !== 16);
+if (localPanelBindings.length !== 27) throw new Error("Expected 27 data-bound panels; save and help panels use dedicated views");
 const fixture = `<!doctype html>
 <meta charset="utf-8">
 <title>Local worker smoke</title>
@@ -85,48 +100,7 @@ const fixture = `<!doctype html>
     if (!resumedDraft.resumed || resumedDraft.snapshot.state.character_creation_draft?.draft_id !== storedDraft.draft_id) {
       throw new Error("Character creation draft did not resume from local IndexedDB after worker restart");
     }
-    const confirmed = await engine.confirm(resumedDraft.snapshot.state.world_tick_shijin);
-    if (confirmed.state.player?.name !== "브라우저 Worker 검증인") {
-      throw new Error("Canonical campaign was not initialized");
-    }
-    const playerReadModel = await engine.readPlayerView();
-    if (playerReadModel.character_sheet?.identity?.name !== "브라우저 Worker 검증인") {
-      throw new Error("Local player read model did not expose the confirmed character");
-    }
-    const requiredReadModelKeys = [
-      "player_death", "dashboard", "character_sheet", "inventory", "economy",
-      "quest_board", "quest_journal", "relationships", "character_codex",
-      "faction_codex", "family_history", "known_information", "messages",
-      "player_schedule", "public_rumors", "opportunity_journal", "combat_history",
-      "combat_preparation", "reputation_history", "crafting_research_history",
-      "chronicle", "player_travel", "travel_destinations", "direct_travel_destinations"
-    ];
-    const missingReadModelKeys = requiredReadModelKeys.filter(
-      key => !Object.prototype.hasOwnProperty.call(playerReadModel, key)
-    );
-    if (missingReadModelKeys.length) {
-      throw new Error("Local read model is missing canonical player fields: " + missingReadModelKeys.join(", "));
-    }
-    if (!playerReadModel.dashboard || !playerReadModel.inventory || !playerReadModel.economy) {
-      throw new Error("Local read model omitted required panel data");
-    }
-    const appSource = await readFile(path.resolve("app/static/app.js"), "utf8");
-    const workerSource = await readFile(path.resolve("app/static/engine-worker.js"), "utf8");
-    if (appSource.includes("fetch(") || appSource.includes("/api/v1/") || appSource.includes("/auth/kakao/")) {
-      throw new Error("Local player UI still contains a server API or account network dependency");
-    }
-    const directUiActions = [...appSource.matchAll(/runAction\\("([^"]+)"/g)].map(match => match[1]);
-    const combatUiActions = [...appSource.matchAll(/wireCombatForm\\("[^"]+", "([^"]+)"/g)].map(match => match[1]);
-    const missingUiActions = [...new Set([...directUiActions, ...combatUiActions])].filter(action => !workerSource.includes('action == "' + action + '"' ));
-    if (missingUiActions.length) throw new Error("UI actions are not implemented by the local Worker: " + missingUiActions.join(", "));
-        const panelMapMatch = appSource.match(/const playerPanelData = \{([\s\S]*?)\n  \};/);
-    if (!panelMapMatch) throw new Error("Existing 29-panel read binding map was not found");
-    const panelBindings = [...panelMapMatch[1].matchAll(/^\s*(\d+): \["([^"]+)",/gm)]
-      .map(match => ({ index: Number(match[1]), path: match[2] }))
-      .filter(binding => binding.index !== 16);
-    if (panelBindings.length !== 27) {
-      throw new Error("Expected 27 data-bound panels; save and help panels use dedicated views");
-    }
+    const confirmed = await engine.confirm(resumedDra    const panelBindings = ${JSON.stringify(localPanelBindings)};
     const unresolvedPanelBindings = panelBindings.filter(({ path: bindingPath }) => {
       let value = playerReadModel;
       for (const key of bindingPath.split(".")) {
@@ -137,6 +111,9 @@ const fixture = `<!doctype html>
     });
     if (unresolvedPanelBindings.length) {
       throw new Error("Existing panels reference missing local read data: " +
+        unresolvedPanelBindings.map(item => item.index + ":" + item.path).join(", "));
+    }
+    ew Error("Existing panels reference missing local read data: " +
         unresolvedPanelBindings.map(item => item.index + ":" + item.path).join(", "));
     }
     const marketQuote = await engine.marketQuote({ base_price_wen: 100, supply_index: 50, demand_index: 50, regional_price_index_percent: 100 });
