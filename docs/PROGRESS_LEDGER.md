@@ -1254,3 +1254,11 @@
 - 이미지 파이프라인은 기존 무료 재사용 라이선스 필터와 출처 표기를 유지하면서, 중첩 위치 객체의 place/location_id를 장면 검색에 반영하고 만료 썸네일 로드 실패 시 NPC·물품·장면 이미지 캐시를 제거하도록 보완했다. 실제 화면 화질·인물 동일성 수동 검수는 기기/UI 검증 단계에 남긴다.
 - 초기 세계 경로 참조·연결성·산악 이동 시간·이미지 위치 문맥·캐시 무효화 테스트를 추가했다. route count를 하드코딩했던 캠페인 API 테스트도 경로 seed 수에서 계산하도록 수정했다.
 - GitHub Actions run 49141641900 / commit c5505e3c7d9242b6debc8cb0a1b5e72824103474: **1241 passed / 0 failed**. 브라우저 JavaScript 문법, Pyodide 엔진, 실제 Worker/IndexedDB 검사, 배포 컨테이너 빌드 및 /health 스모크 테스트도 통과했다.
+
+## 2026-12-14 심법별 MP 프로필 연결 작업 기록
+
+- MartialArtRecord에 선택적 심법 프로필 필드(meditation_max_mp_override, meditation_recovery_per_shijin)를 추가하고, 비심법 레코드의 잘못된 프로필과 존재하지 않는 활성 심법 ID를 저장 검증에서 차단한다.
+- 집중 좌공 UI에서 주인공이 보유한 심법만 선택할 수 있다. 선택된 심법 ID는 meridians_dantian에 저장되며, 플레이어 회복 API와 브라우저 Worker를 통해 서버 권위 회복 전이에 전달된다.
+- 최대 MP override가 있으면 해당 값을 적용하고 경맥·단전 성장 후에도 유지한다. override가 없으면 표준 최대 MP 공식을 사용한다. 시진당 회복량 override가 있으면 기본 좌공 회복량을 대체하며, 없으면 기존 기본 회복 규칙을 유지한다. 기본 좌공 선택은 활성 심법을 해제하고 표준 최대 MP로 복귀한다. MP 손실이 발생하는 전환은 원자적으로 거부한다.
+- 개별 심법에 대한 정본 숫자 데이터가 없는 경우 임의의 수치를 창작하지 않는다. 프로필이 없는 심법은 기존 기본 규칙을 사용한다.
+- GitHub Actions run 49143662585 / commit 64a6bc756ce359441fdc7949a2dd76791065c78e: **1248 passed / 0 failed**. Browser Worker·IndexedDB(Chromium/WebKit), Pyodide, JavaScript 문법, 무료 배포 정적 빌드, 컨테이너 빌드 및 /health 스모크 테스트가 모두 통과했다.
