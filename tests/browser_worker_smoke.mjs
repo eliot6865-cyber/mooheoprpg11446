@@ -182,9 +182,13 @@ try {
   }
   assert.equal(ready, true, "Static test server did not start");
   browser = await chromium.launch({ headless: true });
-  const page = await browser.newPage();
+  let page = await browser.newPage();
   const pageErrors = [];
+  const localApiRequests = [];
   page.on("pageerror", error => pageErrors.push(error.message));
+  page.on("request", request => {
+    if (/\/api\/v1\/|\/auth\/kakao\//.test(request.url())) localApiRequests.push(request.url());
+  });
   await page.goto(`${baseUrl}/static/${fixtureName}`, { waitUntil: "domcontentloaded" });
   await page.waitForFunction(
     () => window.__workerSmoke?.status === "passed" || window.__workerSmoke?.status === "failed",
@@ -194,7 +198,59 @@ try {
   const result = await page.evaluate(() => window.__workerSmoke);
   assert.equal(result.status, "passed", result.error || "Browser Worker smoke failed");
   assert.deepEqual(pageErrors, [], "Browser page raised an uncaught error");
-  console.log("Browser Worker + IndexedDB smoke passed:", JSON.stringify(result));
+
+  // Open the real game UI in the same browser context after closing the test page.
+  const browserContext = page.context();
+  await page.close();
+  page = await browserContext.newPage();
+  page.on("pageerror", error => pageErrors.push(error.message));
+  page.on("request", request => {
+    if (/\/api\/v1\/|\/auth\/kakao\//.test(request.url())) localApiRequests.push(request.url());
+  });
+  await page.goto(`${baseUrl}/static/index.html`, { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => Boolean(window.localEngineReady && window.localGameEngine));
+  await page.waitForFunction(() => {
+    const panel = document.querySelector("#player-data-panel");
+    return panel && !panel.hidden && document.querySelectorAll("#panel-navigation .panel-link").length === 29;
+  }, null, { timeout: 60_000 });
+  const uiRestored = await page.evaluate(async () => {
+    const snapshot = await window.localGameEngine.snapshot();
+    return {
+      panelCount: document.querySelectorAll("#panel-navigation .panel-link").length,
+      playerName: snapshot.state.player?.name,
+      worldTick: snapshot.state.world_tick_shijin,
+      status: document.querySelector("#account-status")?.textContent || ""
+    };
+  });
+  assert.equal(uiRestored.panelCount, 29, "Real local UI did not render all 29 panels");
+  assert.equal(uiRestored.playerName, result.playerName, "Real UI did not restore the local player");
+  assert.equal(uiRestored.worldTick, result.worldTick, "Real UI changed the saved world tick during startup");
+
+  // No real-time/offline clock: idle time and a closed tab must not advance the world.
+  await page.waitForTimeout(1_500);
+  const idleSnapshot = await page.evaluate(() => window.localGameEngine.snapshot());
+  assert.equal(idleSnapshot.state.world_tick_shijin, uiRestored.worldTick, "Idle browser time advanced the game world");
+  await page.close();
+  await page.waitForTimeout(1_500);
+  page = await browserContext.newPage();
+  page.on("pageerror", error => pageErrors.push(error.message));
+  page.on("request", request => {
+    if (/\/api\/v1\/|\/auth\/kakao\//.test(request.url())) localApiRequests.push(request.url());
+  });
+  await page.goto(`${baseUrl}/static/index.html`, { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => Boolean(window.localEngineReady && window.localGameEngine));
+  await page.waitForFunction(() => {
+    const panel = document.querySelector("#player-data-panel");
+    return panel && !panel.hidden;
+  }, null, { timeout: 60_000 });
+  const afterClosedTab = await page.evaluate(() => window.localGameEngine.snapshot());
+  assert.equal(afterClosedTab.state.world_tick_shijin, uiRestored.worldTick, "Closing the game advanced the world clock");
+  assert.equal(afterClosedTab.state.player?.name, uiRestored.playerName, "Closing the game lost the local player");
+  assert.deepEqual(localApiRequests, [], "Local UI attempted to call a server API or account endpoint");
+  assert.deepEqual(pageErrors, [], "Real local UI raised an uncaught browser error");
+  console.log("Browser Worker + IndexedDB + real UI + offline pause smoke passed:", JSON.stringify({
+    ...result, panelCount: uiRestored.panelCount, closedTabTick: afterClosedTab.state.world_tick_shijin
+  }));
 } finally {
   await browser?.close();
   server?.kill("SIGTERM");
