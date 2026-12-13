@@ -907,3 +907,5 @@
 - 최신 단계별 값: **100/95/95/90/99/95/95/75/88/66**. 동일 가중 평균: **89.8%**.
 - 최신 코드 검증: GitHub Actions run `49062288076`, commit `920dd35ce02b1a4f3918fdf39abf81819c163d47`: **1,159 passed / 0 failed**; browser JavaScript syntax, Docker build, container startup 및 `/health` smoke test 통과.
 - 이는 기존 범위에 대한 관리용 WBS 추정치이며 플레이 검증이나 실제 배포 완료를 뜻하지 않는다. `playable_beta=false` 유지.
+
+- 후속 무력화 대상 승리자 선정 검증: 도주 시 상대 측 후보에서 HP 0 및 회복되지 않은 전투 불능 부상을 제외한다. GitHub Actions run `49062288076`, commit `920dd35ce02b1a4f3918fdf39abf81819c163d47`: **1,159 passed / 0 failed**; JS syntax, Docker build, container startup and `/health` smoke test 통과.
