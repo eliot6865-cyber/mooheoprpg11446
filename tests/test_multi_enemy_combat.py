@@ -574,3 +574,121 @@ def test_unarmed_npc_only_encounter_does_not_block_other_autonomous_battles(monk
     assert len(advanced.combat_actions) == 1
     assert advanced.combat_actions[0].actor_id == "npc-c"
     assert advanced.combat_actions[0].target_id == "npc-d"
+
+def _retreat_route(route_id, travel_time):
+    from app.domain.npc_models import TravelRouteRecord, TravelSegmentRecord
+    return TravelRouteRecord(
+        route_id=route_id,
+        origin_location_id="yard",
+        destination_location_id=f"safe-{route_id}",
+        segments=[TravelSegmentRecord(
+            origin_location_id="yard",
+            destination_location_id=f"safe-{route_id}",
+            distance_li=travel_time * 5,
+            travel_time_shijin=travel_time,
+            travel_mode="육로",
+        )],
+    )
+
+
+def test_low_health_solo_npc_retreats_on_its_turn_using_fastest_existing_route():
+    from app.services.npc_autonomy import run_npc_only_combat_turns
+
+    retreating = fighter("npc-retreat", "궁지에 몰린 NPC", hp=20).model_copy(update={"max_hp": 100})
+    opponent = fighter("npc-opponent", "추격자", hp=100).model_copy(update={"max_hp": 100})
+    state = GameState(
+        player=None,
+        npcs=[retreating, opponent],
+        travel_routes=[
+            _retreat_route("z-slow", 3),
+            _retreat_route("b-fast", 2),
+            _retreat_route("a-fast", 2),
+        ],
+        world_tick_shijin=7,
+    )
+    state = start_combat_encounter(
+        state,
+        encounter_id="solo-retreat",
+        participant_ids=["npc-retreat", "npc-opponent"],
+        turn_order=["npc-retreat", "npc-opponent"],
+        side_by_participant={"npc-retreat": "retreating-side", "npc-opponent": "opposing-side"},
+        location_id="yard",
+        occurred_at="서기 900년 1월 2일 축시",
+        current_shijin=7,
+    )
+
+    updated = run_npc_only_combat_turns(state, current_shijin=7)
+
+    encounter = next(item for item in updated.combat_encounters if item.encounter_id == "solo-retreat")
+    assert encounter.status == "종료"
+    assert encounter.current_actor_id is None
+    assert encounter.winner_id == "npc-opponent"
+    assert encounter.winner_side_id == "opposing-side"
+    assert encounter.ap_remaining["npc-retreat"] == encounter.ap_per_round["npc-retreat"] - 1
+    assert len(updated.npc_travels) == 1
+    assert updated.npc_travels[0].route_id == "a-fast"
+    assert updated.npc_travels[0].status == "이동중"
+    retreat = next(event for event in updated.events if event.event_type == "전투 행동" and event.conditions.get("action") == "후퇴")
+    assert retreat.conditions["ap_spent"] == 1
+    assert retreat.conditions["hp_percent"] == 20
+    assert any(event.event_type == "전투 결과" and event.result == "후퇴한 측의 패배" for event in updated.events)
+    assert any(event.event_type == "NPC 이동 시작" for event in updated.events)
+
+
+def test_low_health_npc_does_not_retreat_while_another_able_ally_remains():
+    from app.services.npc_autonomy import run_npc_only_combat_turns
+
+    retreating = fighter("npc-retreat", "궁지에 몰린 NPC", hp=20).model_copy(update={"max_hp": 100})
+    ally = fighter("npc-ally", "동료", hp=100).model_copy(update={"max_hp": 100})
+    opponent = fighter("npc-opponent", "추격자", hp=100).model_copy(update={"max_hp": 100})
+    state = GameState(
+        player=None,
+        npcs=[retreating, ally, opponent],
+        travel_routes=[_retreat_route("escape-route", 1)],
+        world_tick_shijin=7,
+    )
+    state = start_combat_encounter(
+        state,
+        encounter_id="group-hold",
+        participant_ids=["npc-retreat", "npc-ally", "npc-opponent"],
+        turn_order=["npc-retreat", "npc-opponent", "npc-ally"],
+        side_by_participant={
+            "npc-retreat": "retreating-side",
+            "npc-ally": "retreating-side",
+            "npc-opponent": "opposing-side",
+        },
+        location_id="yard",
+        occurred_at="서기 900년 1월 2일 축시",
+        current_shijin=7,
+    )
+
+    updated = run_npc_only_combat_turns(state, current_shijin=7)
+
+    encounter = next(item for item in updated.combat_encounters if item.encounter_id == "group-hold")
+    assert encounter.status == "진행중"
+    assert updated.npc_travels == []
+    assert not [event for event in updated.events if event.event_type == "전투 행동" and event.conditions.get("action") == "후퇴"]
+
+
+def test_low_health_solo_npc_does_not_retreat_without_an_existing_departure_route():
+    from app.services.npc_autonomy import run_npc_only_combat_turns
+
+    retreating = fighter("npc-retreat", "궁지에 몰린 NPC", hp=20).model_copy(update={"max_hp": 100})
+    opponent = fighter("npc-opponent", "추격자", hp=100).model_copy(update={"max_hp": 100})
+    state = GameState(player=None, npcs=[retreating, opponent], world_tick_shijin=7)
+    state = start_combat_encounter(
+        state,
+        encounter_id="no-route",
+        participant_ids=["npc-retreat", "npc-opponent"],
+        turn_order=["npc-retreat", "npc-opponent"],
+        side_by_participant={"npc-retreat": "retreating-side", "npc-opponent": "opposing-side"},
+        location_id="yard",
+        occurred_at="서기 900년 1월 2일 축시",
+        current_shijin=7,
+    )
+
+    updated = run_npc_only_combat_turns(state, current_shijin=7)
+
+    encounter = next(item for item in updated.combat_encounters if item.encounter_id == "no-route")
+    assert encounter.status == "진행중"
+    assert updated.npc_travels == []
