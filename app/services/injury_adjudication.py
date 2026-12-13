@@ -67,7 +67,7 @@ def complication_effects_for_injury(
     return complication, -loss if has_known_vitals else 0
 
 
-def _treatment_prerequisites(complication: str | None) -> list[str]:
+def treatment_prerequisites_for_complication(complication: str | None) -> list[str]:
     conditions = ["의원의 진찰"]
     if complication == "출혈":
         conditions.append("지혈 처치")
@@ -154,7 +154,7 @@ def adjudicate_combat_injury(
         effects["complication"] = complication
     if hp_per_shijin:
         effects["hp_per_shijin"] = hp_per_shijin
-    treatment_conditions = _treatment_prerequisites(complication)
+    treatment_conditions = treatment_prerequisites_for_complication(complication)
     injury = InjuryRecord(
         injury_id=injury_id,
         name=f"{body_part} {severity} 부상",
