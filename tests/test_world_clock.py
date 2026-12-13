@@ -95,9 +95,10 @@ def test_world_clock_applies_only_explicit_active_injury_hp_mp_effects():
     assert events[1].occurred_at == "서기 900년 1월 2일 인시"
 
 
-def test_world_clock_rejects_positive_or_noninteger_injury_tick_effects():
-    state = GameState(
-        player=CharacterRecord(
+@pytest.mark.parametrize("bad_effect", [1, 1.5, True, "1"])
+def test_injury_model_rejects_positive_or_noninteger_injury_tick_effects(bad_effect):
+    with pytest.raises(ValueError, match="non-positive integer"):
+        CharacterRecord(
             character_id="player",
             name="주인공",
             hp=10,
@@ -106,13 +107,8 @@ def test_world_clock_rejects_positive_or_noninteger_injury_tick_effects():
                 "injury_id": "invalid-injury",
                 "name": "잘못된 부상 효과",
                 "severity": "경미",
-                "effects": {"hp_per_shijin": 1},
+                "effects": {"hp_per_shijin": bad_effect},
             }],
-        ),
-    )
-    with pytest.raises(ValueError, match="non-positive integer"):
-        advance_world_time_on_canonical_calendar(
-            state, elapsed_shijin=1, world_preconditions_by_tick={},
         )
 
 
