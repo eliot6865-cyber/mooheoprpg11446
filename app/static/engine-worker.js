@@ -108,6 +108,10 @@ def _local_dispatch(raw_request):
         return _local_snapshot()
     if action == "read_player_view":
         return _local_session.read_player_view()
+    if action == "read_character_creation_draft":
+        state = _local_session.snapshot()
+        draft = state.character_creation_draft
+        return draft.model_dump(mode="json") if draft is not None else None
     if action == "create_draft":
         actions.create_draft(
             background_id=request["background_id"],
