@@ -44,6 +44,19 @@ export class LocalSaveStore {
     });
   }
 
+  async archive(contents) {
+    if (typeof contents !== "string" || !contents.trim()) throw new TypeError("Archived save contents must be a non-empty string");
+    const database = await this.open();
+    return new Promise((resolve, reject) => {
+      const transaction = database.transaction(OBJECT_STORE, "readwrite");
+      const key = "archive:" + new Date().toISOString() + ":" + Math.random().toString(36).slice(2, 8);
+      transaction.objectStore(OBJECT_STORE).put({ key, contents, archived_at: new Date().toISOString() });
+      transaction.oncomplete = () => resolve(key);
+      transaction.onerror = () => reject(transaction.error || new Error("Could not archive local save"));
+      transaction.onabort = () => reject(transaction.error || new Error("Local save archive was aborted"));
+    });
+  }
+
   async write(contents) {
     if (typeof contents !== "string" || !contents.trim()) {
       throw new TypeError("Local save contents must be a non-empty string");
