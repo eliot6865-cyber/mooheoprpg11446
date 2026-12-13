@@ -363,6 +363,13 @@ class CombatResponseRequest(BaseModel):
     expected_world_tick: Annotated[StrictInt, Field(ge=0)]
 
 
+class CombatStatusRecoveryRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    encounter_id: str = Field(min_length=1, max_length=128)
+    condition_id: str = Field(min_length=1, max_length=128)
+    expected_world_tick: Annotated[StrictInt, Field(ge=0)]
+
+
 class AcquireOpportunityRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     opportunity_id: str = Field(min_length=1, max_length=128)
@@ -1011,6 +1018,21 @@ def player_combat_respond(payload: CombatResponseRequest, request: Request) -> d
         )
     except ValueError as exc:
         status_code = 409 if "world clock changed" in str(exc) or "awaiting" in str(exc) or "pending" in str(exc) else 422
+        raise HTTPException(status_code=status_code, detail=str(exc)) from exc
+    return {"resolved": True, "persistence": "sqlite_autosave_unverified_restore_gated", "player": session.read_player_view()}
+
+
+@app.post("/api/v1/player/actions/combat/recover-status", tags=["player-combat"])
+def player_combat_recover_status(payload: CombatStatusRecoveryRequest, request: Request) -> dict:
+    session = get_authenticated_game_session(request)
+    try:
+        PlayerCombatActions(session).recover_status_condition(
+            encounter_id=payload.encounter_id,
+            condition_id=payload.condition_id,
+            expected_world_tick=payload.expected_world_tick,
+        )
+    except ValueError as exc:
+        status_code = 409 if "world clock changed" in str(exc) or "turn" in str(exc) else 422
         raise HTTPException(status_code=status_code, detail=str(exc)) from exc
     return {"resolved": True, "persistence": "sqlite_autosave_unverified_restore_gated", "player": session.read_player_view()}
 
