@@ -33,6 +33,8 @@ from app.services.npc_autonomy import (
     generate_npc_opportunity_goals,
     generate_npc_information_goals,
     generate_npc_quest_goals,
+    generate_npc_trade_goals,
+    generate_npc_message_goals,
     create_npc_goal,
 )
 
@@ -68,6 +70,173 @@ def npc_state(*, schedule=None, opportunity=None, message=None, info=None, npc_l
         npc_messages=[message] if message else [],
         information=[info] if info else [],
     )
+
+
+def test_npc_generates_and_executes_agreed_trade_goal_and_completes_matching_quest():
+    player = CharacterRecord(
+        character_id="player", name="주인공", location="place-a", hp=100, currency_wen=100,
+    )
+    npc = CharacterRecord(
+        character_id="npc-a", name="甲", location="place-a", hp=100, currency_wen=0,
+    )
+    item = ItemRecord(
+        item_id="item-trade-goal", category="잡화", name="옥패", quantity=1,
+        weight="1", owner_id="npc-a", holder_id="npc-a", current_location="place-a",
+        acquisition_event_id="event-item-origin",
+    )
+    offer = TradeOfferRecord(
+        offer_id="offer-goal",
+        buyer_id="player", seller_id="npc-a", item_id=item.item_id,
+        amount_wen=50, location_id="place-a", created_at_shijin=0,
+        buyer_agreed=True, seller_agreed=True,
+        offer_event_id="event-offer-goal",
+        currency_transaction_id="tx-trade-goal",
+        currency_event_id="event-payment-goal",
+        item_event_id="event-transfer-goal",
+    )
+    quest = QuestRecord(
+        quest_id="quest-trade-goal",
+        status="진행중",
+        objective={"evidence_requirements": [{
+            "event_type": "NPC 거래 실행",
+            "related_entity_id": "offer-goal",
+            "minimum_count": 1,
+            "result_equals": "거래 체결",
+            "actor_id": "npc-a",
+        }]},
+    )
+    participation = QuestParticipationRecord(
+        quest_id=quest.quest_id, character_id="npc-a",
+        accepted_at_shijin=0, status="진행중",
+    )
+    state = GameState(
+        player=player,
+        npcs=[npc],
+        items=[item],
+        trade_offers=[offer],
+        quests=[quest],
+        quest_participations=[participation],
+        events=[
+            EventRecord(event_id="event-item-origin", occurred_at="서기 900년 1월 1일 자시", event_type="물품 획득"),
+            EventRecord(event_id="event-offer-goal", occurred_at="서기 900년 1월 1일 자시", event_type="거래 제안"),
+        ],
+        world_tick_shijin=0,
+    )
+    generated = generate_npc_trade_goals(state, current_shijin=0)
+    repeated = generate_npc_trade_goals(generated, current_shijin=0)
+    assert len(generated.npc_goals) == 1
+    assert repeated.npc_goals == generated.npc_goals
+    assert generated.npc_goals[0].action_type == "trade"
+    assert generated.npc_goals[0].quest_id == quest.quest_id
+
+    planned = plan_npc_goal_schedules(generated, current_shijin=0)
+    executed = run_due_npc_schedules(
+        planned,
+        current_shijin=0,
+        occurred_at="서기 900년 1월 1일 자시",
+        world_preconditions={},
+    )
+    assert len(executed.trades) == 1
+    assert executed.trade_offers[0].status == "체결"
+    assert next(item for item in executed.items if item.item_id == item.item_id).owner_id == "player"
+    assert executed.player.currency_wen == 50
+    assert executed.npcs[0].currency_wen == 50
+    assert executed.quests[0].status == "완료"
+    assert executed.quest_participations[0].status == "완료"
+
+
+def test_npc_trade_goal_is_not_created_when_settlement_preconditions_fail():
+    player = CharacterRecord(
+        character_id="player", name="주인공", location="place-a", hp=100, currency_wen=1,
+    )
+    npc = CharacterRecord(character_id="npc-a", name="甲", location="place-a", hp=100)
+    item = ItemRecord(
+        item_id="item-trade-unaffordable", category="잡화", name="옥패", quantity=1,
+        weight="1", owner_id="npc-a", holder_id="npc-a", current_location="place-a",
+        acquisition_event_id="event-item-origin",
+    )
+    offer = TradeOfferRecord(
+        offer_id="offer-unaffordable",
+        buyer_id="player", seller_id="npc-a", item_id=item.item_id,
+        amount_wen=50, location_id="place-a", created_at_shijin=0,
+        buyer_agreed=True, seller_agreed=True,
+        offer_event_id="event-offer-unaffordable",
+        currency_transaction_id="tx-trade-unaffordable",
+        currency_event_id="event-payment-unaffordable",
+        item_event_id="event-transfer-unaffordable",
+    )
+    state = GameState(
+        player=player, npcs=[npc], items=[item], trade_offers=[offer],
+        events=[
+            EventRecord(event_id="event-item-origin", occurred_at="서기 900년 1월 1일 자시", event_type="물품 획득"),
+            EventRecord(event_id="event-offer-unaffordable", occurred_at="서기 900년 1월 1일 자시", event_type="거래 제안"),
+        ],
+        world_tick_shijin=0,
+    )
+    assert generate_npc_trade_goals(state, current_shijin=0).npc_goals == []
+
+
+def test_npc_generates_and_executes_authored_message_goal_with_matching_quest():
+    player = CharacterRecord(character_id="player", name="주인공", location="place-b", hp=100)
+    npc = CharacterRecord(character_id="npc-a", name="甲", location="place-a", hp=100)
+    info = InformationRecord(
+        information_id="info-message-goal",
+        subject_id="secret-subject",
+        source_event_id="source-event",
+        confidence="확인",
+        visibility="비공개",
+        summary="이미 확인한 비공개 정보",
+        known_by=["npc-a"],
+    )
+    message = NpcMessageRecord(
+        message_id="message-goal",
+        sender_id="npc-a",
+        recipient_id="player",
+        route_id="route-ab",
+        origin_location_id="place-a",
+        destination_location_id="place-b",
+        information_ids=[info.information_id],
+        sent_at_shijin=0,
+        arrival_at_shijin=2,
+    )
+    quest = QuestRecord(
+        quest_id="quest-message-goal",
+        status="진행중",
+        objective={"evidence_requirements": [{
+            "event_type": "서신 발송",
+            "related_entity_id": "message-goal",
+            "minimum_count": 1,
+            "result_equals": "전달 대기",
+            "actor_id": "npc-a",
+        }]},
+    )
+    participation = QuestParticipationRecord(
+        quest_id=quest.quest_id, character_id="npc-a",
+        accepted_at_shijin=0, status="진행중",
+    )
+    state = npc_state(message=message, info=info, npc_location="place-a", player_location="place-b")
+    state = GameState.model_validate({
+        **state.model_dump(),
+        "quests": [quest.model_dump()],
+        "quest_participations": [participation.model_dump()],
+    })
+    generated = generate_npc_message_goals(state, current_shijin=0)
+    repeated = generate_npc_message_goals(generated, current_shijin=0)
+    assert len(generated.npc_goals) == 1
+    assert repeated.npc_goals == generated.npc_goals
+    assert generated.npc_goals[0].quest_id == quest.quest_id
+
+    planned = plan_npc_goal_schedules(generated, current_shijin=0)
+    executed = run_due_npc_schedules(
+        planned,
+        current_shijin=0,
+        occurred_at="서기 900년 1월 1일 자시",
+        world_preconditions={},
+    )
+    assert executed.npc_messages[0].sent is True
+    assert executed.quests[0].status == "완료"
+    assert executed.quest_participations[0].status == "완료"
+    assert next(event for event in executed.events if event.event_id.startswith("npc-goal-event:")).event_type == "서신 발송"
 
 
 def test_travel_route_requires_contiguous_segments():
