@@ -658,12 +658,12 @@
   };
   function humanizeField(key) {
     const labels = { region:"권역",place:"장소",information_status:"정보 확인 상태",information_confidence:"정보 신뢰도",background:"출신 배경",faction:"소속 세력",starting_currency_wen:"초기 보유 은자",granted_item_ids:"지급 물품",deadline:"기한",quantity:"수량",weight_kg:"무게",weight:"무게",item_type:"물품 종류",item_category:"물품 분류",quality:"품질",grade:"등급",rarity:"희귀도",effects:"효과",effect:"효과",bonuses:"능력 보정",penalties:"불이익",requirements:"요구 조건",owner_id:"소유자",holder_id:"보유자",current_location:"현재 위치",acquired_at:"획득 시점",source:"출처",source_type:"획득 경위",confidence:"신뢰도",injuries:"부상",status_conditions:"신체 상태",severity:"심각도",body_part:"부위",recovery_status:"회복 상태",treatment_conditions:"치료 조건",duration:"지속 시간",martial_art:"무공",technique:"초식",weapon_type:"무기 종류",weapon_weight_kg:"무기 무게",clothing_name:"의복",training_name:"기초 수련",starting_location:"시작 위치",starting_region:"출신 권역",created_by:"생성 주체",schema_version:"자료 버전" };
-    return fieldLabels[key] || labels[key] || String(key).replaceAll("_"," ").replace(/\\b[a-z]/g, c => c.toUpperCase());
+    return fieldLabels[key] || labels[key] || ({type:"분류",category:"분류",quantity:"수량",count:"수량",weight:"무게",weight_kg:"무게",quality:"품질",grade:"등급",rarity:"희귀도",condition:"상태",description:"설명",effect:"효과",effects:"효과",value:"가치",price:"가격",owner:"소유자",holder:"보유자",location:"위치",status:"상태",name:"명칭",title:"명칭"}[key]) || "기타";
   }
   function renderReadableValue(value, key = "", depth = 0) {
     const wrap = document.createElement("div");
     wrap.className = depth === 0 ? "readable-section" : "readable-nested";
-    if (/(^|_)(id|uuid)$/.test(key) || key === "id") wrap.classList.add("readable-identifier");
+    if (/(^|_)(id|uuid)(s)?$/i.test(key) || key === "id") { wrap.classList.add("readable-identifier"); return wrap; }
     if (value === null || value === undefined || value === "") {
       const empty = document.createElement("p"); empty.className = "readable-empty"; empty.textContent = "기록 없음"; wrap.append(empty); return wrap;
     }
@@ -703,7 +703,7 @@
       if(!entries.length){const empty=document.createElement("p");empty.className="readable-empty";empty.textContent="기록 없음";wrap.append(empty);return wrap;}
       const grid=document.createElement("div");grid.className="readable-fields";
       for(const [childKey,childValue] of entries){
-        if (/(^|_)(id|uuid)$/.test(childKey) || ["id","uuid","granted_item_ids","schema_version","created_at","updated_at"].includes(childKey)) continue;
+        if (/(^|_)(id|uuid)(s)?$/i.test(childKey) || /(^|_)(item_ids|granted_item_ids|record_ids|source_ids)$/i.test(childKey) || (typeof childValue === "string" && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(childValue)) || ["id","uuid","granted_item_ids","schema_version","created_at","updated_at"].includes(childKey)) continue;
         const field=document.createElement("section");field.className="readable-field";
         if (/(^|_)(id|uuid)$/.test(childKey)) field.classList.add("readable-id-field");
         const label=document.createElement("span");label.className="readable-label";label.textContent=humanizeField(childKey);field.append(label);
@@ -717,87 +717,79 @@
   }
   const itemImageCache = new Map();
   const itemImagePrefix = "wuxia-rpg-item-image-v2:";
+
   function itemImageQuery(item) {
     const name = String(item?.name || item?.title || item?.display_name || item?.item_name || "");
     const type = String(item?.type || item?.category || item?.item_type || "");
-    if (/목봉|봉|staff/i.test(name + " " + type)) return "Muyedobotongji Korean staff weapon historical illustration wooden staff";
-    if (/검|도|창|무기|sword|blade|spear/i.test(name + " " + type)) return "traditional Chinese martial arts weapon historical";
-    if (/책|비급|서책|두루마리|manual|scroll/i.test(name + " " + type)) return "Chinese ancient martial arts book bamboo scroll";
-    if (/약|환|단약|영약|herb|pill/i.test(name + " " + type)) return "traditional Chinese medicine herb pill porcelain";
-    if (/갑옷|의복|옷|armor|clothing/i.test(name + " " + type)) return "traditional Chinese historical clothing armor";
-    return "ancient Chinese wuxia " + (type || "equipment") + " " + name;
+    const label = name + " " + type;
+    if (/목봉|봉|곤|staff|gun/i.test(label)) return '"Chinese staffs" historical martial arts staff';
+    if (/검|도|칼|sword|blade|jian|dao/i.test(label)) return '"Wubei Zhi" Chinese sword historical illustration';
+    if (/창|모|spear|qiang/i.test(label)) return '"Wubei Zhi" Ming dynasty spear illustration';
+    if (/책|비급|서책|두루마리|manual|scroll/i.test(label)) return 'Chinese antique book martial arts manual woodblock';
+    if (/약|환|단약|영약|herb|pill|elixir/i.test(label)) return 'traditional Chinese medicine antique herbal medicine illustration';
+    if (/갑옷|의복|옷|armor|clothing/i.test(label)) return 'Qing dynasty Chinese armor traditional clothing museum';
+    return 'Chinese historical martial arts ' + (type || 'artifact') + ' ' + name;
   }
+  const itemImageCache = new Map();
+  const itemImagePrefix = "wuxia-rpg-item-image-v3:";
   function readItemImage(item) {
     const id = String(item?.item_id || item?.id || item?.uuid || item?.name || item?.title || "");
     if (!id) return null;
     try {
       const raw = localStorage.getItem(itemImagePrefix + encodeURIComponent(id));
       const photo = raw && JSON.parse(raw);
-      return photo?.src?.startsWith("https://upload.wikimedia.org/") ? photo : null;
+      return photo?.src?.startsWith("https://upload.wikimedia.org/") && photo?.page?.startsWith("https://commons.wikimedia.org/") ? photo : null;
     } catch { return null; }
+  }
+  function scoreItemImage(page, item) {
+    const title = String(page.title || "").toLowerCase();
+    const label = String(item?.name || item?.title || item?.display_name || "");
+    let score = 0;
+    if (/목봉|봉|곤|staff/i.test(label) && /staff|staffs|cudgel|club|baton|곤봉|목봉/i.test(title)) score += 100;
+    if (/검|도|sword|blade/i.test(label) && /sword|jian|dao|刀|劍|剑/i.test(title)) score += 100;
+    if (/창|spear|qiang/i.test(label) && /spear|qiang|槍|枪|矛/i.test(title)) score += 100;
+    if (/책|비급|서책|scroll|manual/i.test(label) && /book|scroll|manual|manuscript|calligraphy|古籍|武備志/i.test(title)) score += 80;
+    if (/약|환|영약|herb|pill|elixir/i.test(label) && /herb|medicine|pill|porcelain|药|藥/i.test(title)) score += 80;
+    if (/wubei|武備志|muyed|도보통지|historical|antique|traditional/i.test(title)) score += 25;
+    if (/anime|game|modern|replica|cosplay|toy|logo|icon/i.test(title)) score -= 120;
+    const info = page.imageinfo?.[0] || {}, width = Number(info.width || 0), height = Number(info.height || 0);
+    if (width >= 900 || height >= 900) score += 25;
+    else if (width < 400 || height < 400) score -= 40;
+    return score;
   }
   async function attachItemImage(container, item) {
     const identity = String(item?.item_id || item?.id || item?.uuid || item?.name || item?.title || "");
     const key = itemImagePrefix + encodeURIComponent(identity);
     try {
       let photo = itemImageCache.get(key) || readItemImage(item);
-      const itemName = String(item?.name || item?.title || item?.display_name || "");
-      const itemType = String(item?.type || item?.category || item?.item_type || "");
-      if (!photo && /목봉|봉|곤|staff|gun/i.test(itemName + " " + itemType)) {
-        photo = {
-          src:"https://upload.wikimedia.org/wikipedia/commons/0/08/Korean_staff.jpg",
-          page:"https://commons.wikimedia.org/wiki/File:Korean_staff.jpg",
-          title:"무예도보통지의 곤봉 무예 삽화",
-          license:"Public Domain"
-        };
-      }
       if (!photo) {
         const params = new URLSearchParams({
           action:"query", generator:"search",
-          gsrsearch:itemImageQuery(item) + " -anime -game -modern",
-          gsrnamespace:"6", gsrlimit:"30", prop:"imageinfo",
-          iiprop:"url|extmetadata|size", iiurlwidth:"1200", format:"json", origin:"*"
+          gsrsearch:itemImageQuery(item) + " -anime -game -modern -cosplay -toy",
+          gsrnamespace:"6", gsrlimit:"50", prop:"imageinfo",
+          iiprop:"url|extmetadata|size", iiurlwidth:"1400", format:"json", origin:"*"
         });
         const response = await fetch("https://commons.wikimedia.org/w/api.php?" + params.toString(), {headers:{"Accept":"application/json"}});
         if (!response.ok) throw new Error("image search unavailable");
         const data = await response.json();
-        const candidates = Object.values(data.query?.pages || {}).filter(page =>
-          page.imageinfo?.[0]?.thumburl?.startsWith("https://upload.wikimedia.org/") &&
-          page.imageinfo?.[0]?.descriptionurl?.startsWith("https://commons.wikimedia.org/"));
-        if (!candidates.length) throw new Error("no item image");
-        const best = candidates.find(page => /wood|staff|weapon|sword|chinese|traditional|scroll|book|herb/i.test(page.title || "")) || candidates[0];
-        const info = best.imageinfo[0];
-        photo = {src:info.thumburl, page:info.descriptionurl, title:(best.title || "").replace(/^File:/,""),
-          license:(info.extmetadata?.LicenseShortName?.value || "라이선스 확인").replace(/<[^>]*>/g,"")};
-        itemImageCache.set(key, photo);
-        try { localStorage.setItem(key, JSON.stringify(photo)); } catch {}
-      } else itemImageCache.set(key, photo);
+        const candidates = Object.values(data.query?.pages || {}).filter(page => {
+          const info = page.imageinfo?.[0];
+          return info?.thumburl?.startsWith("https://upload.wikimedia.org/") && info?.descriptionurl?.startsWith("https://commons.wikimedia.org/") && Math.max(Number(info.width || 0),Number(info.height || 0)) >= 400;
+        }).sort((x,y) => scoreItemImage(y,item)-scoreItemImage(x,item));
+        if (!candidates.length || scoreItemImage(candidates[0],item) < 20) throw new Error("no suitable historical artwork");
+        const best=candidates[0], info=best.imageinfo[0];
+        photo={src:info.thumburl,page:info.descriptionurl,title:(best.title||"").replace(/^File:/,""),license:(info.extmetadata?.LicenseShortName?.value||"출처 페이지에서 확인").replace(/<[^>]*>/g,"")};
+        itemImageCache.set(key,photo);
+        try { localStorage.setItem(key,JSON.stringify(photo)); } catch {}
+      } else itemImageCache.set(key,photo);
       if (!container.isConnected) return;
-      const image = document.createElement("img");
-      image.src = photo.src; image.alt = String(item?.name || item?.title || "무협 물품");
-      image.loading = "lazy"; image.referrerPolicy = "no-referrer";
-      image.onerror = () => { container.classList.add("image-unavailable"); image.remove(); };
-      const credit = document.createElement("a");
-      credit.href = photo.page; credit.target = "_blank"; credit.rel = "noopener noreferrer";
-      credit.textContent = "이미지 출처";
-      container.replaceChildren(image, credit);
-    } catch {
-      if (!container.isConnected) return;
-      const name = String(item?.name || item?.title || item?.display_name || "");
-      const type = String(item?.type || item?.category || item?.item_type || "");
-      const staff = /목봉|봉|곤|staff|gun/i.test(name + " " + type);
-      const fallback = staff ? {src:"https://upload.wikimedia.org/wikipedia/commons/0/08/Korean_staff.jpg",page:"https://commons.wikimedia.org/wiki/File:Korean_staff.jpg",title:"무예도보통지의 곤봉 무예 삽화",license:"Public Domain"} : null;
-      if (!fallback) { container.remove(); return; }
-      const image = document.createElement("img");
-      image.src = fallback.src; image.alt = name + " — 무예도보통지의 곤봉 삽화"; image.loading = "lazy";
-      image.onerror = () => { container.remove(); };
-      const credit = document.createElement("a");
-      credit.href = fallback.page; credit.target = "_blank"; credit.rel = "noopener noreferrer";
-      credit.textContent = "무예도보통지 고전 삽화 · 공공 영역";
-      container.replaceChildren(image, credit);
-    }
+      const image=document.createElement("img");
+      image.src=photo.src; image.alt=String(item?.name||item?.title||"무협 물품"); image.loading="lazy"; image.referrerPolicy="no-referrer";
+      image.onerror=()=>container.remove();
+      const credit=document.createElement("a"); credit.href=photo.page; credit.target="_blank"; credit.rel="noopener noreferrer"; credit.textContent="고전 자료 · "+(photo.title||"이미지 출처");
+      container.replaceChildren(image,credit);
+    } catch { if (container.isConnected) container.remove(); }
   }
-
 
   const sceneImageCache = new Map();
   const sceneImageStoragePrefix = "wuxia-rpg-context-image-v2:";
