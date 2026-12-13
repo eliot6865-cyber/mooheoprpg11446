@@ -2,7 +2,7 @@
 
 import pytest
 
-from app.domain.models import CharacterRecord, GameState
+from app.domain.models import CharacterRecord, GameState, ItemRecord
 from app.services.player_injury_actions import PlayerInjuryActions
 from app.services.session import GameSession
 
@@ -129,3 +129,77 @@ def test_treatment_cannot_begin_after_the_local_medical_npc_leaves():
     with pytest.raises(ValueError, match="no available medical NPC"):
         actions.begin_treatment("injury-leg-1", expected_world_tick=0)
     assert session.snapshot().player.injuries[0]["status"] == "진행중"
+
+
+
+def session_with_treatment_item(*, holder="player", owner="player", location="clinic",
+                                effect=None, quantity=1):
+    session = make_session()
+    item = ItemRecord(
+        item_id="hemostatic-herb",
+        category="약재",
+        name="지혈 약재",
+        quantity=quantity,
+        weight=1,
+        owner_id=owner,
+        holder_id=holder,
+        current_location=location,
+        effect=effect if effect is not None else {"treatment_conditions": ["지혈 처치"]},
+    )
+    session.apply(lambda state: state.model_copy(update={"items": [item]}), expected_world_tick=0)
+    return session
+
+
+def test_treatment_item_consumption_records_medical_evidence_and_decrements_stack():
+    session = session_with_treatment_item(quantity=2)
+    updated = PlayerInjuryActions(session).use_treatment_item(
+        "injury-leg-1", "지혈 처치", "hemostatic-herb", expected_world_tick=0,
+    )
+    assert updated.items[0].quantity == 1
+    assert updated.player.injuries[0]["satisfied_treatment_conditions"] == ["지혈 처치"]
+    event = updated.events[-1]
+    assert event.actor_id == "doctor"
+    assert event.related_entities == ["player", "injury-leg-1", "doctor", "hemostatic-herb"]
+    assert event.conditions["quantity_consumed"] == 1
+
+
+def test_last_treatment_item_is_removed_and_duplicate_condition_cannot_consume_again():
+    session = session_with_treatment_item(quantity=1)
+    actions = PlayerInjuryActions(session)
+    actions.use_treatment_item("injury-leg-1", "지혈 처치", "hemostatic-herb", expected_world_tick=0)
+    assert session.snapshot().items == []
+    with pytest.raises(ValueError, match="unknown treatment item"):
+        actions.use_treatment_item("injury-leg-1", "지혈 처치", "hemostatic-herb", expected_world_tick=0)
+
+
+@pytest.mark.parametrize(
+    ("holder", "owner", "location", "effect", "message"),
+    [
+        ("doctor", "player", "clinic", {"treatment_conditions": ["지혈 처치"]}, "currently hold"),
+        ("player", "doctor", "clinic", {"treatment_conditions": ["지혈 처치"]}, "own or be authorized"),
+        ("player", "player", "elsewhere", {"treatment_conditions": ["지혈 처치"]}, "current location"),
+        ("player", "player", "clinic", {"treatment_conditions": ["내상 진찰"]}, "does not explicitly support"),
+        ("player", "player", "clinic", {}, "does not explicitly support"),
+    ],
+)
+def test_treatment_item_rejects_wrong_custody_location_or_effect(
+    holder, owner, location, effect, message,
+):
+    session = session_with_treatment_item(
+        holder=holder, owner=owner, location=location, effect=effect,
+    )
+    with pytest.raises(ValueError, match=message):
+        PlayerInjuryActions(session).use_treatment_item(
+            "injury-leg-1", "지혈 처치", "hemostatic-herb", expected_world_tick=0,
+        )
+    assert session.snapshot().items[0].quantity == 1
+    assert session.snapshot().player.injuries[0]["satisfied_treatment_conditions"] == []
+
+
+def test_treatment_item_rejects_stale_world_tick_without_consumption():
+    session = session_with_treatment_item()
+    with pytest.raises(ValueError, match="world clock changed"):
+        PlayerInjuryActions(session).use_treatment_item(
+            "injury-leg-1", "지혈 처치", "hemostatic-herb", expected_world_tick=1,
+        )
+    assert session.snapshot().items[0].quantity == 1
