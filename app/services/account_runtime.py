@@ -274,6 +274,16 @@ class AccountSessionRegistry:
         with self._lock:
             return len(self._sessions)
 
+    def pending_validation_count(self) -> int:
+        """Count accounts whose latest durable snapshot still awaits sidecar attestation."""
+        with self._lock:
+            pending = 0
+            for account_id in self._store.list_account_ids():
+                latest = self._store.latest_save(account_id)
+                if latest is not None and latest.validation_result in {"미검증", "미연결", "검증 대기"}:
+                    pending += 1
+            return pending
+
     def save_count(self, account_id: str) -> int:
         account = self._validate_account_id(account_id)
         return len(self._store.list_saves(account))
