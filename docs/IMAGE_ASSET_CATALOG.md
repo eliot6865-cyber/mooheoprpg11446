@@ -76,3 +76,22 @@
 - C등급: 사진·복수 대상·낮은 해상도 등 시각 기준에서 크게 벗어나지만, 권리와 출처가 확인되어 예비 참고 자료로만 보관하는 후보.
 - 권리 확인이 불가능하거나 비상업적 이용만 허용되는 자료는 A/B/C 어느 등급에도 포함하지 않으며 게임 자산으로 사용하지 않는다.
 - 이 목록에 등록되었다는 사실만으로 실제 게임 적용이 승인된 것은 아니다.
+
+
+## 확장 수집 후보 — 2차 추가분
+
+| 임시 분류 | 작품 | 출처 | 확인된 권리 상태 | 적합도·처리 |
+|---|---|---|---|---|
+| 남성 인물 보충 | 张照 (Zhang Zhao, Qing scholar) | https://commons.wikimedia.org/wiki/File:%E5%BC%A0%E7%85%A7.jpg | Public domain, 청대 학자 초상화 재현 | 단독 남성 초상. 저해상도·고전 초상화풍으로 보충 등급 |
+| 남성 인물 보충 | Confucius the scholar | https://commons.wikimedia.org/wiki/File:Confucius_the_scholar.jpg | Public domain, 청대 초상화 | 고전 학자 초상. 노년/현자 참고 후보 |
+| 남성 인물 보충 | 劉文淇 (Liu Wenqi) | https://commons.wikimedia.org/wiki/File:%E5%8A%89%E6%96%87%E6%B7%87.jpg | Public domain, 청대 학자 초상화 재현 | 단독 남성 초상. 현대 NPC 화풍과 달라 보충 등급 |
+| 남성 인물 보충 | 吳兆騫 (Wu Zhaoqian) | https://commons.wikimedia.org/wiki/File:%E5%90%B3%E5%85%86%E9%A8%AB.jpg | Public domain, 청대 학자 초상화 재현 | 단독 남성 초상. 고전 초상화풍 |
+| 남성 인물 보충 | 姚文田 (Yao Wentian) | https://commons.wikimedia.org/wiki/File:%E5%A7%9A%E6%96%87%E7%94%B0.jpg | Public domain, 청대 학자 초상화 재현 | 단독 남성 초상. 고전 초상화풍 |
+| 남성 인물 보충 | He Shaoji | https://commons.wikimedia.org/wiki/File:He_Shaoji.png | Public domain, 청대 인물 초상화 재현 | 단독 남성 초상. 고전 초상화풍 |
+| 남성 인물 보충 | Liu Yong | https://commons.wikimedia.org/wiki/File:Liu_Yong.png | Public domain, 청대 인물 초상화 재현 | 단독 남성 초상. 고전 초상화풍 |
+| 남성 인물 보충 | 莊有恭 (Zhuang Yougong) | https://commons.wikimedia.org/wiki/File:%E8%8E%8A%E6%9C%89%E6%81%AD.jpg | Public domain, 청대 인물 초상화 재현 | 단독 남성 초상. 고전 초상화풍 |
+| 남성 인물 보충 | 蔣廷錫 (Jiang Tingxi) | https://commons.wikimedia.org/wiki/File:%E8%94%A3%E5%BB%B7%E9%8C%AB.jpg | Public domain, 청대 인물 초상화 재현 | 단독 남성 초상. 고전 초상화풍 |
+| 남성 인물 보충 | Nalan Xingde | https://commons.wikimedia.org/wiki/File:Nalan_Xingde.jpg | Public Domain Mark 1.0 | 단독 남성 초상. 고전 초상화풍 |
+| 장소·객잔 | Mgm Guanghe Tea House | https://commons.wikimedia.org/wiki/File:Mgm_Guanghe_Tea_House.jpg | Public domain 표시, 1799년 이전 객잔/극장 그림 | 생활형 공간 후보. 원본 최초 출처·작가 정보가 불완전해 적용 전 재확인 |
+| 장소·찻집 | Teahouse in Peoples Park, Chengdu (DSC05350) | https://commons.wikimedia.org/wiki/File:Teahouse_in_Peoples_Park_-_Chengdu,_China_-_DSC05350.jpg | CC0 1.0 | 현대 찻집 사진. 시각 기준 미달 보충 후보 |
+| 장소·찻집 | Teahouse in Peoples Park, Chengdu (DSC05353) | https://commons.wikimedia.org/wiki/File:Teahouse_in_Peoples_Park_-_Chengdu,_China_-_DSC05353.jpg | CC0 1.0 | 현대 찻집 사진. 위 사진과 다른 장면인지 확인 후 중복 판정 |
