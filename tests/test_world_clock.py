@@ -558,7 +558,7 @@ def test_world_clock_rejects_future_injury_occurrence_or_worsening_timestamps():
             "occurred_at_shijin": 0,
             "last_worsened_at_shijin": None,
         }
-        injury[field] = 1
+        injury[field] = 2
         state = GameState(
             player=CharacterRecord(
                 character_id="player", name="주인공", hp=100, max_hp=100,
