@@ -451,6 +451,7 @@
       combat_activate_defense: { required: ["encounter_id", "martial_art_id", "technique_id"] },
       combat_activate_passive_defense: { required: ["encounter_id", "martial_art_id", "technique_id"] },
       combat_npc_turn: { required: ["encounter_id"] },
+      combat_retreat: { required: ["encounter_id", "destination_location_id"] },
       combat_respond: { required: ["encounter_id", "response"], optional: ["martial_art_id", "technique_id", "counter_martial_art_id", "counter_technique_id"] },
       combat_recover_status: { required: ["encounter_id", "condition_id"] },
       advance_time: { required: [], optional: ["shijin"], positiveIntegers: ["shijin"] }
@@ -2246,6 +2247,7 @@
   wireCombatForm("combat-defense-form", "combat_activate_defense", "능동 방어");
   wireCombatForm("combat-passive-defense-form", "combat_activate_passive_defense", "수동 방어");
   wireCombatForm("combat-npc-turn-form", "combat_npc_turn", "NPC 행동");
+  wireCombatForm("combat-retreat-form", "combat_retreat", "후퇴 시도");
   wireCombatForm("combat-response-form", "combat_respond", "피격 응답");
   wireCombatForm("combat-status-recovery-form", "combat_recover_status", "상태 회복");
   const trainingForm = document.getElementById("training-form");
