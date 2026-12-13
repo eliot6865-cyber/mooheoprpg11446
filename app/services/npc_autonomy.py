@@ -2478,6 +2478,53 @@ def run_due_npc_schedules(
     return updated
 
 
+def run_npc_only_combat_turns(state: GameState, *, current_shijin: int) -> GameState:
+    """Advance one due NPC turn block in each active encounter without the player.
+
+    This reuses the existing server-authoritative NPC combat action path. It
+    does not create encounters, choose hostile targets, or invent combatants.
+    NPCs without a complete affordable attack technique leave the encounter
+    unchanged rather than blocking the world clock.
+    """
+    if (
+        isinstance(current_shijin, bool)
+        or not isinstance(current_shijin, int)
+        or current_shijin != state.world_tick_shijin
+    ):
+        raise ValueError("NPC-only combat must use the current world clock")
+
+    player_id = state.player.character_id if state.player is not None else None
+    npc_ids = {item.character_id for item in state.npcs}
+    encounter_ids = [
+        item.encounter_id
+        for item in sorted(state.combat_encounters, key=lambda row: row.encounter_id)
+        if item.status == "진행중"
+        and item.pending_attack is None
+        and (player_id is None or player_id not in item.participant_ids)
+        and item.current_actor_id in npc_ids
+    ]
+    updated = state
+    if not encounter_ids:
+        return updated
+
+    from app.services.player_combat_actions import PlayerCombatActions
+    from app.services.session import GameSession
+
+    for encounter_id in encounter_ids:
+        session = GameSession(updated)
+        try:
+            PlayerCombatActions(session).take_npc_turn(
+                encounter_id=encounter_id,
+                expected_world_tick=current_shijin,
+            )
+        except ValueError as exc:
+            if "NPC has no affordable attack technique with complete combat data" in str(exc):
+                continue
+            raise
+        updated = session.snapshot()
+    return updated
+
+
 def advance_world_time(
     state: GameState,
     *,
@@ -2543,6 +2590,7 @@ def advance_world_time(
             occurred_at=timestamp,
             world_preconditions=preconditions,
         )
+        updated = run_npc_only_combat_turns(updated, current_shijin=tick)
     return updated
 
 
@@ -2555,6 +2603,7 @@ __all__ = [
     "start_npc_travel",
     "execute_npc_schedule",
     "run_due_npc_schedules",
+    "run_npc_only_combat_turns",
     "advance_world_time",
     "create_npc_goal",
     "generate_npc_opportunity_goals",
