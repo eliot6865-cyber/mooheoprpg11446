@@ -835,12 +835,13 @@ def test_passive_defense_pays_round_upkeep_and_ends_without_mp_when_unaffordable
     guard = passive_guard_art()
     player = state.player.model_copy(update={"martial_arts": [*state.player.martial_arts, guard], "mp": 20})
     encounter = state.combat_encounters[0].model_copy(update={
+        "current_actor_id": "npc-a",
         "passive_defenses": {"player": {"martial_art_id": "art-guard", "technique_id": "tech-guard"}},
     })
     state = GameState.model_validate({
         **state.model_dump(), "player": player.model_dump(), "combat_encounters": [encounter.model_dump()],
     })
-    next_round = encounter.model_copy(update={"round_number": 2})
+    next_round = encounter.model_copy(update={"round_number": 2, "current_actor_id": "player"})
     paid = _advance_combat_round_statuses(
         state, previous_encounter=encounter, updated_encounter=next_round,
         occurred_at="서기 900년 1월 2일 축시",
@@ -849,10 +850,14 @@ def test_passive_defense_pays_round_upkeep_and_ends_without_mp_when_unaffordable
     assert "player" in paid.combat_encounters[0].passive_defenses
 
     low_mp_player = paid.player.model_copy(update={"mp": 1})
-    low_mp_state = GameState.model_validate({**paid.model_dump(), "player": low_mp_player.model_dump()})
-    third_round = paid.combat_encounters[0].model_copy(update={"round_number": 3})
+    previous_turn = paid.combat_encounters[0].model_copy(update={"current_actor_id": "npc-a"})
+    low_mp_state = GameState.model_validate({
+        **paid.model_dump(), "player": low_mp_player.model_dump(),
+        "combat_encounters": [previous_turn.model_dump()],
+    })
+    third_round = previous_turn.model_copy(update={"round_number": 3, "current_actor_id": "player"})
     ended = _advance_combat_round_statuses(
-        low_mp_state, previous_encounter=paid.combat_encounters[0],
+        low_mp_state, previous_encounter=previous_turn,
         updated_encounter=third_round, occurred_at="서기 900년 1월 2일 축시",
     )
     assert ended.player.mp == 1
