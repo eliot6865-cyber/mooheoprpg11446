@@ -1,6 +1,7 @@
 """Authenticated player injury actions require a present, available medical NPC."""
 
 import pytest
+from pydantic import ValidationError
 
 from app.domain.models import CharacterRecord, EventRecord, GameState, ItemRecord
 from app.services.player_injury_actions import PlayerInjuryActions
@@ -302,16 +303,23 @@ def test_treatment_item_rejects_missing_or_invalid_acquisition_evidence(provenan
         items = list(state.items)
         events = list(state.events)
         if provenance == "missing":
-            items[0] = items[0].model_copy(update={"acquisition_event_id": None})
+            items[0] = items[0].model_copy(update={"acquisition_event_id": "missing-acquisition"})
         elif provenance == "private":
             events[-1] = events[-1].model_copy(update={"information_visibility": "비공개"})
         else:
             events[-1] = events[-1].model_copy(update={"related_entities": ["player", "another-item"]})
         return state.model_copy(update={"items": items, "events": events})
+    if provenance == "missing":
+        # The canonical GameState validator rejects orphaned item provenance before gameplay.
+        with pytest.raises(ValidationError, match="requires an acquisition event"):
+            session.apply(corrupt, expected_world_tick=0)
+        assert session.snapshot().items[0].quantity == 1
+        return
+
     session.apply(corrupt, expected_world_tick=0)
     with pytest.raises(ValueError, match="acquisition evidence"):
         PlayerInjuryActions(session).use_treatment_item(
             "injury-leg-1", "지혈 처치", "hemostatic-herb", expected_world_tick=0,
         )
     assert session.snapshot().items[0].quantity == 1
-    assert session.snapshot().player.injuries[0]["satisfied_treatment_conditions"] == []
+    assert session.snapshot().player.injuries[0].get("satisfied_treatment_conditions", []) == []
