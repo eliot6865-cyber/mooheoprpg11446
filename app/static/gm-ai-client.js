@@ -1,23 +1,23 @@
 (() => {
   "use strict";
-
   const endpoint = String(window.WUXIA_GM_AI_ENDPOINT || "").trim().replace(/\/+$/, "");
-
-  function isConfigured() {
+  const localAI = window.WuxiaGmLocalAI;
+  function remoteConfigured() {
     if (!endpoint) return false;
     try {
       const url = new URL(endpoint);
-      return url.protocol === "https:" && !url.username && !url.password
-        && !url.search && !url.hash;
-    } catch {
+      return url.protocol === "https:" && !url.username && !url.password && !url.search && !url.hash;
+    } catch (error) {
       return false;
     }
   }
-
-  async function turn(payload) {
-    if (!isConfigured()) {
-      throw new Error("AI GM 연결 주소가 아직 설정되지 않았습니다.");
-    }
+  function isConfigured() {
+    return remoteConfigured() || Boolean(localAI && localAI.isSupported());
+  }
+  function onLocalProgress(listener) {
+    if (localAI && typeof localAI.setProgressListener === "function") localAI.setProgressListener(listener);
+  }
+  async function remoteTurn(payload) {
     const response = await fetch(endpoint + "/api/gm/turn", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -29,19 +29,54 @@
     let result;
     try {
       result = await response.json();
-    } catch {
+    } catch (error) {
       throw new Error("AI GM 서버가 올바른 응답을 반환하지 않았습니다.");
     }
     if (!response.ok) {
       const error = new Error(typeof result.error === "string" ? result.error : "AI GM 요청에 실패했습니다.");
       if (typeof result.code === "string") error.code = result.code;
+      error.status = response.status;
       throw error;
     }
     if (!result || typeof result.kind !== "string" || typeof result.narration !== "string") {
       throw new Error("AI GM 응답 형식이 올바르지 않습니다.");
     }
+    result.provider = "cloudflare";
     return result;
   }
-
-  window.WuxiaGmAI = Object.freeze({ isConfigured, turn });
+  function canUseLocalFallback(error) {
+    return error && (
+      error.code === "AI_DAILY_QUOTA_EXCEEDED"
+      || error.code === "AI_CAPACITY_BUSY"
+      || (Number.isInteger(error.status) && error.status >= 500)
+      || error instanceof TypeError
+    );
+  }
+  async function turn(payload) {
+    if (remoteConfigured()) {
+      try {
+        return await remoteTurn(payload);
+      } catch (error) {
+        if (!canUseLocalFallback(error)) throw error;
+        if (!localAI || !localAI.isSupported()) {
+          const unavailable = new Error("클라우드 AI 한도 또는 연결 문제가 발생했지만, 이 브라우저는 기기 내 AI(WebGPU)를 지원하지 않습니다. 게임 엔진과 저장 데이터는 그대로 유지됩니다.");
+          unavailable.code = "LOCAL_AI_UNAVAILABLE";
+          throw unavailable;
+        }
+        return localAI.turn(payload);
+      }
+    }
+    if (!localAI || !localAI.isSupported()) {
+      const unavailable = new Error("AI GM 서버 주소가 설정되지 않았고, 이 브라우저에서도 기기 내 AI(WebGPU)를 사용할 수 없습니다.");
+      unavailable.code = "LOCAL_AI_UNAVAILABLE";
+      throw unavailable;
+    }
+    return localAI.turn(payload);
+  }
+  window.WuxiaGmAI = Object.freeze({
+    isConfigured: isConfigured,
+    remoteConfigured: remoteConfigured,
+    onLocalProgress: onLocalProgress,
+    turn: turn
+  });
 })();
