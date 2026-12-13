@@ -349,6 +349,8 @@ def test_travel_panel_offers_direct_route_choices_without_fabricating_map_coordi
 
 
 def test_first_launch_can_restore_external_save_without_creating_a_new_character():
+    from pathlib import Path
+
     static_root = Path(__file__).parents[1] / "app" / "static"
     page = (static_root / "index.html").read_text(encoding="utf-8")
     script = (static_root / "app.js").read_text(encoding="utf-8")
