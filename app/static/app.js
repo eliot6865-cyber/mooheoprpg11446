@@ -706,149 +706,60 @@
     finally { submit.disabled = false; }
   });
   familyCreateForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    if (!familyCreateForm.reportValidity() || !playerReadModel) return;
+    event.preventDefault(); if (!familyCreateForm.reportValidity() || !playerReadModel) return;
     const familyName = document.getElementById("family-create-name").value.trim();
-    const expectedWorldTick = playerReadModel.dashboard.world_clock.tick;
-    familyCreateResult.textContent = "가문 창설 처리 중...";
-    const submit = familyCreateForm.querySelector("button[type='submit']");
-    submit.disabled = true;
+    const submit = familyCreateForm.querySelector("button[type='submit']"); submit.disabled = true;
     try {
-      const response = await fetch("/api/v1/player/actions/create-family", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        credentials: "same-origin",
-        body: JSON.stringify({ name: familyName, expected_world_tick: expectedWorldTick })
-      });
-      const result = await response.json();
-      if (!response.ok) {
-        throw new Error(typeof result.detail === "string" ? result.detail : JSON.stringify(result.detail));
-      }
-      playerReadModel = result.player;
-      renderPlayerPanel(currentPanelIndex);
-      familyCreateResult.textContent = `${result.name} 가문 창설 완료 · 창설자 겸 초대 가주`;
-      familyCreateForm.reset();
-    } catch (error) {
-      familyCreateResult.textContent = `가문 창설 실패: ${error.message}`;
-    } finally {
-      submit.disabled = false;
-    }
+      const result = await window.localGameEngine.runAction("create_family", { name: familyName, expected_world_tick: playerReadModel.dashboard.world_clock.tick });
+      playerReadModel = result.player; renderPlayerPanel(currentPanelIndex);
+      familyCreateResult.textContent = result.name + " 가문 창설 완료 · 창설자 겸 초대 가주"; familyCreateForm.reset();
+    } catch (error) { familyCreateResult.textContent = "가문 창설 실패: " + error.message; }
+    finally { submit.disabled = false; }
   });
 
   currencyGiftForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    if (!currencyGiftForm.reportValidity() || !playerReadModel) return;
+    event.preventDefault(); if (!currencyGiftForm.reportValidity() || !playerReadModel) return;
     const recipientId = document.getElementById("currency-gift-recipient").value.trim();
     const amountWen = Number(document.getElementById("currency-gift-amount").value);
-    const expectedWorldTick = playerReadModel.dashboard.world_clock.tick;
-    currencyGiftResult.textContent = "증여 처리 중...";
-    const submit = currencyGiftForm.querySelector("button[type='submit']");
-    submit.disabled = true;
+    const submit = currencyGiftForm.querySelector("button[type='submit']"); submit.disabled = true;
     try {
-      const response = await fetch("/api/v1/player/actions/gift-currency", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        credentials: "same-origin",
-        body: JSON.stringify({
-          recipient_id: recipientId,
-          amount_wen: amountWen,
-          expected_world_tick: expectedWorldTick
-        })
-      });
-      const result = await response.json();
-      if (!response.ok) {
-        throw new Error(typeof result.detail === "string" ? result.detail : JSON.stringify(result.detail));
-      }
-      playerReadModel = result.player;
-      renderPlayerPanel(currentPanelIndex);
-      currencyGiftResult.textContent = `${amountWen.toLocaleString("ko-KR")}문 증여 완료 · 현재 잔액 ${playerReadModel.economy.balance_wen.toLocaleString("ko-KR")}문`;
+      const result = await window.localGameEngine.runAction("gift_currency", { recipient_id: recipientId, amount_wen: amountWen, expected_world_tick: playerReadModel.dashboard.world_clock.tick });
+      playerReadModel = result.player; renderPlayerPanel(currentPanelIndex);
+      currencyGiftResult.textContent = amountWen.toLocaleString("ko-KR") + "문 증여 완료 · 현재 잔액 " + playerReadModel.economy.balance_wen.toLocaleString("ko-KR") + "문";
       currencyGiftForm.reset();
-    } catch (error) {
-      currencyGiftResult.textContent = `증여 실패: ${error.message}`;
-    } finally {
-      submit.disabled = false;
-    }
+    } catch (error) { currencyGiftResult.textContent = "증여 실패: " + error.message; }
+    finally { submit.disabled = false; }
   });
 
   inventoryTransferForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    if (!inventoryTransferForm.reportValidity() || !playerReadModel) return;
+    event.preventDefault(); if (!inventoryTransferForm.reportValidity() || !playerReadModel) return;
     const itemId = inventoryTransferItem.value;
     const recipientId = document.getElementById("inventory-transfer-recipient").value.trim();
-    if (!itemId) {
-      inventoryTransferResult.textContent = "증여 가능한 물품이 없습니다.";
-      return;
-    }
-    const expectedWorldTick = playerReadModel.dashboard.world_clock.tick;
-    inventoryTransferResult.textContent = "물품 소유권·보유권·위치 확인 중...";
-    const submit = inventoryTransferForm.querySelector("button[type='submit']");
-    submit.disabled = true;
+    if (!itemId) { inventoryTransferResult.textContent = "증여 가능한 물품이 없습니다."; return; }
+    const submit = inventoryTransferForm.querySelector("button[type='submit']"); submit.disabled = true;
     try {
-      const response = await fetch("/api/v1/player/actions/transfer-item", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        credentials: "same-origin",
-        body: JSON.stringify({
-          item_id: itemId,
-          recipient_id: recipientId,
-          expected_world_tick: expectedWorldTick
-        })
-      });
-      const result = await response.json();
-      if (!response.ok) {
-        throw new Error(typeof result.detail === "string" ? result.detail : JSON.stringify(result.detail));
-      }
-      playerReadModel = result.player;
-      renderPlayerPanel(currentPanelIndex);
-      inventoryTransferResult.textContent = `${result.item.name} ${result.item.quantity}개 전체 증여 완료 · 받는 인물 ${recipientId}`;
-      inventoryTransferForm.reset();
-      populateInventoryTransferOptions();
-    } catch (error) {
-      inventoryTransferResult.textContent = `물품 증여 실패: ${error.message}`;
-    } finally {
-      submit.disabled = false;
-    }
+      const result = await window.localGameEngine.runAction("transfer_item", { item_id: itemId, recipient_id: recipientId, expected_world_tick: playerReadModel.dashboard.world_clock.tick });
+      playerReadModel = result.player; renderPlayerPanel(currentPanelIndex);
+      inventoryTransferResult.textContent = result.item.name + " " + result.item.quantity + "개 전체 증여 완료 · 받는 인물 " + recipientId;
+      inventoryTransferForm.reset(); populateInventoryTransferOptions();
+    } catch (error) { inventoryTransferResult.textContent = "물품 증여 실패: " + error.message; }
+    finally { submit.disabled = false; }
   });
 
   informationShareForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    if (!informationShareForm.reportValidity() || !playerReadModel) return;
+    event.preventDefault(); if (!informationShareForm.reportValidity() || !playerReadModel) return;
     const recipientId = document.getElementById("information-share-recipient").value.trim();
     const sourceInformationId = document.getElementById("information-share-source").value;
-    if (!sourceInformationId) {
-      informationShareResult.textContent = "전달할 확인 정보가 없습니다.";
-      return;
-    }
-    const expectedWorldTick = playerReadModel.dashboard.world_clock.tick;
-    informationShareResult.textContent = "정보 전달 중...";
-    const submit = informationShareForm.querySelector("button[type='submit']");
-    submit.disabled = true;
+    if (!sourceInformationId) { informationShareResult.textContent = "전달할 확인 정보가 없습니다."; return; }
+    const submit = informationShareForm.querySelector("button[type='submit']"); submit.disabled = true;
     try {
-      const response = await fetch("/api/v1/player/actions/share-information", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        credentials: "same-origin",
-        body: JSON.stringify({
-          recipient_id: recipientId,
-          source_information_id: sourceInformationId,
-          expected_world_tick: expectedWorldTick
-        })
-      });
-      const result = await response.json();
-      if (!response.ok) {
-        throw new Error(typeof result.detail === "string" ? result.detail : JSON.stringify(result.detail));
-      }
-      playerReadModel = result.player;
-      renderPlayerPanel(currentPanelIndex);
-      informationShareResult.textContent = `정보 전달 완료 · 전달 방식: 정확 전달 · 상대의 믿음 여부는 미판정`;
+      await window.localGameEngine.runAction("share_information", { recipient_id: recipientId, source_information_id: sourceInformationId, expected_world_tick: playerReadModel.dashboard.world_clock.tick });
+      playerReadModel = await window.localGameEngine.readPlayerView(); renderPlayerPanel(currentPanelIndex);
+      informationShareResult.textContent = "정보 전달 완료 · 전달 방식: 정확 전달 · 상대의 믿음 여부는 미판정";
       informationShareForm.reset();
-    } catch (error) {
-      informationShareResult.textContent = `정보 전달 실패: ${error.message}`;
-    } finally {
-      submit.disabled = false;
-    }
+    } catch (error) { informationShareResult.textContent = "정보 전달 실패: " + error.message; }
+    finally { submit.disabled = false; }
   });
-
   questAcceptForm.addEventListener("submit", async (event) => {
     event.preventDefault(); if (!questAcceptForm.reportValidity() || !playerReadModel) return;
     const questId = document.getElementById("quest-accept-id").value.trim();
