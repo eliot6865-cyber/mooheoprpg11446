@@ -32,6 +32,7 @@ from app.services.npc_autonomy import (
     plan_npc_goal_schedules,
     generate_npc_opportunity_goals,
     generate_npc_information_goals,
+    generate_npc_faction_information_plans,
     generate_npc_quest_goals,
     generate_npc_trade_goals,
     generate_npc_message_goals,
@@ -4321,3 +4322,110 @@ def test_npc_hostility_ignores_invalid_relationship_axis_values(hostility, grudg
         occurred_at="서기 900년 1월 1일 축시",
     )
     assert updated.combat_encounters == []
+
+
+
+def test_canonical_faction_information_network_relays_private_knowledge_only_within_faction():
+    sender = CharacterRecord(
+        character_id="network-sender", name="정보 전달자",
+        faction={"faction_id": "beggars_guild"}, location="place-a", hp=100,
+    )
+    colleague = CharacterRecord(
+        character_id="network-colleague", name="동료",
+        faction={"faction_id": "beggars_guild"}, location="place-a", hp=100,
+    )
+    outsider = CharacterRecord(
+        character_id="other-faction", name="외부 인물",
+        faction={"faction_id": "murim_alliance"}, location="place-a", hp=100,
+    )
+    source_event = EventRecord(
+        event_id="private-network-source",
+        occurred_at="서기 900년 1월 1일 자시",
+        related_entities=["secret-subject"],
+        event_type="비밀 정보",
+        information_visibility="비공개",
+    )
+    info = InformationRecord(
+        information_id="private-network-info",
+        subject_id="secret-subject",
+        source_event_id=source_event.event_id,
+        confidence="확인",
+        visibility="비공개",
+        summary="비공개 원천 정보",
+        known_by=[sender.character_id],
+    )
+    state = GameState(
+        npcs=[sender, colleague, outsider],
+        events=[source_event],
+        information=[info],
+        world_tick_shijin=4,
+    )
+
+    planned = generate_npc_faction_information_plans(
+        state, current_shijin=4, occurred_at="서기 900년 1월 1일 축시",
+    )
+    assert len(planned.information_transmission_plans) == 1
+    plan = planned.information_transmission_plans[0]
+    assert plan.sender_id == sender.character_id
+    assert plan.recipient_id == colleague.character_id
+    assert plan.mode == "정확전달"
+    assert planned.information[0].visibility == "비공개"
+
+    repeated = generate_npc_faction_information_plans(
+        planned, current_shijin=4, occurred_at="서기 900년 1월 1일 축시",
+    )
+    assert len(repeated.information_transmission_plans) == 1
+
+
+def test_faction_information_network_requires_same_location_and_known_source():
+    sender = CharacterRecord(
+        character_id="network-sender", name="정보 전달자",
+        faction={"faction_id": "hyunmyeong_cult"}, location="place-a", hp=100,
+    )
+    remote = CharacterRecord(
+        character_id="network-remote", name="원격 동료",
+        faction={"faction_id": "hyunmyeong_cult"}, location="place-b", hp=100,
+    )
+    event = EventRecord(
+        event_id="network-public-source", occurred_at="시각",
+        event_type="정보 원천", information_visibility="공개",
+    )
+    info = InformationRecord(
+        information_id="network-public-info", subject_id="subject",
+        source_event_id=event.event_id, confidence="확인", visibility="공개",
+        summary="공개 정보", known_by=[sender.character_id],
+    )
+    state = GameState(
+        npcs=[sender, remote], events=[event], information=[info], world_tick_shijin=2,
+    )
+    updated = generate_npc_faction_information_plans(
+        state, current_shijin=2, occurred_at="시각",
+    )
+    assert updated.information_transmission_plans == []
+
+
+def test_non_network_faction_does_not_autonomously_relay_information():
+    sender = CharacterRecord(
+        character_id="sender", name="일반 문파 인물",
+        faction={"faction_id": "shaolin"}, location="place-a", hp=100,
+    )
+    colleague = CharacterRecord(
+        character_id="colleague", name="동문",
+        faction={"faction_id": "shaolin"}, location="place-a", hp=100,
+    )
+    event = EventRecord(
+        event_id="shaolin-source", occurred_at="시각",
+        event_type="정보 원천", information_visibility="공개",
+    )
+    info = InformationRecord(
+        information_id="shaolin-info", subject_id="subject",
+        source_event_id=event.event_id, confidence="확인", visibility="공개",
+        summary="일반 공개 정보", known_by=[sender.character_id],
+    )
+    state = GameState(
+        npcs=[sender, colleague], events=[event], information=[info], world_tick_shijin=1,
+    )
+    updated = generate_npc_faction_information_plans(
+        state, current_shijin=1, occurred_at="시각",
+    )
+    assert updated.information_transmission_plans == []
