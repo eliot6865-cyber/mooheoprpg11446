@@ -669,7 +669,13 @@
   function renderReadableValue(value, key = "", depth = 0) {
     const wrap = document.createElement("div");
     wrap.className = depth === 0 ? "readable-section" : "readable-nested";
-    if (/(^|_)(id|uuid)(s)?$/i.test(key) || key === "id") { wrap.classList.add("readable-identifier"); return wrap; }
+    if (/^(granted_item_ids|item_ids|record_ids|source_ids|npc_ids|character_ids)$/i.test(key)
+        || /(^|_)(id|uuid)(s)?$/i.test(key) || key === "id"
+        || (typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(value))
+        || (Array.isArray(value) && value.length && value.every(item => typeof item === "string" && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(item)))) {
+      wrap.classList.add("readable-identifier");
+      return wrap;
+    }
     if (value === null || value === undefined || value === "") {
       const empty = document.createElement("p"); empty.className = "readable-empty"; empty.textContent = "기록 없음"; wrap.append(empty); return wrap;
     }
@@ -693,9 +699,10 @@
         card.append(heading);
         if(item && typeof item==="object") {
           Object.entries(item)
-            .filter(([k]) => !["name","title","label","display_name","id","uuid","item_id","owner_id","holder_id","created_at","updated_at"].includes(k)
+            .filter(([k,v]) => !["name","title","label","display_name","id","uuid","item_id","owner_id","holder_id","created_at","updated_at","source","source_ref","source_path","provenance","created_by","schema_version"].includes(k)
               && !/(^|_)(id|uuid)$/.test(k)
-              && !/^(granted_item_ids|record_id|source_id|schema_version|created_by)$/i.test(k))
+              && !/^(granted_item_ids|record_id|source_id|schema_version|created_by)$/i.test(k)
+              && !(typeof v === "string" && /^(docs|app|tests|scripts)\//i.test(v)))
             .forEach(([k,v])=>card.append(renderReadableValue(v,k,depth+1)));
         } else {
           const p=document.createElement("p"); p.className="readable-value"; p.textContent=String(item); card.append(p);
@@ -719,7 +726,7 @@
       }
       wrap.append(grid); return wrap;
     }
-    const p=document.createElement("p");p.className="readable-value";p.textContent=String(value);wrap.append(p);return wrap;
+    const p=document.createElement("p");p.className="readable-value";p.textContent=displayGameValue(value);wrap.append(p);return wrap;
   }
   function itemImageQuery(item) {
     const name = String(item?.name || item?.title || item?.display_name || item?.item_name || "");
@@ -905,6 +912,29 @@
     }
   }
 
+  function displayGameValue(value) {
+    if (typeof value !== "string") return String(value);
+    const labels = {
+      campaign_initialization: "캐릭터 생성 및 시작 물품 지급",
+      system_created: "시스템 생성",
+      player_created: "주인공 생성",
+      confirmed: "확인",
+      unconfirmed: "미확인",
+      unknown: "미확인",
+      weapon: "무기",
+      armor: "방어구",
+      clothing: "의복",
+      consumable: "소모품",
+      held: "보유 중",
+      owned: "소유 중",
+      traveling: "이동 중",
+      arrived: "도착",
+      completed: "완료",
+      pending: "대기 중"
+    };
+    return labels[value] || value;
+  }
+
   function renderReadablePanel(value) {
     playerDataContent.replaceChildren();
     playerDataContent.classList.add("readable-panel");
@@ -1008,7 +1038,12 @@
         : index === 24
           ? { opportunities: value || [], known_information: playerReadModel.known_information || [] }
         : index === 19
-        ? { travel_records: value, available_destinations: playerReadModel.travel_destinations || [] }
+        ? {
+            current_location: playerReadModel.character_sheet?.identity?.location || null,
+            travel_records: playerReadModel.player_travel || [],
+            available_destinations: playerReadModel.travel_destinations || [],
+            directly_reachable_destinations: playerReadModel.direct_travel_destinations || []
+          }
         : index === 13
         ? { available_quests: value, participation_journal: playerReadModel.quest_journal || [] }
         : index === 14
@@ -1106,12 +1141,20 @@
       const initialized = await waitForLocalEngine();
       startingBackgrounds = initialized.starting_backgrounds || [];
       backgroundSelect.replaceChildren();
+      const placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = "출신·배경을 직접 선택하세요";
+      placeholder.disabled = true;
+      placeholder.selected = true;
+      backgroundSelect.append(placeholder);
       for (const item of startingBackgrounds) {
         const option = document.createElement("option");
         option.value = item.background_id;
         option.textContent = item.label;
         backgroundSelect.append(option);
       }
+      backgroundSelect.value = "";
+      backgroundSelect.required = true;
       renderStartingBackground();
     } catch (error) {
       backgroundSelect.replaceChildren();
@@ -1636,10 +1679,13 @@
       `재능: ${result.talent.grade} (D100 ${result.talent.roll})`,
       `심법 동시 보유 한도: ${result.talent.simultaneous_meditation_method_limit}개`,
       "",
-      "핵심 능력치"
+      "능력치 주사위 적용 방식",
+      "각 능력치의 D100 결과가 그대로 해당 능력치의 초기 수치가 됩니다. 확정하면 이 수치가 실제 캐릭터에 저장되어 전투·행동·성장 판정의 기초값으로 사용됩니다.",
+      "",
+      "핵심 능력치 · 주사위 결과 → 실제 초기 수치"
     ];
     Object.entries(result.core_stats).forEach(([key, value]) => {
-      lines.push(`- ${statLabels[key] || key}: ${value.value} (D100 ${value.roll})`);
+      lines.push(`- ${statLabels[key] || key}: D100 ${value.roll} → 초기 수치 ${value.value}`);
     });
     if (result.background) {
       lines.push("", `시작 배경: ${result.background.label}`, `출신/시작 위치: ${result.background.origin} · ${result.background.starting_location}`);
@@ -1650,7 +1696,8 @@
         "",
         `무기 적성: ${result.weapon_affinity.weapon_type} · ${result.weapon_affinity.grade} (D100 ${result.weapon_affinity.roll})`,
         `적중 보정: ${modifier.hit_bonus_percentage_points >= 0 ? "+" : ""}${modifier.hit_bonus_percentage_points}%p`,
-        `피해 보정: ${modifier.damage_bonus_percent}%`
+        `피해 보정: ${modifier.damage_bonus_percent}%`,
+        "적용 효과: 해당 무기 종류의 공격 적중률과 피해 보정에 반영됩니다."
       );
     }
     if (result.constitution_rarity) {
@@ -1658,13 +1705,15 @@
         "",
         `체질 희귀도: ${result.constitution_rarity.rarity} (D1000 ${result.constitution_rarity.roll})`,
         `세부 체질: ${result.constitution_rarity.subtype} · 속성 ${result.constitution_rarity.attribute}`,
-        `효과: ${result.constitution_rarity.mechanical_effect}`
+        `효과: ${result.constitution_rarity.mechanical_effect}`,
+        "적용 효과: 체질 속성과 무공의 음양 속성 궁합 판정에 사용됩니다."
       );
     }
     if (result.yin_yang_tendency) {
       lines.push(
         `음양 성향: ${result.yin_yang_tendency.type} · ${result.yin_yang_tendency.rarity} (D100 ${result.yin_yang_tendency.roll})`,
-        `효과: ${result.yin_yang_tendency.mechanical_effect}`
+        `효과: ${result.yin_yang_tendency.mechanical_effect}`,
+        "적용 효과: 무공의 음양 속성과 상응·상극할 때 피해 배율에 반영됩니다."
       );
     }
     if (result.hp_preview) {
