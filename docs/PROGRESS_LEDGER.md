@@ -869,3 +869,5 @@
 - 치료 물품 사용 시 `acquisition_event_id`가 존재하고 해당 획득 사건이 실제 상태에 있으며 공개 상태이고 물품 ID 및 플레이어 ID가 관련 엔티티/목격자에 연결되어 있는지 확인한다.
 - 출처 누락·비공개·물품/플레이어 연결이 끊긴 획득 기록은 소비 전에 거부한다. 회귀 테스트 3종을 추가했다.
 - 이전 치료 물품 효과 처리 검증: GitHub Actions run 49059572705 / commit d02149e0db34d263590b815cb0969a6f9a0fd015: 1,144 passed / 0 failed; JS syntax, Docker build, container startup and /health smoke test 통과. 이번 출처 검증 변경분은 새 CI 결과 확인 전까지 미검증.
+
+- 최종 검증: GitHub Actions run `49060003479`, commit `7c0fee3a54ea53edd0412f3538eeb2e56828fb64`: **1,147 passed / 0 failed**; browser JavaScript syntax, Docker build, container startup and `/health` smoke test 통과.
