@@ -265,19 +265,6 @@ class PlayerQuestActions:
             }
             for template in templates:
                 share = distribute_integer_reward(template.quantity, completed).get(player_id, 0)
-                claim_quest_item_reward(
-                    state,
-                    quest_id=quest_id,
-                    character_id=player_id,
-                    reward_definition_id=template.reward_definition_id,
-                    total_quantity=template.quantity,
-                    claim_id=str(uuid4()),
-                    item_id=str(uuid4()) if share > 0 else None,
-                    event_id=str(uuid4()) if share > 0 else None,
-                    occurred_at=format_world_datetime(state.world_tick_shijin),
-                    location_id=location_id,
-                    current_shijin=state.world_tick_shijin,
-                )
                 state = claim_quest_item_reward(
                     state,
                     quest_id=quest_id,
