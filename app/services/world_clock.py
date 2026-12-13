@@ -173,6 +173,10 @@ def _advance_shijin_injury_effects(state: GameState, *, first_tick: int, last_ti
         updated_injuries = []
         for raw_injury in original.injuries:
             injury = InjuryRecord.model_validate(raw_injury)
+            if injury.occurred_at_shijin is not None and injury.occurred_at_shijin > state.world_tick_shijin:
+                raise ValueError("injury occurrence cannot be later than the current world tick")
+            if injury.last_worsened_at_shijin is not None and injury.last_worsened_at_shijin > state.world_tick_shijin:
+                raise ValueError("injury worsening cannot be later than the current world tick")
             if injury.status not in {"진행중", "치료중", "영구"}:
                 updated_injuries.append(injury)
                 continue
