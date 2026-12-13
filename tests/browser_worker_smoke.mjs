@@ -300,7 +300,7 @@ try {
   const transferPage = await transferContext.newPage();
   transferPage.on("pageerror", error => pageErrors.push(error.message));
   transferPage.on("request", request => {
-    if (/\\/api\\/v1\\/|\\/auth\\/kakao\\//.test(request.url())) localApiRequests.push(request.url());
+    if (/\/api\/v1\/|\/auth\/kakao\//.test(request.url())) localApiRequests.push(request.url());
   });
   await transferPage.goto(`${baseUrl}/static/index.html`, { waitUntil: "domcontentloaded" });
   await transferPage.waitForFunction(() => Boolean(window.localEngineReady && window.localGameEngine));
