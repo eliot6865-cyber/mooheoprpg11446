@@ -42,6 +42,7 @@ import sys
 from app.domain.models import GameState
 from app.services.session import GameSession
 from app.services.player_character_creation_actions import PlayerCharacterCreationActions
+from app.services.local_save import create_local_save_record, restore_local_save_record
 
 print("Pyodide smoke: import completed")
 initial = GameState()
@@ -71,6 +72,20 @@ assert player_view["character_sheet"]["identity"]["name"] == "WASM 검증인"
 
 after = session.advance_time(1, expected_world_tick=confirmed.world_tick_shijin)
 assert after.world_tick_shijin == confirmed.world_tick_shijin + 1
+rules_hash = "sha256:" + "a" * 64
+local_record = create_local_save_record(
+    after,
+    rule_version="1.1",
+    world_version="2.0",
+    rules_hash=rules_hash,
+)
+restored = restore_local_save_record(
+    local_record,
+    expected_rule_version="1.1",
+    expected_world_version="2.0",
+    expected_rules_hash=rules_hash,
+)
+assert restored == after
 
 json.dumps({
     "python": sys.version.split()[0],
