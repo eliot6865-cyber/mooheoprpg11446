@@ -473,6 +473,36 @@ try {
   assert.match(await gmPanel.locator('[role="log"]').textContent(), /한 시진이 흘렀습니다/,
     "AI GM did not narrate the engine-confirmed action result");
 
+  // Direct NPC conversation must use the same free-form GM channel while
+  // remaining a dialogue-only response until the engine validates an action.
+  await page.evaluate(() => {
+    window.__gmDialoguePayload = null;
+    window.WuxiaGmAI.turn = async payload => {
+      window.__gmDialoguePayload = payload;
+      return {
+        kind: "dialogue", provider: "device",
+        narration: "객잔 주인이 주변을 살피며 장터에서 들은 소문을 조심스레 전합니다.",
+        continuity_summary: "플레이어가 객잔 주인에게 장터 소문을 물었다."
+      };
+    };
+  });
+  const tickBeforeNpcDialogue = await page.evaluate(async () => (await window.localGameEngine.snapshot()).state.world_tick_shijin);
+  await gmInput.fill("객잔 주인에게 오늘 장터에서 들은 소문이 있는지 묻는다.");
+  await gmPanel.getByRole("button", { name: "AI GM에게 말하기" }).click();
+  await page.waitForFunction(() => Boolean(window.__gmDialoguePayload), null, { timeout: 15_000 });
+  const npcDialoguePayload = await page.evaluate(() => window.__gmDialoguePayload);
+  assert.equal(npcDialoguePayload.player_input, "객잔 주인에게 오늘 장터에서 들은 소문이 있는지 묻는다.");
+  assert.ok(Array.isArray(npcDialoguePayload.player_visible_state?.nearby_known_npcs),
+    "NPC dialogue turn did not receive the player-visible nearby NPC context");
+  assert.equal(Object.hasOwn(npcDialoguePayload, "engine_result"), false,
+    "Dialogue-only turn unexpectedly received an engine result");
+  assert.equal(await page.evaluate(async () => (await window.localGameEngine.snapshot()).state.world_tick_shijin),
+    tickBeforeNpcDialogue, "NPC dialogue-only response changed world time without an approved engine action");
+  assert.match(await gmPanel.locator('[role="log"]').textContent(), /객잔 주인이 주변을 살피며/,
+    "The AI GM did not display its NPC dialogue response");
+  assert.equal(await gmPanel.getByRole("button", { name: "제안 행동을 엔진에서 검증·실행" }).isVisible(),
+    false, "Dialogue-only response incorrectly exposed an action approval button");
+
   // A GitHub Pages project site is served below /<repository>/; verify relative
   // asset and Worker URLs from that subpath, not only from the origin root.
   const subpathPage = await browserContext.newPage();
