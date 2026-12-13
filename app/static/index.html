@@ -85,7 +85,7 @@
           </form>
           <div id="character-draft-controls" class="preview-card" hidden>
             <h4>캐릭터 생성 초안</h4>
-            <p>서버가 굴린 결과는 계정 세션에 저장됩니다. 서로 다른 항목 최대 2개까지 한 번씩 재굴림한 뒤 확정할 수 있습니다.</p>
+            <p>브라우저 로컬 엔진이 생성한 결과는 이 기기의 저장소에 저장됩니다. 서로 다른 항목 최대 2개까지 한 번씩 재굴림한 뒤 확정할 수 있습니다.</p>
             <label>재굴림 항목
               <select id="character-reroll-field">
                 <option value="talent_roll">재능</option>
@@ -192,16 +192,16 @@
         </section>
         <section id="player-death-controls" class="preview-card" hidden>
           <h4>주인공 사망</h4>
-          <p>사망이 확정되었습니다. 자동으로 후계자에게 승계하지 않습니다. 아래에서 이번 플레이를 종료하거나 사망 이전의 가장 최근 검증 저장본으로 돌아갈 수 있습니다.</p>
+          <p>사망이 확정되었습니다. 자동으로 후계자에게 승계하지 않습니다. 아래에서 이번 플레이를 종료하거나 사망 이전에 내보내 둔 세이브 파일을 가져와 복원할 수 있습니다.</p>
           <div class="preview-actions">
             <button type="button" id="player-death-end" class="preview-submit">이번 플레이 종료</button>
-            <button type="button" id="player-death-restore" class="preview-submit">가장 최근 검증 저장본 불러오기</button>
+            <button type="button" id="player-death-restore" class="preview-submit">이전 세이브 파일 가져오기</button>
           </div>
-          <p id="player-death-result" class="pending-footnote" role="status">복원은 사망 상태가 아닌 검증 완료 저장본만 대상으로 합니다.</p>
+          <p id="player-death-result" class="pending-footnote" role="status">가져온 세이브 파일은 체크섬과 정본 버전을 확인합니다. 외부 검증 상태는 미검증으로 유지됩니다.</p>
         </section>
         <section id="combat-controls" class="preview-card" hidden>
           <h4>전투 행동 및 다수 상대 시작</h4>
-          <p>공격·선공·회피 판정은 서버에서 처리합니다. 추가 상대는 같은 장소에서 확인된 적 NPC ID만 입력하세요.</p>
+          <p>공격·선공·회피 판정은 브라우저 로컬 엔진에서 처리합니다. 추가 상대는 같은 장소에서 확인된 적 NPC ID만 입력하세요.</p>
           <form id="combat-start-form">
             <label>주요 상대 NPC ID <input name="target_id" type="text" maxlength="128" required></label>
             <label>추가 상대 NPC ID (쉼표 구분, 선택) <input name="opponent_ids" type="text" maxlength="2000" placeholder="npc-id-2, npc-id-3"></label>
@@ -263,7 +263,7 @@
         </section>
         <section id="training-controls" class="preview-card" hidden>
           <h4>수련</h4>
-          <p>수련 시간과 대상만 선택합니다. XP와 수련 성과는 재능·시진별 서버 판정으로 결정됩니다.</p>
+          <p>수련 시간과 대상만 선택합니다. XP와 수련 성과는 재능·시진별 정본 판정으로 결정됩니다.</p>
           <form id="training-form">
             <label>수련 종류
               <select name="training_type" required>
@@ -289,7 +289,7 @@
             <label>가문 이름 <input id="family-create-name" name="name" type="text" minlength="1" maxlength="80" required></label>
             <button type="submit" class="preview-submit">가문 창설</button>
           </form>
-          <p id="family-create-result" class="pending-footnote" role="status">창설 시각과 사건 기록은 서버의 정본 세계 시계로 기록됩니다.</p>
+          <p id="family-create-result" class="pending-footnote" role="status">창설 시각과 사건 기록은 로컬 정본 세계 시계로 기록됩니다.</p>
         </div>
         <div id="currency-gift-controls" class="preview-card" hidden>
           <h4>화폐 증여</h4>
@@ -299,7 +299,7 @@
             <label>증여 금액 (문) <input id="currency-gift-amount" name="amount_wen" type="number" min="1" step="1" required></label>
             <button type="submit" class="preview-submit">화폐 증여</button>
           </form>
-          <p id="currency-gift-result" class="pending-footnote" role="status">잔액과 원장은 서버에서 검증·갱신됩니다.</p>
+          <p id="currency-gift-result" class="pending-footnote" role="status">잔액과 원장은 로컬 정본 엔진에서 검증·갱신됩니다.</p>
         </div>
         <div id="inventory-transfer-controls" class="preview-card" hidden>
           <h4>물품 증여</h4>
@@ -309,11 +309,11 @@
             <label>받는 NPC ID <input id="inventory-transfer-recipient" name="recipient_id" type="text" minlength="1" maxlength="128" required></label>
             <button type="submit" class="preview-submit">물품 전체 수량 증여</button>
           </form>
-          <p id="inventory-transfer-result" class="pending-footnote" role="status">서버에서 소유권·보유권·현재 위치를 확인합니다.</p>
+          <p id="inventory-transfer-result" class="pending-footnote" role="status">로컬 정본 엔진에서 소유권·보유권·현재 위치를 확인합니다.</p>
         </div>
         <div id="quest-claim-controls" class="preview-card" hidden>
           <h4>퀘스트 보상 수령</h4>
-          <p>이미 정본 판정으로 완료된 퀘스트만 가능합니다. 보상 종류·수량·물품 ID·수령 위치는 서버가 정본 기록과 현재 상태에서 결정합니다.</p>
+          <p>이미 정본 판정으로 완료된 퀘스트만 가능합니다. 보상 종류·수량·물품 ID·수령 위치는 로컬 정본 엔진이 기록과 현재 상태에서 결정합니다.</p>
           <form id="quest-claim-form">
             <label>완료된 퀘스트 ID <input id="quest-claim-id" name="quest_id" type="text" minlength="1" maxlength="128" required></label>
             <button type="submit" class="preview-submit">정본 물품 보상 수령</button>
@@ -332,7 +332,7 @@
         </div>
         <div id="quest-accept-controls" class="preview-card" hidden>
           <h4>퀘스트 수락</h4>
-          <p>NPC나 사건에서 제시된 퀘스트 ID를 입력합니다. 수락 자격과 선점 상태는 서버의 현재 세션·세계 시계 기준으로 검증합니다.</p>
+          <p>NPC나 사건에서 제시된 퀘스트 ID를 입력합니다. 수락 자격과 선점 상태는 로컬 세션·세계 시계 기준으로 검증합니다.</p>
           <form id="quest-accept-form">
             <label>퀘스트 ID <input id="quest-accept-id" name="quest_id" type="text" minlength="1" maxlength="128" required></label>
             <button type="submit" class="preview-submit">퀘스트 수락</button>
@@ -374,7 +374,7 @@
         </div>
         <div id="player-travel-controls" class="preview-card" hidden>
           <h4>경로 이동</h4>
-          <p>목적지만 선택하면 서버가 정본 경로와 소지 중량을 기준으로 이동 시간·위치를 계산합니다. 이동 중 세계 시계가 진행되면 실제 위치가 갱신됩니다.</p>
+          <p>목적지만 선택하면 로컬 정본 엔진이 경로와 소지 중량을 기준으로 이동 시간·위치를 계산합니다. 이동 중 세계 시계가 진행되면 실제 위치가 갱신됩니다.</p>
           <form id="player-travel-form">
             <label>목적지 ID <input id="player-travel-destination" name="destination_location_id" type="text" minlength="1" maxlength="128" required></label>
             <label>연결할 퀘스트 ID (선택) <input id="player-travel-quest" name="quest_id" type="text" minlength="1" maxlength="128"></label>
@@ -383,7 +383,7 @@
           <div id="player-travel-destination-options" class="pending-footnote">
             <strong>현재 위치에서 직접 연결된 목적지</strong>
             <div id="player-travel-destination-list" aria-live="polite"></div>
-            <p>목록은 직접 연결 경로만 보여줍니다. 다른 알려진 목적지는 목적지 ID를 직접 입력하면 서버가 전체 경로망에서 경로를 확인합니다.</p>
+            <p>목록은 직접 연결 경로만 보여줍니다. 다른 알려진 목적지는 목적지 ID를 직접 입력하면 로컬 엔진이 전체 경로망에서 경로를 확인합니다.</p>
           </div>
           <button type="button" id="player-travel-stop" class="preview-submit">현재 위치에서 이동 중단</button>
           <p id="player-travel-result" class="pending-footnote" role="status">이동 가능한 목적지는 지역 도감과 정본 경로 자료를 기준으로 확인하세요.</p>
