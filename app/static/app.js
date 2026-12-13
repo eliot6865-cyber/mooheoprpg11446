@@ -586,6 +586,7 @@
       if (!playerInput || pendingAiTurn) return;
       aiSendButton.disabled = true;
       aiStatus.textContent = "플레이어 공개 상태를 확인하고 AI GM에게 전달하고 있습니다...";
+      const priorAiHistory = aiHistory.slice(-8);
       appendAiLine("나", playerInput);
       pushAiHistory("user", playerInput);
       aiInput.value = "";
@@ -594,7 +595,7 @@
         const response = await window.WuxiaGmAI.turn({
           mode: "turn",
           player_input: playerInput,
-          conversation_history: aiHistory.slice(-8),
+          conversation_history: priorAiHistory,
           player_visible_state: buildAiPublicState(playerReadModel),
           engine_metadata: buildAiEngineMetadata(playerReadModel),
           command_contract: buildAiCommandContract()
