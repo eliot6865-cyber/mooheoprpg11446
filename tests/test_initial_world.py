@@ -4,7 +4,7 @@ from decimal import Decimal, ROUND_CEILING
 import pytest
 
 from app.domain.models import CharacterRecord, GameState
-from app.services.initial_world import FACTION_ROSTER, NPC_ROSTER, initialize_canonical_world
+from app.services.initial_world import FACTION_ROSTER, NPC_ROSTER, TRAVEL_ROUTE_SEEDS, initialize_canonical_world
 from app.services.npc_autonomy import generate_npc_opportunity_goals, generate_npc_quest_goals
 from app.domain.calendar import format_world_datetime
 from app.services.player_views import get_player_known_information, get_player_opportunity_journal
@@ -53,7 +53,7 @@ def test_initial_world_seeds_only_canonical_public_npcs_and_factions():
     assert seed_meta["opportunities"] == "preplaced_hidden_opportunities_with_public_rumors"
     assert len(seeded.quests) == seed_meta["quest_count"] == 8
     assert len(seeded.opportunities) == seed_meta["opportunity_count"] == 16
-    assert len(seeded.travel_routes) == seed_meta["travel_route_count"] == 38
+    assert len(seeded.travel_routes) == seed_meta["travel_route_count"] == len(TRAVEL_ROUTE_SEEDS) * 2
     assert len(seeded.reward_definitions) == seed_meta["reward_definition_count"]
     assert len({quest.quest_id for quest in seeded.quests}) == len(seeded.quests)
     assert len({opportunity.opportunity_id for opportunity in seeded.opportunities}) == len(seeded.opportunities)
