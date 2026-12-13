@@ -201,7 +201,7 @@ function responseToolFor(body) {
   };
 }
 
-function parseToolArguments(response) {
+function parseToolArguments(response, body) {
   const calls = Array.isArray(response?.tool_calls) ? response.tool_calls : [];
   if (calls.length > 1) throw new Error("한 번에 둘 이상의 행동을 제안할 수 없습니다.");
   if (calls.length === 1) {
@@ -213,7 +213,7 @@ function parseToolArguments(response) {
     || response?.choices?.[0]?.message?.content
     || "";
   if (typeof content !== "string" || !content.trim()) throw new Error("AI 응답이 비어 있습니다.");
-  return { kind: "conversation", narration: content.trim() };
+  return { kind: "conversation", narration: content.trim(), continuity_summary: body.continuity_summary || "" };
 }
 
 function validateModelTurn(turn, body) {
@@ -312,7 +312,7 @@ export default {
         max_tokens: MAX_OUTPUT_TOKENS,
         temperature: 0.72
       });
-      const turn = validateModelTurn(parseToolArguments(response), body);
+      const turn = validateModelTurn(parseToolArguments(response, body), body);
       return json(turn, 200, origin);
     } catch (error) {
       const message = error instanceof Error ? error.message : "AI 요청을 처리하지 못했습니다.";
