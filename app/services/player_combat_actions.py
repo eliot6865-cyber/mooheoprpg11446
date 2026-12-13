@@ -383,11 +383,14 @@ class PlayerCombatActions:
     def respond_to_npc_attack(
         self, *, encounter_id: str, response: str,
         martial_art_id: str | None = None, technique_id: str | None = None,
+        counter_martial_art_id: str | None = None, counter_technique_id: str | None = None,
         expected_world_tick: int | None = None,
     ) -> GameState:
         """Resolve an incoming NPC hit with evade, stand, block, or parry."""
         if response not in ("evade", "stand", "block", "parry"):
             raise ValueError("response must be evade, stand, block, or parry")
+        if (counter_martial_art_id is None) != (counter_technique_id is None):
+            raise ValueError("special counter requires both martial-art and technique IDs")
 
         def transition(state: GameState) -> GameState:
             if state.player is None:
@@ -490,7 +493,7 @@ class PlayerCombatActions:
                     for item in state.combat_encounters
                 ],
             })
-            return resolve_attack_action(
+            resolved = resolve_attack_action(
                 ready, action_id=pending.action_id, encounter_id=encounter_id,
                 actor_id=pending.actor_id, target_id=pending.target_id,
                 martial_art_id=pending.martial_art_id, technique_id=pending.technique_id,
@@ -504,6 +507,154 @@ class PlayerCombatActions:
                 defense_succeeded=defense_succeeded,
                 defense_martial_art_id=defense_art_id,
                 defense_technique_id=defense_technique_id,
+            )
+            if (
+                defense_type is None or defense_succeeded is not True
+                or counter_martial_art_id is None or counter_technique_id is None
+            ):
+                return resolved
+
+            post_encounter = next(
+                item for item in resolved.combat_encounters if item.encounter_id == encounter_id
+            )
+            if post_encounter.status != "진행중":
+                return resolved
+            counter_player = resolved.player
+            counter_target = next(
+                (item for item in resolved.npcs if item.character_id == pending.actor_id), None
+            )
+            if (
+                counter_player is None or counter_player.hp is None or counter_player.hp <= 0
+                or counter_target is None or counter_target.hp is None or counter_target.hp <= 0
+                or any(
+                    (injury.get("incapacitated") if isinstance(injury, dict) else getattr(injury, "incapacitated", False)) is True
+                    and (injury.get("status") if isinstance(injury, dict) else getattr(injury, "status", None)) != "회복"
+                    for injury in counter_player.injuries
+                )
+            ):
+                return resolved
+
+            counter_art = next(
+                (item for item in counter_player.martial_arts if item.martial_art_id == counter_martial_art_id),
+                None,
+            )
+            counter_technique = next(
+                (item for item in counter_art.techniques if item.technique_id == counter_technique_id),
+                None,
+            ) if counter_art else None
+            if (
+                counter_art is None or counter_technique is None
+                or counter_technique.kind != "특수 반격"
+                or any(value is None for value in (
+                    counter_art.martial_realm_stars, counter_art.overall_mastery_stars,
+                    counter_technique.mastery_stars, counter_technique.ap_cost,
+                    counter_technique.mp_cost, counter_technique.base_damage,
+                ))
+                or counter_technique.ap_cost != 1
+            ):
+                raise ValueError("special counter requires a complete owned special-counter technique with AP 1 and MP data")
+
+            counter_status = calculate_status_effects(counter_player)
+            counter_mp_cost = apply_status_mp_cost(
+                counter_player,
+                calculate_technique_mp_cost(
+                    counter_technique.mp_cost,
+                    counter_art.overall_mastery_stars,
+                    counter_art.overall_mastered,
+                ),
+            )
+            try:
+                spend_action_resources(
+                    current_ap=post_encounter.ap_remaining[counter_player.character_id],
+                    current_mp=counter_player.mp,
+                    ap_cost=1 + counter_status["ap_cost_increase"],
+                    mp_cost=counter_mp_cost,
+                )
+            except ValueError:
+                # A counter that cannot be paid for is not attempted and costs nothing.
+                return resolved
+
+            next_actor_after_reaction = post_encounter.current_actor_id
+            forced_successor = (
+                next_actor_after_reaction
+                if next_actor_after_reaction not in (None, counter_player.character_id)
+                else None
+            )
+            active_defenses = {
+                key: dict(value) for key, value in post_encounter.active_defenses.items()
+                if key != counter_player.character_id
+            }
+            passive_defenses = {
+                key: dict(value) for key, value in post_encounter.passive_defenses.items()
+                if key != counter_player.character_id
+            }
+            reaction_encounter = post_encounter.model_copy(update={
+                "current_actor_id": counter_player.character_id,
+                "active_defenses": active_defenses,
+                "passive_defenses": passive_defenses,
+            })
+            reaction_state = GameState.model_validate({
+                **resolved.model_dump(),
+                "combat_encounters": [
+                    reaction_encounter.model_dump() if item.encounter_id == encounter_id else item.model_dump()
+                    for item in resolved.combat_encounters
+                ],
+            })
+
+            player_load = calculate_encumbrance(counter_player, reaction_state.items)
+            player_injury = calculate_active_combat_stat_penalties(counter_player)
+            counter_agi = max(1, counter_player.core_stats["AGI"] - (player_load["agi_penalty"] or 0) - player_injury.get("AGI", 0))
+            counter_sense = max(1, counter_player.core_stats["SENSE"] - player_injury.get("SENSE", 0))
+            counter_threshold = calculate_combat_hit_threshold(
+                counter_agi, counter_sense,
+                counter_art.overall_mastery_stars, counter_art.overall_mastered,
+                counter_technique.mastery_stars, counter_technique.mastered,
+            )
+            if counter_technique.hit_modifier is not None:
+                counter_threshold = max(1, min(99, counter_threshold - counter_technique.hit_modifier))
+            counter_hit_roll = secrets.randbelow(100) + 1
+            counter_hit = is_hit(counter_hit_roll, counter_threshold)
+            target_status = calculate_status_effects(counter_target)
+            target_load = calculate_encumbrance(counter_target, reaction_state.items)
+            target_injury = calculate_active_combat_stat_penalties(counter_target)
+            target_agi = max(1, counter_target.core_stats["AGI"] - (target_load["agi_penalty"] or 0) - target_injury.get("AGI", 0))
+            target_sense = max(1, counter_target.core_stats["SENSE"] - target_injury.get("SENSE", 0))
+            movement_stars, movement_mastered = _movement_mastery(counter_target)
+            target_evasion_selected = (
+                counter_hit and movement_stars > 0
+                and reaction_encounter.ap_remaining[counter_target.character_id] > target_status["ap_cost_increase"]
+            )
+            target_evasion_roll = None
+            counter_critical_roll = None
+            if target_evasion_selected:
+                target_evasion_roll = secrets.randbelow(100) + 1
+                target_evasion_threshold = calculate_evasion_threshold(
+                    target_agi, target_sense, movement_stars, movement_mastered
+                )
+                if not is_evasion_success(target_evasion_roll, target_evasion_threshold):
+                    counter_critical_roll = secrets.randbelow(100) + 1
+            elif counter_hit:
+                counter_critical_roll = secrets.randbelow(100) + 1
+
+            counter_token = str(uuid4())
+            return resolve_attack_action(
+                reaction_state,
+                action_id=f"special-counter-action:{counter_token}",
+                encounter_id=encounter_id,
+                actor_id=counter_player.character_id,
+                target_id=counter_target.character_id,
+                martial_art_id=counter_martial_art_id,
+                technique_id=counter_technique_id,
+                hit_roll=counter_hit_roll,
+                critical_roll=counter_critical_roll,
+                evasion_selected=target_evasion_selected,
+                evasion_roll=target_evasion_roll,
+                event_id=f"special-counter-event:{counter_token}",
+                occurred_at=format_world_datetime(state.world_tick_shijin),
+                current_shijin=state.world_tick_shijin,
+                injury_roll=secrets.SystemRandom().randint(1, 100) if counter_hit else None,
+                body_part_roll=secrets.SystemRandom().randint(1, 100) if counter_hit else None,
+                forced_next_actor_id=forced_successor,
             )
 
         return self._session.apply(transition, expected_world_tick=expected_world_tick)
