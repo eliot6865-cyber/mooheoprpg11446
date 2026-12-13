@@ -125,6 +125,7 @@ class PlayerTravelActions:
             )
             updated = GameState.model_validate({
                 **state.model_dump(),
+                "player": _with_player_location(player, origin).model_dump(),
                 "player_travels": [*state.player_travels, travel.model_dump()],
                 "events": [*state.events, event.model_dump()],
             })
