@@ -281,3 +281,39 @@ def test_explicit_qi_circulation_block_is_aggregated_from_active_statuses():
         }],
     )
     assert calculate_status_effects(target)["qi_circulation_blocked"] is True
+
+
+
+@pytest.mark.parametrize(
+    ("damage", "critical", "body_part_roll", "expected_severity", "expected_complication", "expected_hp_delta"),
+    [
+        (30, False, 50, "중상", "출혈", -1),
+        (40, False, 20, "중증", "내상", -2),
+        (60, True, 20, "위중", "장기 손상", -3),
+        (40, False, 1, "중증", "내상", -1),
+    ],
+)
+def test_combat_injury_derives_complication_and_ongoing_damage_from_site_and_severity(
+    damage, critical, body_part_roll, expected_severity, expected_complication, expected_hp_delta,
+):
+    updated, event = adjudicate(
+        character(),
+        damage=damage,
+        critical=critical,
+        body_part_roll=body_part_roll,
+    )
+    injury = InjuryRecord.model_validate(updated.injuries[-1])
+    assert injury.severity == expected_severity
+    assert injury.effects["complication"] == expected_complication
+    assert injury.effects["hp_per_shijin"] == expected_hp_delta
+    assert event.conditions["complication"] == expected_complication
+    assert event.conditions["hp_per_shijin"] == expected_hp_delta
+    assert injury.treatment_conditions[0] == "의원의 진찰"
+
+
+def test_unknown_vitals_record_complication_without_inventing_hp_loss():
+    target = CharacterRecord(character_id="target", name="대상")
+    updated, _ = adjudicate(target, damage=40, body_part_roll=20)
+    injury = InjuryRecord.model_validate(updated.injuries[-1])
+    assert injury.effects["complication"] == "내상"
+    assert "hp_per_shijin" not in injury.effects
