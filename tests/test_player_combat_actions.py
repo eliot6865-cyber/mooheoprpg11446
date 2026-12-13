@@ -1304,11 +1304,10 @@ def test_player_retreat_ap_cost_includes_active_status_increase(monkeypatch):
     assert retreat.conditions["ap_spent"] == 2
 
 def test_player_retreat_rejects_group_combat_until_party_exit_is_supported():
-    from app.domain.models import CombatEncounterRecord
     from app.services.combat import start_combat_encounter
 
     session = _retreat_session()
-    state = session.snapshot()
+    state = session.snapshot().model_copy(update={"combat_encounters": []})
     ally = fighter("ally", "동료").model_copy(update={"max_hp": 100})
     state = state.model_copy(update={"npcs": [*state.npcs, ally]})
     state = start_combat_encounter(
