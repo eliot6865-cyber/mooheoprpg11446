@@ -2,7 +2,7 @@ from datetime import datetime
 
 import pytest
 
-from app.domain.models import CharacterRecord, GameState, QuestRecord
+from app.domain.models import CharacterRecord, GameState, InjuryRecord, QuestRecord
 from app.services.quests import accept_quest
 from app.services.world_clock import (
     advance_world_time_on_canonical_calendar,
@@ -528,15 +528,12 @@ def test_treatment_in_progress_pauses_complication_worsening():
 
 def test_injury_worsening_timestamp_cannot_precede_injury_occurrence():
     with pytest.raises(ValueError, match="cannot precede injury occurrence"):
-        CharacterRecord(
-            character_id="player", name="주인공", hp=100, max_hp=100,
-            injuries=[{
-                "injury_id": "invalid-time",
-                "name": "잘못된 시간",
-                "severity": "경미",
-                "effects": {"complication": "출혈"},
-                "status": "진행중",
-                "occurred_at_shijin": 10,
-                "last_worsened_at_shijin": 9,
-            }],
+        InjuryRecord(
+            injury_id="invalid-time",
+            name="잘못된 시간",
+            severity="경미",
+            effects={"complication": "출혈"},
+            status="진행중",
+            occurred_at_shijin=10,
+            last_worsened_at_shijin=9,
         )
