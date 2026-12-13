@@ -290,6 +290,21 @@ class BeginInjuryTreatmentRequest(BaseModel):
         return self
 
 
+class CompleteInjuryTreatmentRequest(BaseModel):
+    """Complete treatment after the server verifies elapsed recovery time and physician availability."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    injury_id: str = Field(min_length=1, max_length=128)
+    expected_world_tick: Annotated[StrictInt, Field(ge=0)]
+
+    @model_validator(mode="after")
+    def validate_injury_id(self):
+        if not self.injury_id.strip():
+            raise ValueError("injury_id cannot be blank")
+        return self
+
+
 class CreateFamilyRequest(BaseModel):
     """Create a family whose founder is the authenticated player."""
 
@@ -994,6 +1009,28 @@ def begin_player_injury_treatment(
         raise HTTPException(status_code=status_code, detail=str(exc)) from exc
     return {
         "treatment_started": True,
+        "injury_id": payload.injury_id,
+        "player": session.read_player_view(),
+        "persistence": "sqlite_autosave_unverified_restore_gated",
+    }
+
+
+@app.post("/api/v1/player/actions/injuries/complete-treatment", tags=["player-injuries"])
+def complete_player_injury_treatment(
+    payload: CompleteInjuryTreatmentRequest, request: Request,
+) -> dict:
+    """Complete treatment only after its minimum duration and local physician recheck."""
+    session = get_authenticated_game_session(request)
+    try:
+        PlayerInjuryActions(session).complete_treatment(
+            payload.injury_id,
+            expected_world_tick=payload.expected_world_tick,
+        )
+    except ValueError as exc:
+        status_code = 409 if "world clock changed" in str(exc) else 422
+        raise HTTPException(status_code=status_code, detail=str(exc)) from exc
+    return {
+        "treatment_completed": True,
         "injury_id": payload.injury_id,
         "player": session.read_player_view(),
         "persistence": "sqlite_autosave_unverified_restore_gated",
