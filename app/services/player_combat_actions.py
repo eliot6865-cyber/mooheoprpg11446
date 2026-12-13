@@ -325,6 +325,11 @@ class PlayerCombatActions:
                     and isinstance(npc.max_hp, int) and not isinstance(npc.max_hp, bool)
                     and npc.max_hp > 0 and npc.hp > 0
                     and npc.hp * 5 <= npc.max_hp
+                    and not any(
+                        (injury.get("incapacitated") if isinstance(injury, dict) else getattr(injury, "incapacitated", False)) is True
+                        and (injury.get("status") if isinstance(injury, dict) else getattr(injury, "status", None)) != "회복"
+                        for injury in npc.injuries
+                    )
                     and retreat_routes
                 ):
                     from app.services.npc_autonomy import start_npc_travel
