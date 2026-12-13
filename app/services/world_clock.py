@@ -260,10 +260,11 @@ def _advance_shijin_injury_effects(state: GameState, *, first_tick: int, last_ti
                     result=f"{severity_before}에서 {severity_after}로 악화",
                 ))
             updated_injuries.append(injury)
-        if updated_injuries != original.injuries:
+        updated_injury_payloads = [injury.model_dump() for injury in updated_injuries]
+        if updated_injury_payloads != original.injuries:
             character = CharacterRecord.model_validate({
                 **character.model_dump(),
-                "injuries": [injury.model_dump() for injury in updated_injuries],
+                "injuries": updated_injury_payloads,
             })
         replacements[original.character_id] = character
     if player is not None:
