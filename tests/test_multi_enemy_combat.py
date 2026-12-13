@@ -447,7 +447,8 @@ def test_tactical_group_initiative_applies_canonical_five_point_d100_modifier(mo
 
 
 
-def test_npc_only_encounter_advances_one_npc_turn_during_world_time(monkeypatch):
+@pytest.mark.parametrize("include_player", [True, False])
+def test_npc_only_encounter_advances_one_npc_turn_during_world_time(monkeypatch, include_player):
     import app.services.player_combat_actions as actions_module
     from app.services.npc_autonomy import advance_world_time
 
@@ -462,7 +463,7 @@ def test_npc_only_encounter_advances_one_npc_turn_during_world_time(monkeypatch)
             ],
         })
 
-    player = fighter("player", "주인공")
+    player = fighter("player", "주인공") if include_player else None
     npc_a = fighter("npc-a", "산적 A", arts=[npc_art("a")])
     npc_b = fighter("npc-b", "표사 B", arts=[npc_art("b")])
     state = GameState(
