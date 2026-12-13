@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadPyodide } from "pyodide";
+import { pathToFileURL } from "node:url";
+
+const pyodidePackageDirectory = process.env.PYODIDE_PACKAGE_DIR ?? path.join(repositoryRoot, "node_modules", "pyodide");
+const { loadPyodide } = await import(pathToFileURL(path.join(pyodidePackageDirectory, "pyodide.mjs")).href);
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const pyodide = await loadPyodide();
