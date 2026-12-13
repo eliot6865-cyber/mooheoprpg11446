@@ -491,7 +491,7 @@ try {
 
   // Export through the actual save panel, then import into a fresh browser context
   // with an empty IndexedDB to verify first-launch cross-device restoration.
-  await page.locator("#panel-navigation button").nth(16).click();
+  await page.locator("#panel-navigation").getByRole("button", { name: "저장 UI", exact: true }).click();
   const [download] = await Promise.all([
     page.waitForEvent("download"),
     page.getByRole("button", { name: "세이브 파일 내보내기" }).click()
