@@ -98,6 +98,18 @@ def test_inventory_images_prefer_licensed_wuxia_manhua_weapon_illustrations():
     assert "Do not substitute a decorative placeholder or an unrelated object image." in script
 
 
+def test_game_art_search_uses_approved_wuxia_webtoon_directions():
+    script = client.get("/static/app.js").text
+    assert "Chinese wuxia webtoon elegant adult woman portrait refined purple blue hanfu" in script
+    assert "Chinese wuxia webtoon calm mature adult male portrait refined blue white teal hanfu" in script
+    assert "Chinese wuxia manhua elderly martial arts master portrait" in script
+    assert "lively ancient village street wooden shops market illustration" in script
+    assert "Chinese martial arts manual hand drawn illustrated sequence diagram" in script
+    assert "license_type:\"commercial\"" in script
+    assert "CC BY-NC" not in script
+    assert "CC BY-ND" not in script
+
+
 def test_ui_exposes_server_loaded_starting_background_selector():
     page = client.get("/ui")
     script = client.get("/static/app.js")
