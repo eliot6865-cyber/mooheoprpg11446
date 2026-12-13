@@ -153,6 +153,24 @@
             </label>
             <button type="submit" class="preview-submit">의원에게 치료 조건 수행 요청</button>
           </form>
+          <form id="injury-use-treatment-item-form">
+            <label>약재를 사용할 부상
+              <select id="injury-item-target" name="injury_id" required>
+                <option value="">진행 중인 부상 선택</option>
+              </select>
+            </label>
+            <label>수행할 치료 조건
+              <select id="injury-item-condition" name="condition" required>
+                <option value="">부상을 먼저 선택하세요</option>
+              </select>
+            </label>
+            <label>사용할 보유 약재
+              <select id="injury-item-id" name="item_id" required>
+                <option value="">조건에 맞는 약재 선택</option>
+              </select>
+            </label>
+            <button type="submit" class="preview-submit">약재 1개 사용 및 치료 조건 기록</button>
+          </form>
           <form id="injury-begin-treatment-form">
             <label>치료 시작할 부상
               <select id="injury-begin-target" name="injury_id" required>
