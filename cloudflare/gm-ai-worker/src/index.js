@@ -308,6 +308,20 @@ export default {
       return json(turn, 200, origin);
     } catch (error) {
       const message = error instanceof Error ? error.message : "AI 요청을 처리하지 못했습니다.";
+      const quotaExceeded = /(?:\\b3036\\b|used up your daily free allocation|daily free allocation of 10,000 neurons)/i.test(message);
+      const capacityBusy = /(?:\\b3040\\b|capacity temporarily exceeded)/i.test(message);
+      if (quotaExceeded) {
+        return json({
+          code: "AI_DAILY_QUOTA_EXCEEDED",
+          error: "오늘의 Workers AI 무료 사용량을 모두 사용했습니다. ChatGPT 수동 GM 연동으로 전환하세요."
+        }, 429, origin);
+      }
+      if (capacityBusy) {
+        return json({
+          code: "AI_CAPACITY_BUSY",
+          error: "AI 서버 처리 용량이 일시적으로 부족합니다. 잠시 후 다시 시도하거나 수동 GM 연동을 이용하세요."
+        }, 503, origin);
+      }
       return json({ error: message.slice(0, 300) }, 502, origin);
     }
   }
