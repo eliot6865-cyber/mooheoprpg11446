@@ -36,11 +36,22 @@ def test_runtime_readiness_does_not_claim_a_playable_beta_before_required_integr
     assert readiness["gameplay_session"] == "not_ready"
     assert readiness["playable_beta"] is False
     assert {
-        "unverified_save_restart_gate",
         "campaign_initialization_from_confirmed_character",
         "gameplay_action_api_and_ui_integration",
         "save_validator_sidecar_execution_schedule",
         "free_deployment_persistent_storage",
     } <= set(readiness["blockers"])
+    assert "unverified_save_restart_gate" not in readiness["blockers"]
     assert "verified_save_activation_and_rollback" not in readiness["blockers"]
     assert set(readiness["blockers"]) == set(readiness["blocker_messages"])
+
+
+def test_runtime_readiness_reports_latest_unverified_account_snapshots(monkeypatch):
+    import app.main as main_module
+
+    monkeypatch.setattr(main_module._account_sessions, "pending_validation_count", lambda: 2)
+    readiness = TestClient(app).get("/api/v1/runtime/readiness").json()
+
+    assert readiness["playable_beta"] is False
+    assert "unverified_save_restart_gate" in readiness["blockers"]
+    assert "최신 SQLite 저장본 2개 계정" in readiness["blocker_messages"]["unverified_save_restart_gate"]
