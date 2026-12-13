@@ -332,7 +332,26 @@
           rules_hash: metadata.rules_hash,
           expected_world_tick: playerReadModel.dashboard.world_clock.tick,
           player_visible_state: playerReadModel,
-          player_instruction: "정본과 기존 게임 규칙을 따르세요. 행동 성공이나 주사위 결과를 임의로 확정하지 말고, 기존 엔진이 지원하는 행동만 구조화 명령으로 제안하세요. 숨겨진 정보는 추측해 사실처럼 말하지 마세요."
+          command_contract: {
+            format: "wuxia-rpg-gm-command",
+            format_version: 1,
+            required_fields: ["format", "format_version", "rule_version", "world_version", "rules_hash", "expected_world_tick", "action", "payload"],
+            action_payload_schemas: Object.fromEntries(Object.entries(payloadSchemas).map(([action, schema]) => [action, {
+              required: schema.required,
+              optional: schema.optional || [],
+              positive_integers: schema.positiveIntegers || [],
+              string_arrays: schema.stringArrays || []
+            }])),
+            gm_narration_field: "gm_narration",
+            execution_rules: [
+              "플레이어 선언 하나당 기존 엔진 행동 하나만 제안한다.",
+              "엔진 판정 전 성공·실패·주사위 결과·보상·시간 경과를 확정하지 않는다.",
+              "지원 행동이 없으면 명령을 만들지 말고 가능한 기존 행동을 설명한다.",
+              "payload에는 현재 컨텍스트에 없는 대상 ID를 만들지 않는다.",
+              "출력은 설명용 gm_narration과 함께 위 명령 형식의 JSON으로 구성한다."
+            ]
+          },
+          player_instruction: "너는 이 게임의 GM이다. 정본과 기존 게임 규칙을 따르고, player_visible_state에 포함된 정보만 플레이어가 확인한 사실로 취급한다. 행동 성공이나 주사위 결과를 임의로 확정하지 말고 command_contract에 정의된 기존 엔진 행동만 구조화 명령으로 제안한다. 숨겨진 정보는 추측해 사실처럼 말하지 않는다."
         };
         contextArea.value = JSON.stringify(context, null, 2);
         resultArea.textContent = "GM 컨텍스트를 만들었습니다. 전체 내용을 복사해 ChatGPT 대화에 전달하세요.";
