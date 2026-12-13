@@ -894,3 +894,25 @@ def test_qi_circulation_block_ends_passive_guard_when_owner_turn_begins():
     assert "player" not in updated.combat_encounters[0].passive_defenses
     assert updated.player.mp == 100
     assert updated.events[-1].conditions["reason"] == "기혈 운행 불가 또는 유지 MP 부족"
+
+
+
+def test_qi_circulation_block_prevents_passive_guard_activation():
+    state = start(combat_state())
+    player = state.player.model_copy(update={
+        "martial_arts": [*state.player.martial_arts, passive_guard_art()],
+        "status_conditions": [{
+            "condition_id": "sealed",
+            "name": "기혈 운행 차단",
+            "duration_unit": "영구",
+            "effects": {"qi_circulation_blocked": True},
+        }],
+    })
+    state = GameState.model_validate({**state.model_dump(), "player": player.model_dump()})
+    with pytest.raises(ValueError, match="qi circulation is blocked"):
+        activate_passive_defense(
+            state, encounter_id="fight-1", character_id="player",
+            martial_art_id="art-guard", technique_id="tech-guard",
+            event_id="event-blocked-guard", occurred_at="서기 900년 1월 2일 축시",
+            current_shijin=1,
+        )
