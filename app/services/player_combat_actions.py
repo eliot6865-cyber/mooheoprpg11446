@@ -261,7 +261,7 @@ class PlayerCombatActions:
         Tactical groups share initiative only; every member retains an individual ledger.
         """
         def transition(state: GameState) -> GameState:
-            player_id = player_id if state.player is not None else None
+            player_id = state.player.character_id if state.player is not None else None
             encounter = next((item for item in state.combat_encounters if item.encounter_id == encounter_id), None)
             if encounter is None or encounter.status != "진행중":
                 raise ValueError("active combat encounter not found")
