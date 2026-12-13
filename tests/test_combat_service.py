@@ -863,3 +863,34 @@ def test_passive_defense_pays_round_upkeep_and_ends_without_mp_when_unaffordable
     )
     assert ended.player.mp == 1
     assert "player" not in ended.combat_encounters[0].passive_defenses
+
+
+
+def test_qi_circulation_block_ends_passive_guard_when_owner_turn_begins():
+    state = start(combat_state())
+    guard = passive_guard_art()
+    player = state.player.model_copy(update={
+        "martial_arts": [*state.player.martial_arts, guard],
+        "status_conditions": [{
+            "condition_id": "sealed",
+            "name": "기혈 운행 차단",
+            "duration_unit": "영구",
+            "effects": {"qi_circulation_blocked": True},
+        }],
+    })
+    previous = state.combat_encounters[0].model_copy(update={
+        "current_actor_id": "npc-a",
+        "passive_defenses": {"player": {"martial_art_id": "art-guard", "technique_id": "tech-guard"}},
+    })
+    state = GameState.model_validate({
+        **state.model_dump(), "player": player.model_dump(),
+        "combat_encounters": [previous.model_dump()],
+    })
+    next_turn = previous.model_copy(update={"current_actor_id": "player"})
+    updated = _advance_combat_round_statuses(
+        state, previous_encounter=previous, updated_encounter=next_turn,
+        occurred_at="서기 900년 1월 2일 축시",
+    )
+    assert "player" not in updated.combat_encounters[0].passive_defenses
+    assert updated.player.mp == 100
+    assert updated.events[-1].conditions["reason"] == "기혈 운행 불가 또는 유지 MP 부족"
