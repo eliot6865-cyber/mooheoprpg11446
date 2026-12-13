@@ -71,6 +71,10 @@
   const currencyGiftControls = document.getElementById("currency-gift-controls");
   const currencyGiftForm = document.getElementById("currency-gift-form");
   const currencyGiftResult = document.getElementById("currency-gift-result");
+  const inventoryTransferControls = document.getElementById("inventory-transfer-controls");
+  const inventoryTransferForm = document.getElementById("inventory-transfer-form");
+  const inventoryTransferItem = document.getElementById("inventory-transfer-item");
+  const inventoryTransferResult = document.getElementById("inventory-transfer-result");
   const familyCreateControls = document.getElementById("family-create-controls");
   const familyCreateForm = document.getElementById("family-create-form");
   const familyCreateResult = document.getElementById("family-create-result");
@@ -143,6 +147,41 @@
       select.append(option);
     }
     select.disabled = !(playerReadModel?.known_information || []).length;
+  }
+
+  function populateInventoryTransferOptions() {
+    if (!inventoryTransferItem || !playerReadModel) return;
+    const previous = inventoryTransferItem.value;
+    inventoryTransferItem.replaceChildren();
+    const playerId = playerReadModel.character_sheet?.identity?.character_id;
+    const locationKey = (value) => {
+      if (typeof value === "string") return value;
+      if (value && typeof value === "object" && typeof value.location_id === "string") {
+        return value.location_id;
+      }
+      return null;
+    };
+    const playerLocation = locationKey(playerReadModel.character_sheet?.identity?.location);
+    const eligible = (playerReadModel.inventory?.held || []).filter(item =>
+      item.owner_id === playerId
+      && item.holder_id === playerId
+      && playerLocation !== null
+      && locationKey(item.current_location) === playerLocation
+    );
+    for (const item of eligible) {
+      const option = document.createElement("option");
+      option.value = item.item_id;
+      option.textContent = `${item.name} ×${item.quantity}개`;
+      inventoryTransferItem.append(option);
+    }
+    if (!eligible.length) {
+      const option = document.createElement("option");
+      option.value = "";
+      option.textContent = "증여 가능한 물품이 없습니다.";
+      inventoryTransferItem.append(option);
+    }
+    if (eligible.some(item => item.item_id === previous)) inventoryTransferItem.value = previous;
+    inventoryTransferItem.disabled = eligible.length === 0;
   }
 
   let savePanelRequest = 0;
@@ -367,7 +406,7 @@
       [helpPanelControls, combatControls, trainingControls, playerRecoveryControls,
         playerTravelControls, playerOpportunityControls, questAcceptControls,
         questCompleteControls, questClaimControls, informationShareControls,
-        currencyGiftControls, familyCreateControls, injuryControls].forEach(node => { if (node) node.hidden = true; });
+        currencyGiftControls, inventoryTransferControls, familyCreateControls, injuryControls].forEach(node => { if (node) node.hidden = true; });
       playerDataPanel.hidden = false;
       return;
     }
@@ -383,6 +422,8 @@
     questClaimControls.hidden = index !== 13;
     informationShareControls.hidden = index !== 26;
     currencyGiftControls.hidden = index !== 18;
+    inventoryTransferControls.hidden = index !== 5;
+    if (index === 5) populateInventoryTransferOptions();
     familyCreateControls.hidden = index !== 27;
     combatControls.hidden = index !== 11;
     trainingControls.hidden = index !== 17 && index !== 3;
@@ -396,7 +437,7 @@
       [helpPanelControls, combatControls, trainingControls, playerRecoveryControls,
         playerTravelControls, playerOpportunityControls, questAcceptControls,
         questCompleteControls, questClaimControls, informationShareControls,
-        currencyGiftControls, familyCreateControls].forEach(node => { if (node) node.hidden = true; });
+        currencyGiftControls, inventoryTransferControls, familyCreateControls].forEach(node => { if (node) node.hidden = true; });
       playerDeathControls.hidden = false;
       if (advanceWorldTimeButton) advanceWorldTimeButton.disabled = true;
       document.getElementById("quest-abandon-controls").hidden = true;
@@ -844,6 +885,46 @@
       currencyGiftForm.reset();
     } catch (error) {
       currencyGiftResult.textContent = `증여 실패: ${error.message}`;
+    } finally {
+      submit.disabled = false;
+    }
+  });
+
+  inventoryTransferForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!inventoryTransferForm.reportValidity() || !playerReadModel) return;
+    const itemId = inventoryTransferItem.value;
+    const recipientId = document.getElementById("inventory-transfer-recipient").value.trim();
+    if (!itemId) {
+      inventoryTransferResult.textContent = "증여 가능한 물품이 없습니다.";
+      return;
+    }
+    const expectedWorldTick = playerReadModel.dashboard.world_clock.tick;
+    inventoryTransferResult.textContent = "물품 소유권·보유권·위치 확인 중...";
+    const submit = inventoryTransferForm.querySelector("button[type='submit']");
+    submit.disabled = true;
+    try {
+      const response = await fetch("/api/v1/player/actions/transfer-item", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({
+          item_id: itemId,
+          recipient_id: recipientId,
+          expected_world_tick: expectedWorldTick
+        })
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(typeof result.detail === "string" ? result.detail : JSON.stringify(result.detail));
+      }
+      playerReadModel = result.player;
+      renderPlayerPanel(currentPanelIndex);
+      inventoryTransferResult.textContent = `${result.item.name} ${result.item.quantity}개 전체 증여 완료 · 받는 인물 ${recipientId}`;
+      inventoryTransferForm.reset();
+      populateInventoryTransferOptions();
+    } catch (error) {
+      inventoryTransferResult.textContent = `물품 증여 실패: ${error.message}`;
     } finally {
       submit.disabled = false;
     }
