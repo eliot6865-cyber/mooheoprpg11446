@@ -1144,3 +1144,14 @@
 - GitHub Actions run `49077301483`, commit `b10d2463d5478012f6c59abeb42603c2a50aee13`: **1,214 passed / 0 failed**. Static site build, browser JavaScript syntax, Pyodide engine smoke, Chromium Worker/IndexedDB/UI/offline pause/mobile/subpath/file transfer smoke, Docker build 및 container `/health` smoke test 모두 통과.
 - GitHub Pages는 공개 저장소의 GitHub Free에서 사용할 수 있는 무료 정적 호스팅 후보로 확인했다. 사이트는 공개 접근 가능하므로 현재는 빌드/검증까지만 수행했다. Pages 설정, 공개 배포, 도메인 선택은 수행하지 않았다.
 - 실제 iPhone Safari 기기 테스트, 사용자가 선택한 공개 주소에서의 TLS/실서비스 접속, 사용자 기기 간 실제 다운로드/업로드 확인은 남아 있다. 공식 WBS 진행률은 세부 패키지·가중치 재감사 전까지 미산정하며 `playable_beta=false`, PR #1 Draft + Open을 유지한다.
+
+
+## 2026-12-13 ChatGPT GM 수동 핸드오프 및 GitHub Pages 배포
+
+- 도움말 패널에 ChatGPT GM 컨텍스트 내보내기와 구조화 행동 명령 가져오기를 연결했다. 컨텍스트에는 플레이어 공개 read model, 정본 버전/해시, 현재 world tick, 26개 기존 Worker 행동의 필수·선택 payload 스키마, 판정 전 확정 금지 규칙을 담는다.
+- 브라우저는 명령 형식·버전·해시·world tick·action allowlist·행동별 payload schema를 확인한 뒤 기존 로컬 Worker만 호출한다. 차단된 명령이 게임 상태를 변경하지 않는지 브라우저 종단 테스트에 포함했다.
+- 기존 `player_views.py`와 `tests/test_player_views.py`를 대조해 GM 컨텍스트에 사용되는 read model이 플레이어가 알 수 있는 정보만 투영하는지 확인했다. 비공개 NPC 정보, 미발견 기연 위치/보상, 타 NPC의 내부 관계·일정 등은 전용 projection과 회귀 테스트로 제한된다.
+- GitHub Actions test run `49091814296`, commit `c2e70e9c074569e1c414baf50883a8a11cc883a1`: 브라우저 Worker/IndexedDB, Pyodide, 정적 사이트 빌드, 배포 컨테이너 smoke, 전체 테스트 모두 통과.
+- 첫 배포 시도는 `github-pages` 환경에서 runner 배정 전 실패(실행 단계 0개)했다. 별도 `beta-pages` 환경을 사용하도록 workflow를 수정한 뒤 GitHub Pages deployment run `49091966532`, commit `f584a97c15a8de37ee3ca810597d74d1b1f36fcc`의 build 및 deploy job이 모두 성공했다.
+- 배포 URL: https://eliot6865-cyber.github.io/mooheoprpg11446/ . 이는 GitHub Pages 배포 성공 상태이며, 실제 iPhone Safari 기기에서 GM 핸드오프 및 세이브 복원까지 확인한 것은 아니다.
+- ChatGPT 자동 연결은 현재 Free 플랜에서 무료·비밀키 없는 공식 연결 경로를 사용할 수 없으므로 추가하지 않았다. 총 운영비 0원, PR #1 Draft + Open, 미병합 상태를 유지한다.
