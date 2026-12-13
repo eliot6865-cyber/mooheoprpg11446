@@ -86,9 +86,12 @@ def test_player_dashboard_uses_korean_wuxia_labels_not_developer_abbreviations()
     assert 'statLabels = { STR:"근력", AGI:"민첩", STA:"체력", DUR:"내구", SENSE:"감각" }' in script
     assert "THE WORLD OF WUXIA" not in script
 
-def test_inventory_images_prefer_high_resolution_historical_weapon_matches():
+def test_inventory_images_prefer_licensed_wuxia_manhua_weapon_illustrations():
     script = client.get("/static/app.js").text
-    assert '"Shaolin staff martial arts museum historical weapon"' in script
+    assert '"Chinese wuxia manhua hand drawn staff weapon prop single object white background"' in script
+    assert "license:\"cc0,by,by-sa,pdm\"" in script
+    assert 'license_type:"commercial"' in script
+    assert "photorealistic|3d|render" in script
     assert "scorer(candidates[0]) < minimumScore" in script
     assert 'Math.max(Number(info.width||0),Number(info.height||0))>=600' in script
     assert 'Math.max(Number(item.width||0),Number(item.height||0))>=600' in script
