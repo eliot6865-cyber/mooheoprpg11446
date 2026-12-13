@@ -626,7 +626,8 @@
     hero.append(resources);
     const abilities=make("section","game-info-card",""); abilities.append(make("h4","","기본 능력"));
     const grid=make("div","game-stat-grid","");
-    const statLabels = { STR:"근력", AGI:"민첩", STA:"체력", DUR:"내구", SENSE:"감각" };\n    for (const key of ["STR","AGI","STA","DUR","SENSE"]) { const item=make("div","game-stat",""); item.append(make("span","",statLabels[key]),make("strong","",stats[key] ?? "—")); grid.append(item); }
+    const statLabels = { STR:"근력", AGI:"민첩", STA:"체력", DUR:"내구", SENSE:"감각" };
+    for (const key of ["STR","AGI","STA","DUR","SENSE"]) { const item=make("div","game-stat",""); item.append(make("span","",statLabels[key]),make("strong","",stats[key] ?? "—")); grid.append(item); }
     abilities.append(grid);
     const summary=make("section","game-summary-grid","");
     const currency=Number.isFinite(character.currency_wen) ? character.currency_wen.toLocaleString("ko-KR")+"문" : "—";
