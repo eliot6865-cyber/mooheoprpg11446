@@ -11,6 +11,7 @@ function createLocal(options = {}) {
   let adapterCalls = 0;
   let engineCalls = 0;
   let generationCalls = 0;
+  let lastUserContent = null;
   const completions = options.completions || {
     choices: [{
       finish_reason: "stop",
@@ -33,6 +34,7 @@ function createLocal(options = {}) {
           completions: {
             async create(request) {
               generationCalls += 1;
+              lastUserContent = request.messages.find(item => item.role === "user")?.content || null;
               assert.equal(request.response_format.type, "json_object");
               assert.ok(request.messages.some(item => item.role === "system"));
               return completions;
@@ -54,7 +56,8 @@ function createLocal(options = {}) {
   vm.runInNewContext(source, { window, navigator, __mockWebLLM: webllm });
   return {
     api: window.WuxiaGmLocalAI,
-    counts: () => ({ adapterCalls, engineCalls, generationCalls })
+    counts: () => ({ adapterCalls, engineCalls, generationCalls }),
+    lastUserContent: () => lastUserContent
   };
 }
 
@@ -82,4 +85,42 @@ test("local model initializes once, reuses the engine, and returns a narration",
   assert.match(first.narration, /주모가/);
   assert.equal(second.provider, "device");
   assert.deepEqual(local.counts(), { adapterCalls: 1, engineCalls: 1, generationCalls: 2 });
+});
+
+
+test("large public scenes are reduced to the local model context budget", async () => {
+  const local = createLocal();
+  const many = Array.from({ length: 80 }, (_, index) => ({
+    id: "record-" + index,
+    description: "강호의 공개 기록과 현재 장면에 관한 긴 설명 ".repeat(20),
+    details: { first: "상세 내용 ".repeat(30), second: "추가 정보 ".repeat(30) }
+  }));
+  const payload = {
+    mode: "turn",
+    player_input: "주변을 살펴본다.",
+    continuity_summary: "이전 장면 ".repeat(100),
+    conversation_history: Array.from({ length: 10 }, () => ({ role: "assistant", content: "이전 대화 ".repeat(100) })),
+    player_visible_state: {
+      dashboard: { world_clock: { tick: 12 }, location: "청하현" },
+      character_sheet: { name: "검객", attributes: { strength: 80, agility: 75 } },
+      nearby_known_npcs: many,
+      relationships: many,
+      quest_journal: many,
+      quest_board: many,
+      known_information: many,
+      public_rumors: many,
+      opportunity_journal: many,
+      faction_codex: many,
+      player_schedule: { entries: many },
+      player_travel: many,
+      combat_preparation: { notes: many }
+    },
+    engine_metadata: { rule_version: "1", world_version: "1", rules_hash: "hash", expected_world_tick: 12 },
+    command_contract: { action_payload_schemas: Object.fromEntries(many.map((item, index) => ["action_" + index, { required: ["id"], optional: ["description"] }])) }
+  };
+  const response = await local.api.turn(payload);
+  assert.equal(response.provider, "device");
+  assert.ok(local.lastUserContent());
+  assert.ok(local.lastUserContent().length <= 3_800);
+  assert.equal(local.counts().generationCalls, 1);
 });
