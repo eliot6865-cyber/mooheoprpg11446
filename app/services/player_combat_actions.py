@@ -274,10 +274,9 @@ class PlayerCombatActions:
                 raise ValueError("it is the player's turn")
             if state.player.character_id not in encounter.participant_ids:
                 raise ValueError("the active player must participate in the encounter")
-            player_side = encounter.side_by_participant.get(state.player.character_id, state.player.character_id)
             actor_side = encounter.side_by_participant.get(actor_id, actor_id)
-            if actor_side == player_side:
-                raise ValueError("current combat actor is not an opposing NPC")
+            if actor_id == state.player.character_id:
+                raise ValueError("it is the player's turn")
 
             group = next((item for item in encounter.combat_groups if actor_id in item.participant_ids), None)
             group_actor_ids = (
@@ -304,7 +303,37 @@ class PlayerCombatActions:
                 if npc is None:
                     if processed_any:
                         return working_state
-                    raise ValueError("current combat actor must be an opposing NPC")
+                    raise ValueError("current combat actor must be an NPC")
+                current_characters = {
+                    character.character_id: character
+                    for character in ([working_state.player] if working_state.player is not None else []) + working_state.npcs
+                }
+                living_opponents = [
+                    participant_id
+                    for participant_id in current_encounter.turn_order
+                    if participant_id in current_encounter.participant_ids
+                    and current_encounter.side_by_participant.get(participant_id, participant_id)
+                    != current_encounter.side_by_participant.get(current_actor_id, current_actor_id)
+                    and participant_id in current_characters
+                    and current_characters[participant_id].hp is not None
+                    and current_characters[participant_id].hp > 0
+                    and not any(
+                        (injury.get("incapacitated") if isinstance(injury, dict) else getattr(injury, "incapacitated", False)) is True
+                        and (injury.get("status") if isinstance(injury, dict) else getattr(injury, "status", None)) != "회복"
+                        for injury in current_characters[participant_id].injuries
+                    )
+                ]
+                if not living_opponents:
+                    return working_state
+                # Keep the player's explicit-response flow when the player is
+                # an eligible target; otherwise resolve NPC-vs-NPC actions
+                # directly against the first living opponent in turn order.
+                target_id = (
+                    state.player.character_id
+                    if state.player.character_id in living_opponents
+                    else living_opponents[0]
+                )
+                target_character = current_characters[target_id]
                 candidates = []
                 for art_index, art in enumerate(npc.martial_arts):
                     if art.martial_realm_stars is None or art.overall_mastery_stars is None:
@@ -353,7 +382,7 @@ class PlayerCombatActions:
                 if not is_hit(hit_roll, threshold):
                     working_state = resolve_attack_action(
                         working_state, action_id=action_id, encounter_id=encounter_id,
-                        actor_id=current_actor_id, target_id=state.player.character_id,
+                        actor_id=current_actor_id, target_id=target_id,
                         martial_art_id=art.martial_art_id, technique_id=technique.technique_id,
                         hit_roll=hit_roll, critical_roll=None, evasion_selected=False,
                         evasion_roll=None, event_id=event_id,
@@ -363,21 +392,59 @@ class PlayerCombatActions:
                     processed_any = True
                     continue
 
-                pending = PendingCombatAttackRecord(
-                    action_id=action_id, actor_id=current_actor_id,
-                    target_id=state.player.character_id,
-                    martial_art_id=art.martial_art_id, technique_id=technique.technique_id,
-                    hit_roll=hit_roll, occurred_at_shijin=working_state.world_tick_shijin,
-                    event_id=event_id,
+                if target_id == state.player.character_id:
+                    pending = PendingCombatAttackRecord(
+                        action_id=action_id, actor_id=current_actor_id,
+                        target_id=target_id,
+                        martial_art_id=art.martial_art_id, technique_id=technique.technique_id,
+                        hit_roll=hit_roll, occurred_at_shijin=working_state.world_tick_shijin,
+                        event_id=event_id,
+                    )
+                    updated_encounter = current_encounter.model_copy(update={"pending_attack": pending})
+                    return GameState.model_validate({
+                        **working_state.model_dump(),
+                        "combat_encounters": [
+                            updated_encounter.model_dump() if item.encounter_id == encounter_id else item.model_dump()
+                            for item in working_state.combat_encounters
+                        ],
+                    })
+
+                target_status = calculate_status_effects(target_character)
+                target_movement_stars, target_movement_mastered = _movement_mastery(target_character)
+                npc_evasion_selected = (
+                    target_movement_stars > 0
+                    and current_encounter.ap_remaining[target_id] > target_status["ap_cost_increase"]
                 )
-                updated_encounter = current_encounter.model_copy(update={"pending_attack": pending})
-                return GameState.model_validate({
-                    **working_state.model_dump(),
-                    "combat_encounters": [
-                        updated_encounter.model_dump() if item.encounter_id == encounter_id else item.model_dump()
-                        for item in working_state.combat_encounters
-                    ],
-                })
+                npc_evasion_roll = None
+                npc_critical_roll = None
+                if npc_evasion_selected:
+                    target_load = calculate_encumbrance(target_character, working_state.items)
+                    target_injury = calculate_active_combat_stat_penalties(target_character)
+                    target_agi = max(1, target_character.core_stats["AGI"] - (target_load["agi_penalty"] or 0) - target_injury.get("AGI", 0))
+                    target_sense = max(1, target_character.core_stats["SENSE"] - target_injury.get("SENSE", 0))
+                    npc_evasion_roll = secrets.randbelow(100) + 1
+                    npc_evasion_threshold = calculate_evasion_threshold(
+                        target_agi, target_sense, target_movement_stars, target_movement_mastered,
+                    )
+                    if not is_evasion_success(npc_evasion_roll, npc_evasion_threshold):
+                        npc_critical_roll = secrets.randbelow(100) + 1
+                else:
+                    npc_critical_roll = secrets.randbelow(100) + 1
+
+                working_state = resolve_attack_action(
+                    working_state, action_id=action_id, encounter_id=encounter_id,
+                    actor_id=current_actor_id, target_id=target_id,
+                    martial_art_id=art.martial_art_id, technique_id=technique.technique_id,
+                    hit_roll=hit_roll, critical_roll=npc_critical_roll,
+                    evasion_selected=npc_evasion_selected,
+                    evasion_roll=npc_evasion_roll, event_id=event_id,
+                    occurred_at=format_world_datetime(working_state.world_tick_shijin),
+                    current_shijin=working_state.world_tick_shijin,
+                    injury_roll=secrets.SystemRandom().randint(1, 100),
+                    body_part_roll=secrets.SystemRandom().randint(1, 100),
+                )
+                processed_any = True
+                continue
 
         return self._session.apply(transition, expected_world_tick=expected_world_tick)
 
