@@ -181,6 +181,7 @@ def test_status_effects_stack_explicit_ap_and_mp_costs_and_max_stat_penalties():
         "stat_penalties": {"AGI": 3, "SENSE": 1},
         "ap_cost_increase": 3,
         "mp_cost_percent": 150,
+        "qi_circulation_blocked": False,
     }
     assert apply_status_mp_cost(target, 11) == 28
 
@@ -260,3 +261,18 @@ def test_combat_action_ledger_allows_status_adjusted_evasion_ap_cost():
         event_id="event",
     )
     assert action.defender_ap_spent == 3
+
+
+
+def test_explicit_qi_circulation_block_is_aggregated_from_active_statuses():
+    target = CharacterRecord(
+        character_id="target",
+        name="대상",
+        status_conditions=[{
+            "condition_id": "sealed",
+            "name": "기혈 운행 차단",
+            "duration_unit": "영구",
+            "effects": {"qi_circulation_blocked": True},
+        }],
+    )
+    assert calculate_status_effects(target)["qi_circulation_blocked"] is True
