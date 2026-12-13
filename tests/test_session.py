@@ -724,3 +724,21 @@ def test_session_rollback_rejects_mismatched_ledger_state_without_mutation(tmp_p
 
     assert session.snapshot() == before
     assert store.latest_save("account-a") == target
+
+
+def test_browser_runtime_uses_single_thread_context_lock():
+    from app.services.runtime_lock import create_runtime_lock
+
+    lock = create_runtime_lock("emscripten")
+    with lock:
+        with lock:
+            assert True
+
+
+def test_server_runtime_keeps_reentrant_lock():
+    from app.services.runtime_lock import create_runtime_lock
+
+    lock = create_runtime_lock("linux")
+    with lock:
+        with lock:
+            assert True
