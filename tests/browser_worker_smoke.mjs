@@ -35,6 +35,18 @@ const travelUiActions = [...appSourceText.matchAll(/submitPlayerTravel\("(travel
 const missingUiActions = [...new Set([...directUiActions, ...combatUiActions, ...opportunityUiActions, ...travelUiActions])]
   .filter(action => !workerSourceText.includes('action == "' + action + '"'));
 if (missingUiActions.length) throw new Error("UI actions are not implemented by the local Worker: " + missingUiActions.join(", "));
+const payloadSchemaMatch = appSourceText.match(/const payloadSchemas = \{([\\s\\S]*?)\\n    \};/);
+if (!payloadSchemaMatch) throw new Error("ChatGPT GM action payload schemas were not found");
+const gmActions = [...payloadSchemaMatch[1].matchAll(/^\\s{6}([a-z_]+): \\{/gm)].map(match => match[1]).sort();
+const workerActions = [...workerSourceText.matchAll(/if action == "([^"]+)"/g)]
+  .map(match => match[1])
+  .filter(action => !["initialize", "snapshot", "read_player_view", "market_quote", "barter_compare",
+    "preview_character_rolls", "random_character_roll_preview", "preview_character_creation_draft",
+    "read_character_creation_draft", "create_draft", "reroll", "confirm", "export_save", "import_save"].includes(action))
+  .sort();
+if (JSON.stringify(gmActions) !== JSON.stringify(workerActions)) {
+  throw new Error("ChatGPT GM payload schemas do not exactly match player Worker actions");
+}
 const panelMapMatch = appSourceText.match(/const playerPanelData = \{([\s\S]*?)\n  \};/);
 if (!panelMapMatch) throw new Error("Existing 29-panel read binding map was not found");
 const localPanelBindings = [...panelMapMatch[1].matchAll(/^\s*(\d+): \["([^"]+)",/gm)]
@@ -230,6 +242,50 @@ try {
   assert.equal(uiRestored.panelCount, 29, "Real local UI did not render all 29 panels");
   assert.equal(uiRestored.playerName, result.playerName, "Real UI did not restore the local player");
   assert.equal(uiRestored.worldTick, result.worldTick, "Real UI changed the saved world tick during startup");
+
+  // Exercise the player-facing ChatGPT GM handoff using only the public read model.
+  await page.locator("#panel-navigation .panel-link").nth(28).click();
+  await page.waitForFunction(() => Boolean(document.querySelector('[aria-label="ChatGPT GM 연동"]')));
+  await page.getByRole("button", { name: "현재 게임 상태로 GM 컨텍스트 생성" }).click();
+  const gmContextArea = page.locator('textarea[aria-label="ChatGPT에 전달할 GM 컨텍스트"]');
+  await page.waitForFunction(() => {
+    const area = document.querySelector('textarea[aria-label="ChatGPT에 전달할 GM 컨텍스트"]');
+    return Boolean(area && area.value.trim());
+  });
+  const gmContext = JSON.parse(await gmContextArea.inputValue());
+  assert.equal(gmContext.format, "wuxia-rpg-gm-context");
+  assert.equal(gmContext.expected_world_tick, uiRestored.worldTick);
+  assert.ok(gmContext.player_visible_state?.dashboard, "GM context omitted the public player dashboard");
+  assert.equal(Object.prototype.hasOwnProperty.call(gmContext, "snapshot"), false, "GM context exposed the complete engine snapshot");
+  assert.equal(Object.prototype.hasOwnProperty.call(gmContext, "state"), false, "GM context exposed the complete game state");
+
+  const gmCommandArea = page.locator('textarea[aria-label="ChatGPT 행동 명령 JSON"]');
+  const gmStatus = page.locator('[aria-label="ChatGPT GM 연동"] [role="status"]');
+  const gmCommandBase = {
+    format: "wuxia-rpg-gm-command",
+    format_version: 1,
+    rule_version: gmContext.rule_version,
+    world_version: gmContext.world_version,
+    rules_hash: gmContext.rules_hash,
+    expected_world_tick: gmContext.expected_world_tick
+  };
+  await gmCommandArea.fill(JSON.stringify({ ...gmCommandBase, action: "arbitrary_state_write", payload: {} }));
+  await page.getByRole("button", { name: "명령 검증 후 게임에 적용" }).click();
+  await page.waitForFunction(() => document.querySelector('[aria-label="ChatGPT GM 연동"] [role="status"]')?.textContent.includes("허용하지 않는 행동"));
+  let afterRejectedCommand = await page.evaluate(() => window.localGameEngine.snapshot());
+  assert.equal(afterRejectedCommand.state.world_tick_shijin, uiRestored.worldTick, "Unsupported GM action changed game time");
+
+  await gmCommandArea.fill(JSON.stringify({ ...gmCommandBase, action: "recover", payload: { activity: "rest", elapsed_shijin: 1, hidden_reward: 999 } }));
+  await page.getByRole("button", { name: "명령 검증 후 게임에 적용" }).click();
+  await page.waitForFunction(() => document.querySelector('[aria-label="ChatGPT GM 연동"] [role="status"]')?.textContent.includes("허용되지 않은 필드"));
+  afterRejectedCommand = await page.evaluate(() => window.localGameEngine.snapshot());
+  assert.equal(afterRejectedCommand.state.world_tick_shijin, uiRestored.worldTick, "GM payload with unknown fields changed game time");
+
+  await gmCommandArea.fill(JSON.stringify({ ...gmCommandBase, action: "recover", payload: { activity: "rest", elapsed_shijin: "1" } }));
+  await page.getByRole("button", { name: "명령 검증 후 게임에 적용" }).click();
+  await page.waitForFunction(() => document.querySelector('[aria-label="ChatGPT GM 연동"] [role="status"]')?.textContent.includes("1 이상의 정수"));
+  afterRejectedCommand = await page.evaluate(() => window.localGameEngine.snapshot());
+  assert.equal(afterRejectedCommand.state.world_tick_shijin, uiRestored.worldTick, "GM payload with an invalid numeric type changed game time");
 
   // A GitHub Pages project site is served below /<repository>/; verify relative
   // asset and Worker URLs from that subpath, not only from the origin root.
