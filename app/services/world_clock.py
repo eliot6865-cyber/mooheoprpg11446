@@ -7,7 +7,7 @@ from app.domain.calendar import (
     format_world_datetime,
     shijin_for_hour,
 )
-from app.domain.models import EventRecord, GameState, InjuryRecord
+from app.domain.models import CharacterRecord, EventRecord, GameState, InjuryRecord
 from app.services.npc_autonomy import advance_world_time
 
 
@@ -151,8 +151,16 @@ def _advance_shijin_status_durations(state: GameState, *, first_tick: int, last_
     })
 
 
+_INJURY_WORSENING_INTERVALS = {
+    "출혈": {"경미": 12, "중상": 8, "중증": 4},
+    "내상": {"경미": 18, "중상": 12, "중증": 6},
+    "장기 손상": {"경미": 24, "중상": 18, "중증": 12},
+}
+_INJURY_SEVERITY_ORDER = ("경미", "중상", "중증", "위중")
+
+
 def _advance_shijin_injury_effects(state: GameState, *, first_tick: int, last_tick: int) -> GameState:
-    """Apply only explicitly declared per-shijin HP/MP effects of active injuries."""
+    """Apply explicit injury HP/MP ticks and deterministic complication worsening."""
     if first_tick > last_tick:
         return state
     player = state.player
@@ -162,9 +170,11 @@ def _advance_shijin_injury_effects(state: GameState, *, first_tick: int, last_ti
     replacements = {}
     for original in characters:
         character = original
+        updated_injuries = []
         for raw_injury in original.injuries:
             injury = InjuryRecord.model_validate(raw_injury)
             if injury.status not in {"진행중", "치료중", "영구"}:
+                updated_injuries.append(injury)
                 continue
             effects = injury.effects
             hp_delta = effects.get("hp_per_shijin", 0)
@@ -172,8 +182,7 @@ def _advance_shijin_injury_effects(state: GameState, *, first_tick: int, last_ti
             for label, value in (("hp_per_shijin", hp_delta), ("mp_per_shijin", mp_delta)):
                 if isinstance(value, bool) or not isinstance(value, int) or value > 0:
                     raise ValueError(f"injury {label} must be a non-positive integer")
-            if hp_delta == 0 and mp_delta == 0:
-                continue
+            complication = effects.get("complication")
             for tick in range(first_tick, last_tick + 1):
                 before_hp, before_mp = character.hp, character.mp
                 update = {}
@@ -208,6 +217,54 @@ def _advance_shijin_injury_effects(state: GameState, *, first_tick: int, last_ti
                         },
                         result="명시된 시진당 부상 HP/MP 효과 적용",
                     ))
+
+                if injury.status != "진행중" or complication not in _INJURY_WORSENING_INTERVALS:
+                    continue
+                interval = _INJURY_WORSENING_INTERVALS[complication].get(injury.severity)
+                anchor = injury.last_worsened_at_shijin
+                if anchor is None:
+                    anchor = injury.occurred_at_shijin
+                if interval is None or anchor is None or tick - anchor < interval:
+                    continue
+                severity_index = _INJURY_SEVERITY_ORDER.index(injury.severity)
+                severity_after = _INJURY_SEVERITY_ORDER[min(severity_index + 1, len(_INJURY_SEVERITY_ORDER) - 1)]
+                incapacitated = injury.incapacitated or severity_after == "위중" or (
+                    severity_after == "중증" and injury.body_part in {"머리", "몸통"}
+                )
+                severity_before = injury.severity
+                injury = InjuryRecord.model_validate({
+                    **injury.model_dump(),
+                    "severity": severity_after,
+                    "last_worsened_at_shijin": tick,
+                    "incapacitated": incapacitated,
+                })
+                event_id = f"injury-worsening:{original.character_id}:{injury.injury_id}:{tick}"
+                if any(event.event_id == event_id for event in events):
+                    raise ValueError("injury worsening event ID already exists")
+                events.append(EventRecord(
+                    event_id=event_id,
+                    occurred_at=format_world_datetime(tick),
+                    location=character.location,
+                    cause=f"{character.name}의 {injury.name} 악화",
+                    related_entities=[character.character_id, injury.injury_id],
+                    actor_id=character.character_id,
+                    event_type="부상 악화",
+                    conditions={
+                        "injury_id": injury.injury_id,
+                        "complication": complication,
+                        "severity_before": severity_before,
+                        "severity_after": severity_after,
+                        "worsening_interval_shijin": interval,
+                        "last_worsened_at_shijin": tick,
+                    },
+                    result=f"{severity_before}에서 {severity_after}로 악화",
+                ))
+            updated_injuries.append(injury)
+        if updated_injuries != original.injuries:
+            character = CharacterRecord.model_validate({
+                **character.model_dump(),
+                "injuries": [injury.model_dump() for injury in updated_injuries],
+            })
         replacements[original.character_id] = character
     if player is not None:
         player = replacements[player.character_id]
