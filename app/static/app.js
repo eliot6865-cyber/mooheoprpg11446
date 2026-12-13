@@ -606,7 +606,11 @@
     weapon:"무기",weapon_name:"무기",currency:"보유 은자",currency_wen:"보유 은자",hp:"기혈",mp:"내력",ap:"행동력",
     max_hp:"최대 기혈",max_mp:"최대 내력",level:"단계",experience:"경험치",xp:"경험치",
     STR:"근력",AGI:"민첩",STA:"체력",DUR:"내구",SENSE:"감각",
-    id:"식별 번호",npc_id:"인물 번호",item_id:"물품 번호",quest_id:"의뢰 번호",martial_art_id:"무공 번호",
+    id:"기록 식별번호",npc_id:"인물 식별번호",item_id:"물품 식별번호",quest_id:"의뢰 식별번호",martial_art_id:"무공 식별번호",
+    messages:"서신·대화 기록",known_information:"확인한 정보",travel_records:"이동 기록",route_destinations:"이동 가능한 목적지",
+    available_quests:"수락 가능한 의뢰",participation_journal:"의뢰 참여 기록",public_rumors:"공개된 소문",public_factions:"공개 세력",
+    public_npc_profiles:"확인된 인물",family_history:"가문 기록",chronicle:"주인공 연대기",player_schedule:"주인공 일정",
+    information_id:"정보 기록 번호",request_id:"의뢰 번호",visibility:"공개 범위",verified:"확인 상태",
     title:"명칭",label:"명칭",description:"설명",status:"상태",state:"상태",type:"종류",category:"분류",
     quantity:"수량",count:"수량",weight:"무게",price:"가격",amount:"수량",created_at:"생성 시각",
     tick:"세계 시각",world_tick:"세계 시각",day:"일자",shijin:"시진",world_clock:"세계 시각",
@@ -622,6 +626,7 @@
   function renderReadableValue(value, key = "", depth = 0) {
     const wrap = document.createElement("div");
     wrap.className = depth === 0 ? "readable-section" : "readable-nested";
+    if (/(^|_)id$/.test(key) || key === "id") wrap.classList.add("readable-identifier");
     if (value === null || value === undefined || value === "") {
       const empty = document.createElement("p"); empty.className = "readable-empty"; empty.textContent = "기록 없음"; wrap.append(empty); return wrap;
     }
@@ -631,8 +636,8 @@
       value.forEach((item,index) => {
         const card=document.createElement("article"); card.className="readable-item";
         const heading=document.createElement("h4");
-        const candidate=item && typeof item==="object" ? (item.name || item.title || item.label || item.display_name || item.id) : null;
-        heading.textContent=String(candidate || (value.length>1 ? (index+1)+"번째 기록" : humanizeField(key)));
+        const candidate=item && typeof item==="object" ? (item.name || item.title || item.subject || item.quest_name || item.person_name || item.location_name || item.display_name) : null;
+        heading.textContent=String(candidate || (value.length>1 ? (humanizeField(key) || "기록")+" "+(index+1) : humanizeField(key)));
         card.append(heading);
         if(item && typeof item==="object") {
           Object.entries(item).filter(([k])=>!["name","title","label","display_name"].includes(k)).forEach(([k,v])=>card.append(renderReadableValue(v,k,depth+1)));
@@ -649,6 +654,7 @@
       const grid=document.createElement("div");grid.className="readable-fields";
       for(const [childKey,childValue] of entries){
         const field=document.createElement("section");field.className="readable-field";
+        if (/(^|_)(id|uuid)$/.test(childKey)) field.classList.add("readable-id-field");
         const label=document.createElement("span");label.className="readable-label";label.textContent=humanizeField(childKey);field.append(label);
         if(childValue && typeof childValue==="object") field.append(renderReadableValue(childValue,childKey,depth+1));
         else {const val=document.createElement("strong");val.className="readable-value";val.textContent=typeof childValue==="boolean"?(childValue?"예":"아니오"):String(childValue ?? "—");field.append(val);}
@@ -658,6 +664,51 @@
     }
     const p=document.createElement("p");p.className="readable-value";p.textContent=String(value);wrap.append(p);return wrap;
   }
+  const sceneImageCache = new Map();
+  let sceneImageRequest = 0;
+  async function renderContextImage(index) {
+    const requestId = ++sceneImageRequest;
+    const target = playerDataContent;
+    target.querySelector(".game-context-image")?.remove();
+    if (!playerReadModel || playerGameEnded) return;
+    const location = playerReadModel.character_sheet?.identity?.location;
+    const locationName = typeof location === "string" ? location : location?.label || location?.location_name || "";
+    const imageTopics = ["ancient Chinese mountain village landscape","ancient Chinese martial arts training","traditional Chinese medicine herbs","Chinese sword and martial arts","ancient Chinese armor and equipment","ancient Chinese market goods","ancient Chinese scholar portrait","Chinese martial arts scroll painting","traditional Chinese weapon collection","ancient Chinese mountain landscape","traditional Chinese historical relationship painting","Chinese martial arts duel painting","ancient Chinese clan ancestral hall","ancient Chinese mission notice","ancient Chinese city panorama","traditional Chinese tea house interior","ancient Chinese archive books","Chinese martial arts cultivation meditation","ancient Chinese market street","ancient Chinese mountain road","ancient Chinese wanted poster","traditional Chinese courtyard daily life","ancient Chinese battle strategy painting","traditional Chinese crafts workshop","ancient Chinese divination observation","ancient Chinese hidden mountain temple","ancient Chinese letter calligraphy","ancient Chinese family genealogy","ancient Chinese map scroll"];
+    const query = [imageTopics[index] || "ancient Chinese landscape", locationName].filter(Boolean).join(" ");
+    try {
+      let photo = sceneImageCache.get(index);
+      if (!photo) {
+        const params = new URLSearchParams({ action:"query", generator:"search", gsrsearch:query+" filetype:bitmap", gsrnamespace:"6", gsrlimit:"8", prop:"imageinfo", iiprop:"url|extmetadata", iiurlwidth:"1200", format:"json", origin:"*" });
+        const response = await fetch("https://commons.wikimedia.org/w/api.php?"+params.toString(), { headers:{ "Accept":"application/json" } });
+        if (!response.ok) throw new Error("이미지 검색 응답 오류");
+        const data = await response.json();
+        const pages = Object.values(data.query?.pages || {});
+        const chosen = pages.find(page => page.imageinfo?.[0]?.thumburl && page.imageinfo?.[0]?.descriptionurl);
+        if (!chosen) throw new Error("관련 이미지를 찾지 못했습니다.");
+        const info = chosen.imageinfo[0];
+        const meta = info.extmetadata || {};
+        photo = { src:info.thumburl, page:info.descriptionurl, title:chosen.title.replace(/^File:/,""), artist:(meta.Artist?.value || "").replace(/<[^>]*>/g,"").trim(), license:(meta.LicenseShortName?.value || "라이선스 정보 확인").replace(/<[^>]*>/g,"").trim() };
+        sceneImageCache.set(index,photo);
+      }
+      if (requestId !== sceneImageRequest || !target.isConnected) return;
+      const figure = document.createElement("figure");
+      figure.className = "game-context-image";
+      const img = document.createElement("img");
+      img.src = photo.src; img.alt = panels[index][0]+" 관련 장면 이미지"; img.loading = "lazy"; img.referrerPolicy = "no-referrer";
+      const caption = document.createElement("figcaption");
+      const link = document.createElement("a"); link.href = photo.page; link.target = "_blank"; link.rel = "noopener noreferrer"; link.textContent = "이미지 출처: "+photo.title;
+      caption.append(link);
+      if (photo.artist) caption.append(document.createTextNode(" · "+photo.artist));
+      caption.append(document.createTextNode(" · "+photo.license));
+      figure.append(img,caption);
+      target.prepend(figure);
+    } catch (error) {
+      if (requestId !== sceneImageRequest) return;
+      const note = document.createElement("p"); note.className = "game-context-image-fallback"; note.textContent = "현재 장면 이미지를 불러오지 못했습니다.";
+      target.prepend(note);
+    }
+  }
+
   function renderReadablePanel(value) {
     playerDataContent.replaceChildren();
     playerDataContent.classList.add("readable-panel");
@@ -817,14 +868,16 @@
   const gameSidebar = document.getElementById("game-sidebar");
   if (menuToggle && workspace && gameSidebar) {
     const setMenuOpen = (open) => {
-      workspace.classList.toggle("menu-collapsed", !open);
-      gameSidebar.hidden = !open;
-      menuToggle.setAttribute("aria-expanded", String(open));
-      menuToggle.setAttribute("aria-label", open ? "게임 메뉴 닫기" : "게임 메뉴 열기");
-      menuToggle.textContent = open ? "☰ 메뉴 닫기" : "☰ 메뉴 열기";
+      const shouldOpen = Boolean(open);
+      workspace.classList.toggle("menu-collapsed", !shouldOpen);
+      if (shouldOpen) gameSidebar.removeAttribute("hidden");
+      else gameSidebar.setAttribute("hidden", "");
+      menuToggle.setAttribute("aria-expanded", String(shouldOpen));
+      menuToggle.setAttribute("aria-label", shouldOpen ? "게임 메뉴 닫기" : "게임 메뉴 열기");
+      menuToggle.textContent = shouldOpen ? "☰ 메뉴 닫기" : "☰ 메뉴 열기";
     };
-    setMenuOpen(true);
-    menuToggle.addEventListener("click", () => setMenuOpen(gameSidebar.hidden));
+    setMenuOpen(!gameSidebar.hasAttribute("hidden"));
+    menuToggle.onclick = () => setMenuOpen(gameSidebar.hasAttribute("hidden"));
   }
 
   const nav = document.getElementById("panel-navigation");
@@ -1308,19 +1361,38 @@
   const pendingText = document.querySelector(".data-pending p");
   const pendingFootnote = document.querySelector(".pending-footnote");
 
+  const panelGroups = [
+    { title: "주인공", indexes: [0,1,2,3,4,5] },
+    { title: "도감", indexes: [6,7,8,9,10,12] },
+    { title: "전투와 임무", indexes: [11,13,22] },
+    { title: "강호와 인연", indexes: [14,15,20,26,27] },
+    { title: "성장과 생활", indexes: [17,18,21,23,24,25] },
+    { title: "탐험과 기록", indexes: [19,16,28] }
+  ];
   panels.forEach(([name, detail], index) => {
+    const group = panelGroups.find(item => item.indexes.includes(index));
+    let section = nav.querySelector(`[data-panel-group="${group.title}"]`);
+    if (!section) {
+      section = document.createElement("section");
+      section.className = "panel-group";
+      section.dataset.panelGroup = group.title;
+      const heading = document.createElement("h3");
+      heading.className = "panel-group-title";
+      heading.textContent = group.title;
+      section.append(heading);
+      nav.append(section);
+    }
     const button = document.createElement("button");
     button.type = "button";
     button.className = "panel-link";
     button.textContent = name;
+    button.dataset.panelIndex = String(index);
     button.setAttribute("aria-pressed", index === 0 ? "true" : "false");
     button.addEventListener("click", () => {
       const marketTool = document.getElementById("market-quote-tool");
       marketTool.hidden = index !== 18;
       currentPanelIndex = index;
-      nav.querySelectorAll(".panel-link").forEach((item) => {
-        item.setAttribute("aria-pressed", item === button ? "true" : "false");
-      });
+      nav.querySelectorAll(".panel-link").forEach(item => item.setAttribute("aria-pressed", item === button ? "true" : "false"));
       title.textContent = name;
       description.textContent = detail;
       breadcrumb.textContent = name;
@@ -1328,7 +1400,7 @@
       if (playerReadModel || index === 16 || index === 28) renderPlayerPanel(index);
       else playerDataPanel.hidden = true;
     });
-    nav.appendChild(button);
+    section.append(button);
   });
   description.textContent = panels[0][1];
 
