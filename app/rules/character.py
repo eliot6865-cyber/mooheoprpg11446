@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from enum import Enum
 
 from app.rules.calculations import CORE_STATS, apply_realm_advancement, validate_d100_roll
+from app.rules.combat import WEAPON_AFFINITY_ROLL_FIELDS
 
 
 class ConstitutionRarity(str, Enum):
@@ -218,7 +219,8 @@ CHARACTER_ROLL_FIELD_DICE = {
     "STA": 100,
     "DUR": 100,
     "SENSE": 100,
-    "weapon_affinity_roll": 100,
+    "weapon_affinity_roll": 100,  # legacy alias for old drafts and save compatibility
+    **{field: 100 for field in WEAPON_AFFINITY_ROLL_FIELDS.values()},
     "constitution_roll": 1000,
     "yin_yang_roll": 100,
 }
