@@ -603,10 +603,8 @@
   }
   async function loadStartingBackgrounds() {
     try {
-      const response = await fetch("/api/v1/campaign/blueprint", { headers: { Accept: "application/json" } });
-      if (!response.ok) throw new Error("시작 배경을 불러오지 못했습니다.");
-      const blueprint = await response.json();
-      startingBackgrounds = blueprint.starting_backgrounds || [];
+      const initialized = await window.localEngineReady;
+      startingBackgrounds = initialized.starting_backgrounds || [];
       backgroundSelect.replaceChildren();
       for (const item of startingBackgrounds) {
         const option = document.createElement("option");
@@ -615,13 +613,13 @@
         backgroundSelect.append(option);
       }
       renderStartingBackground();
-    } catch (_error) {
+    } catch (error) {
       backgroundSelect.replaceChildren();
       const option = document.createElement("option");
       option.value = "";
-      option.textContent = "시작 배경을 불러오지 못했습니다.";
+      option.textContent = "로컬 시작 배경을 불러오지 못했습니다.";
       backgroundSelect.append(option);
-      backgroundDetails.textContent = "API 연결을 확인해 주세요.";
+      backgroundDetails.textContent = error.message;
     }
   }
   backgroundSelect.addEventListener("change", renderStartingBackground);
@@ -643,67 +641,38 @@
 
   async function connectAccount() {
     try {
-      const response = await fetch("/api/v1/auth/me", {
-        headers: { Accept: "application/json" },
-        credentials: "same-origin"
-      });
-      if (response.status === 401) {
-        accountStatus.textContent = "로그인되지 않음";
-        loginButton.hidden = false;
-        logoutButton.hidden = true;
+      const initialized = await window.localEngineReady;
+      const engine = window.localGameEngine;
+      loginButton.hidden = true;
+      logoutButton.hidden = true;
+      const player = initialized.snapshot && initialized.snapshot.player;
+      if (player) {
+        playerReadModel = await engine.readPlayerView();
+        document.querySelector(".data-pending").hidden = true;
         campaignCreateCard.hidden = true;
+        accountStatus.textContent = "이 기기의 로컬 저장본에서 플레이 상태 복원됨";
+        renderPlayerPanel(0);
         return;
       }
-      if (!response.ok) throw new Error("계정 확인 실패");
-      const account = await response.json();
-      accountStatus.textContent = "카카오 계정 연결됨 · 캐릭터 생성 대기";
-      loginButton.hidden = true;
-      logoutButton.hidden = false;
-      const playerResponse = await fetch("/api/v1/player/view", {
-        headers: { Accept: "application/json" },
-        credentials: "same-origin"
-      });
-      if (playerResponse.ok) {
-        playerReadModel = await playerResponse.json();
-        document.querySelector(".data-pending").hidden = true;
-        accountStatus.textContent = "카카오 계정 · 플레이어 데이터 연결됨";
-        campaignCreateCard.hidden = true;
-        renderPlayerPanel(0);
-      } else if (playerResponse.status === 409) {
-        campaignCreateCard.hidden = false;
-        const draftResponse = await fetch("/api/v1/character-creation/draft", {
-          headers: { Accept: "application/json" }, credentials: "same-origin"
-        });
-        if (draftResponse.ok) {
-          const draftPayload = await draftResponse.json();
-          if (draftPayload.draft) {
-            displayCharacterCreationDraft(draftPayload);
-            accountStatus.textContent = "카카오 계정 연결됨 · 저장된 캐릭터 생성 초안 불러옴";
-          } else {
-            accountStatus.textContent = "카카오 계정 연결됨 · 첫 캐릭터 생성 가능";
-          }
-        } else {
-          accountStatus.textContent = "카카오 계정 연결됨 · 캐릭터 생성 초안 조회 실패";
-        }
-      } else if (playerResponse.status === 503) {
-        campaignCreateCard.hidden = true;
-        accountStatus.textContent = "저장본 복원 검증 대기 · 저장 목록 확인 가능";
-        renderPlayerPanel(16);
+      campaignCreateCard.hidden = false;
+      const draftPayload = await engine.previewCharacterCreationDraft();
+      if (draftPayload && draftPayload.draft) {
+        displayCharacterCreationDraft(draftPayload);
+        accountStatus.textContent = "로컬 저장된 캐릭터 생성 초안 복원됨";
       } else {
-        accountStatus.textContent = "카카오 계정 연결됨 · 플레이어 조회 대기";
+        accountStatus.textContent = "새 로컬 캠페인 · 캐릭터 생성 대기";
       }
-    } catch (_error) {
-      accountStatus.textContent = "계정 연결 상태 확인 실패";
+    } catch (error) {
+      accountStatus.textContent = "로컬 게임 연결 실패: " + error.message;
+      loginButton.hidden = true;
+      logoutButton.hidden = true;
+      campaignCreateCard.hidden = true;
     }
   }
-
   campaignCreateForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (!campaignCreateForm.reportValidity()) return;
-    if (!backgroundSelect.value) {
-      campaignCreateResult.textContent = "시작 배경을 먼저 선택해 주세요.";
-      return;
-    }
+    if (!backgroundSelect.value) { campaignCreateResult.textContent = "시작 배경을 먼저 선택해 주세요."; return; }
     const values = new FormData(campaignCreateForm);
     const payload = {
       background_id: backgroundSelect.value,
@@ -712,27 +681,19 @@
       gender: String(values.get("gender")).trim()
     };
     campaignCreateSubmit.disabled = true;
-    campaignCreateResult.textContent = "서버에서 캐릭터를 생성하고 있습니다...";
+    campaignCreateResult.textContent = "브라우저 로컬 엔진에서 캐릭터 생성 초안을 만드는 중...";
     try {
-      const response = await fetch("/api/v1/character-creation/draft", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        credentials: "same-origin",
-        body: JSON.stringify(payload)
-      });
-      const result = await response.json();
-      if (!response.ok) {
-        throw new Error(typeof result.detail === "string" ? result.detail : JSON.stringify(result.detail));
-      }
+      const initialized = await window.localEngineReady;
+      await window.localGameEngine.createDraft({ ...payload, expected_world_tick: initialized.snapshot.state.world_tick_shijin });
+      const result = await window.localGameEngine.previewCharacterCreationDraft();
       displayCharacterCreationDraft(result);
-      campaignCreateResult.textContent = "생성 초안을 계정 세션에 저장했습니다. 판정 결과를 확인하고 최대 2개 항목까지 재굴림할 수 있습니다.";
+      campaignCreateResult.textContent = "캐릭터 생성 초안을 이 기기의 브라우저 저장소에 저장했습니다. 판정 결과를 확인하고 최대 2개 항목까지 재굴림할 수 있습니다.";
     } catch (error) {
-      campaignCreateResult.textContent = `캐릭터 생성 실패: ${error.message}`;
+      campaignCreateResult.textContent = "캐릭터 생성 실패: " + error.message;
     } finally {
       campaignCreateSubmit.disabled = Boolean(characterCreationDraft);
     }
   });
-
   injuryTreatmentTarget.addEventListener("change", populateSelectedInjuryConditions);
 
   injuryConditionForm.addEventListener("submit", async (event) => {
@@ -1476,31 +1437,19 @@
 
   async function connectApi() {
     try {
-      const [blueprintResponse, readinessResponse] = await Promise.all([
-        fetch("/api/v1/campaign/blueprint", { headers: { Accept: "application/json" } }),
-        fetch("/api/v1/runtime/readiness", { headers: { Accept: "application/json" } })
-      ]);
-      if (!blueprintResponse.ok || !readinessResponse.ok) {
-        throw new Error("API response was not successful");
-      }
-      const blueprint = await blueprintResponse.json();
-      const readiness = await readinessResponse.json();
-      connection.textContent = readiness.playable_beta
-        ? "게임 세션 연결"
-        : "API 연결됨 · 캠페인 시작 전";
-      pendingTitle.textContent = "신규 캠페인 시작 준비";
-      pendingText.textContent =
-        `정본 시작 시점은 ${blueprint.start.gregorian.replace("T", " ")} (${blueprint.start.shijin}), ${blueprint.start.dynasty} ${blueprint.start.emperor} · ${blueprint.start.reign}입니다. 플레이어 캐릭터와 초기 세계 상태는 아직 생성되지 않았습니다.`;
-      const blockerMessages = readiness.blocker_messages || {};
-      pendingFootnote.textContent =
-        `실제 플레이 전 남은 연동: ${readiness.blockers.map((code) => blockerMessages[code] || code).join(" / ")} 이 화면은 임의의 캐릭터·NPC·수치 데이터를 만들지 않습니다.`;
-    } catch (_error) {
-      connection.textContent = "게임 API 연결 실패";
-      pendingTitle.textContent = "게임 데이터 연결 대기";
-      pendingText.textContent = "캠페인 API에 연결하지 못했습니다. 캐릭터와 세계 데이터는 표시하지 않습니다.";
+      const initialized = await window.localEngineReady;
+      const start = initialized.start;
+      connection.textContent = "브라우저 로컬 엔진 연결";
+      pendingTitle.textContent = "로컬 캠페인 시작 준비";
+      pendingText.textContent = "정본 시작 시점은 " + start.gregorian.replace("T", " ") + " (" + start.shijin + "), " + start.dynasty + " " + start.emperor + " · " + start.reign + "입니다. 게임 상태와 저장은 이 기기에서 처리됩니다.";
+      pendingFootnote.textContent = "플레이 중에만 세계 시간이 진행됩니다. 같은 기기는 브라우저 저장을 사용하고, 다른 기기로 옮길 때는 세이브 파일을 사용합니다. 서버 계정이나 클라우드 동기화는 사용하지 않습니다.";
+    } catch (error) {
+      connection.textContent = "로컬 게임 엔진 초기화 실패";
+      pendingTitle.textContent = "게임 엔진을 시작하지 못했습니다.";
+      pendingText.textContent = error.message;
+      pendingFootnote.textContent = "정적 게임 파일과 브라우저 호환성을 확인해야 합니다.";
     }
   }
-
   const marketForm = document.getElementById("market-quote-form");
   const marketResult = document.getElementById("market-quote-result");
 
@@ -1677,52 +1626,32 @@
   characterRerollButton.addEventListener("click", async () => {
     if (!characterCreationDraft) return;
     characterRerollButton.disabled = true;
-    characterDraftStatus.textContent = "서버 보안 난수로 재굴림 중...";
+    characterDraftStatus.textContent = "로컬 엔진에서 주사위 재굴림 중...";
     try {
-      const response = await fetch("/api/v1/character-creation/draft/reroll", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        credentials: "same-origin",
-        body: JSON.stringify({
-          field: characterRerollField.value,
-          expected_world_tick: characterCreationDraft.created_at_shijin
-        })
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(typeof result.detail === "string" ? result.detail : JSON.stringify(result.detail));
-      displayCharacterCreationDraft(result);
+      await window.localGameEngine.reroll(characterRerollField.value, characterCreationDraft.created_at_shijin);
+      displayCharacterCreationDraft(await window.localGameEngine.previewCharacterCreationDraft());
     } catch (error) {
-      characterDraftStatus.textContent = `재굴림 실패: ${error.message}`;
+      characterDraftStatus.textContent = "재굴림 실패: " + error.message;
       characterRerollButton.disabled = false;
     }
   });
-
   characterConfirmButton.addEventListener("click", async () => {
     if (!characterCreationDraft) return;
     characterConfirmButton.disabled = true;
-    characterDraftStatus.textContent = "저장된 판정 결과로 초기 세계를 구성하고 있습니다...";
+    characterDraftStatus.textContent = "정본 규칙으로 초기 세계를 구성하고 로컬 저장 중...";
     try {
-      const response = await fetch("/api/v1/character-creation/confirm", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        credentials: "same-origin",
-        body: JSON.stringify({ expected_world_tick: characterCreationDraft.created_at_shijin })
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(typeof result.detail === "string" ? result.detail : JSON.stringify(result.detail));
+      await window.localGameEngine.confirm(characterCreationDraft.created_at_shijin);
       characterCreationDraft = null;
-      playerReadModel = result.player;
+      playerReadModel = await window.localGameEngine.readPlayerView();
       campaignCreateCard.hidden = true;
       document.querySelector(".data-pending").hidden = true;
-      const seed = result.world_seed || {};
-      accountStatus.textContent = `캐릭터 생성 완료 · NPC ${seed.npc_count || 0}명 · 세력 ${seed.faction_count || 0}개 · 계정별 자동 저장`;
+      accountStatus.textContent = "캐릭터 생성 완료 · 로컬 세계 초기화 및 자동 저장 완료";
       renderPlayerPanel(0);
     } catch (error) {
-      characterDraftStatus.textContent = `캐릭터 확정 실패: ${error.message}`;
+      characterDraftStatus.textContent = "캐릭터 확정 실패: " + error.message;
       characterConfirmButton.disabled = false;
     }
   });
-
   const randomRollButton = document.getElementById("random-character-roll");
   randomRollButton.addEventListener("click", async () => {
     const weaponType = String(new FormData(previewForm).get("weapon_type") || "").trim();
