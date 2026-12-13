@@ -265,6 +265,34 @@ def get_player_character_codex(state: GameState) -> list[dict[str, Any]]:
     return sorted(result, key=lambda item: (item["name"], item["character_id"]))
 
 
+def get_player_nearby_known_npcs(state: GameState) -> list[dict[str, Any]]:
+    """Expose only already-known public NPC profiles physically at the player's location."""
+    player_id = _require_player(state)
+    player_location_id = _location_id_for_view(state.player.location)
+    if player_location_id is None:
+        return []
+    known_profiles = {
+        item["character_id"]: item
+        for item in get_player_character_codex(state)
+    }
+    result = []
+    for npc in state.npcs:
+        if npc.character_id not in known_profiles:
+            continue
+        if _location_id_for_view(npc.location) != player_location_id:
+            continue
+        if (
+            npc.life_status == "사망"
+            or (
+                isinstance(npc.life_status, dict)
+                and npc.life_status.get("status") == "사망"
+            )
+        ):
+            continue
+        result.append(deepcopy(known_profiles[npc.character_id]))
+    return sorted(result, key=lambda item: (item["name"], item["character_id"]))
+
+
 def get_player_faction_codex(state: GameState) -> list[dict[str, Any]]:
     """Return public faction directory fields only; exclude private strength/assets."""
     _require_player(state)
@@ -838,6 +866,7 @@ def get_player_read_model(state: GameState) -> dict[str, Any]:
         "quest_journal": get_player_quest_journal(state),
         "relationships": get_player_relationships(state),
         "character_codex": get_player_character_codex(state),
+        "nearby_known_npcs": get_player_nearby_known_npcs(state),
         "faction_codex": get_player_faction_codex(state),
         "family_history": get_player_family_history(state),
         "known_information": get_player_known_information(state),
@@ -883,6 +912,7 @@ __all__ = [
     "get_player_quest_journal",
     "get_player_relationships",
     "get_player_character_codex",
+    "get_player_nearby_known_npcs",
     "get_player_faction_codex",
     "get_player_family_history",
     "get_player_known_information",
