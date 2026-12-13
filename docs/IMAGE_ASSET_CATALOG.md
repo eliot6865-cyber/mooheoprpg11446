@@ -273,3 +273,26 @@
 | AI-generated xianxia icon collections | 현대 디지털 그림이라도 AI 제작이면 기존 승인 조건에 따라 게임 적용 후보에서 제외 |
 
 이 정정 이후에는 과거 수묵화/유물 후보를 새 현대 일러스트 후보 수량에 합산하지 않는다. 현대 디지털 일러스트의 실제 후보가 적더라도 고전 그림이나 사진으로 수량을 부풀리지 않고, 작가·제작 방식·권리 상태가 확인되는 신규 자료를 계속 탐색한다.
+
+
+## 현대 2D 디지털 일러스트 후보 — 2차 수집분 (개별 파일 수와 용도 분리)
+
+| 임시 분류 | 작품/팩 | 출처 | 확인된 권리 상태 | 제작 방식·적합도·처리 |
+|---|---|---|---|---|
+| 아이템·장비 | Fantasy RPG Icons (Drummyfish, 32 icons) | https://opengameart.org/content/fantasy-rpg-icons-0 | CC0 | 작가 설명상 GIMP 마우스 수작업, AI 미사용. 128×128 개별 아이콘. 검·도끼·망치·방어구·물약·책 등. 서양 판타지 형태가 많아 동양풍과 맞는 물건만 선별 |
+| 아이템·장비 | Fantasy RPG Icons 2 (Drummyfish, 16 icons) | https://opengameart.org/content/fantasy-rpg-icons-2 | CC0 | GIMP 수작업, AI 미사용. 128×128 개별 아이콘. 검·단검·물약·화폐·마법 아이콘 등. 기존 32종 팩과 같은 작가의 별도 팩 |
+| 아이템·장비 | Fantasy RPG Icons 3 (Drummyfish, 12 icons) | https://getassetpack.com/asset/oga-fantasy-rpg-icons-3 | CC0로 표시, 원본 OpenGameArt 파일 페이지/배포 파일에서 재확인 필요 | 작가의 GIMP 수작업 및 AI 미사용 고지. 128×128 아이콘 12종. 무기·방패·바위·잎·갑옷 등. 게임 아이템에 어울리는 개별 파일만 선별 |
+| 아이템·장비 | 2D RPG Item Icons — Layered PSD & Transparent PNG Pack (4 props) | https://unmerge-team.itch.io/2d-rpg-item-icons-layered-psd-transparent-png-pack-cc0-free | CC0 1.0 | 페이지에 생성형 AI 미사용 고지. 1024×1024, 검·방패·물약병·보물상자 4개, 개별 투명 PNG/레이어 PSD. 아이템 형태는 선명하나 서양 판타지 요소가 있어 동양풍 적합도 검토 필요 |
+| 무공·자세 참고 | 414 Pose Drawings (Koosu / Shisei) | https://www.koosu.io/pose-reference | CC0 1.0 | 얼굴 없는 인체 포즈 414개 도면. 다양한 각도·자세. 게임 아트가 아니라 원화가 참고용이므로 무공 일러스트 자산 수에는 포함하지 않음 |
+| 무공·자세 참고 | Meshy Pose Reference | https://www.meshy.ai/pose-reference | CC0 1.0으로 안내 | 조작 가능한 3D 마네킹 포즈 참고 도구. 렌더 이미지는 현대 2D 일러스트가 아니므로 수집 후보 수에는 미포함, 포즈 참고 도구로만 기록 |
+| 배경·환경 | Fantasy RPG Background (AliHamieh) | https://opengameart.org/content/fantasy-rpg-background | CC0 | 작가가 IbisPaint X로 직접 그린 2D 페인팅, 실제 사진에서 영감을 얻었다고 설명. 단일 판타지 배경. 동양 무협풍과의 일치도는 낮아 색감·레이어 참고용 |
+| 인물·초상 | Fantasy Character Portraits (142 portraits + 23 heroes, Torpil Studio) | https://torpilstudio.itch.io/fantasy-character-portraits | 원본 작품 CC0라고 배포 페이지에 기재. 현재 팩은 유료이며 무비용 프로젝트의 실제 취득/사용 후보가 아님 | 수작업 핸드페인팅 원본이며 AI 생성 이미지는 없다고 명시. 142 초상+23 영웅 일러스트 규모의 시각 참고 가치가 있으나, 서양 중세 판타지풍이며 유료 팩. 구매하지 않고 공개 미리보기만 참고. 실제 게임 적용 후보로 세지 않음 |
+
+### 2차 수집분 판정 메모
+
+- Drummyfish 3개 팩은 개별 파일 수가 32+16+12로 표기되어 총 60개 아이콘 파일 규모다. 그러나 세부 파일을 실제 압축파일에서 확인하기 전에는 중복·변형·스프라이트시트 여부를 최종 정산하지 않는다. 60개를 모두 무기 또는 모두 아이템으로 한쪽에 합산하지 않는다.
+- Unmerge 팩은 4개 개별 물품이며 CC0 및 AI 미사용 고지가 있으나, 게임의 기존 아이템 화풍과 맞는지 확인하기 전에는 후보 등록만 유지한다.
+- Koosu의 414개는 포즈 도면이지 완성 무공 일러스트가 아니다. 무공 원화 참고 자료로만 분리한다.
+- Torpil Studio의 인물 팩은 수작업·CC0 원본이라는 설명과 규모는 유의미하지만 유료이므로 프로젝트의 무지출 조건에 따라 구매·다운로드하지 않는다. 공개된 미리보기만 스타일 참고용으로 취급한다.
+- AI 보조 고지가 있는 Songshan Theme Pack 및 Xuanhuan Mood Art는 현대 동양 판타지풍이라도 기존 AI 이미지 금지 지시 때문에 제외한다. 유료이기도 한 자료는 무지출 조건으로 구매하지 않는다.
+- 357개 무기 팩, 50개 무기 팩 등 AI 보조 고지가 있는 최근 상품도 그림체가 적합해 보여도 제외한다.
