@@ -982,10 +982,12 @@ def resolve_attack_action(
         for participant_id in encounter.participant_ids
         if _side_for(encounter, participant_id) != _side_for(encounter, actor_id)
     }
+    incapacitated_ids = _incapacitated_character_ids(intermediate)
     surviving_opposing_sides = {
         _side_for(encounter, participant_id)
         for participant_id in living_ids
         if participant_id in encounter.participant_ids
+        and participant_id not in incapacitated_ids
         and _side_for(encounter, participant_id) in opposing_sides
     }
     ended = not surviving_opposing_sides
