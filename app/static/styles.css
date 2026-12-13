@@ -880,3 +880,53 @@ body:not(.game-active) #character-draft-controls { background:rgba(10,15,22,.48)
   body:not(.game-active) .data-pending .preview-actions { flex-direction:column; }
   body:not(.game-active) .data-pending .preview-actions .preview-submit { width:100%; margin-top:8px; }
 }
+
+
+/* AI GM is a primary play action, not a hidden help-only feature. */
+.ai-gm-shortcut {
+  min-height:44px; padding:9px 15px; border:1px solid rgba(232,199,143,.7);
+  border-radius:8px; background:linear-gradient(135deg,#e2c28e,#bd965e);
+  color:#1c1b18; font-weight:800; white-space:nowrap; cursor:pointer;
+  box-shadow:0 3px 12px rgba(0,0,0,.18);
+}
+.ai-gm-shortcut:hover { filter:brightness(1.08); }
+.ai-gm-shortcut:focus-visible { outline:2px solid #f2d9ac; outline-offset:3px; }
+.ai-gm-shortcut[hidden] { display:none !important; }
+
+/* Dice inputs are grouped by meaning and remain easy to scan on phones. */
+#character-roll-preview-form { display:flex; flex-direction:column; gap:14px; }
+#character-roll-preview-form .roll-section {
+  min-width:0; margin:0; padding:15px; border:1px solid rgba(190,160,111,.34);
+  border-radius:10px; background:rgba(10,16,24,.48);
+}
+#character-roll-preview-form .roll-section legend {
+  padding:0 8px; color:#f0d5a6; font-size:14px; font-weight:800; letter-spacing:.02em;
+}
+#character-roll-preview-form .roll-section-note {
+  margin:0 0 12px; color:#c5ced9; font-size:12px; line-height:1.7;
+}
+#character-roll-preview-form .roll-grid { gap:10px; }
+#character-roll-preview-form .roll-grid label {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center;
+  gap:5px 8px; padding:10px; border:1px solid rgba(116,132,151,.32);
+  border-radius:8px; background:rgba(28,37,49,.72); color:#f0eee8;
+  font-size:13px; font-weight:700;
+}
+#character-roll-preview-form .roll-grid label span {
+  color:#d9b779; font-size:10px; font-weight:800; letter-spacing:.04em;
+}
+#character-roll-preview-form .roll-grid input {
+  grid-column:1 / -1; min-height:44px; padding:9px 11px;
+  border:1px solid #65758a; border-radius:7px; background:#0d1520;
+  color:#fff; font-size:16px; font-weight:800; font-variant-numeric:tabular-nums;
+}
+#character-roll-preview-form .roll-grid input:focus-visible {
+  outline:2px solid #e5c48d; outline-offset:2px;
+}
+@media(max-width:520px) {
+  #character-roll-preview-form .roll-section { padding:12px; }
+  #character-roll-preview-form .roll-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  #character-roll-preview-form .roll-grid label { padding:8px; font-size:12px; }
+  #character-roll-preview-form .roll-grid-affinity { grid-template-columns:1fr; }
+  .ai-gm-shortcut { min-height:40px; padding:8px 11px; font-size:12px; }
+}
