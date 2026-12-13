@@ -29,6 +29,9 @@ jobs:
       - name: Package browser Python engine
         run: python3 scripts/build_browser_engine.py
 
+      - name: Build static site for free hosting validation
+        run: python3 scripts/build_static_site.py
+
       - name: Check browser JavaScript syntax
         run: |
           node --check app/static/app.js
