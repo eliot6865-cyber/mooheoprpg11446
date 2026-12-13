@@ -20,6 +20,10 @@ dev = [
   "httpx2>=2.18,<3.0",
 ]
 
+[tool.setuptools.packages.find]
+include = ["app*"]
+exclude = ["cloudflare*", "tests*"]
+
 [tool.setuptools.package-data]
 app = ["static/*.html", "static/*.js", "static/*.css"]
 
