@@ -72,6 +72,7 @@ def evaluate_quest_objective(state: GameState, quest_id: str, *, actor_id: str |
         return _unsupported("unsupported_quest_conditions")
     if quest.restrictions not in (None, {}, [], ""):
         return _unsupported("unsupported_quest_restrictions")
+    objective_start_tick = None
     if quest.deadline not in (None, {}, [], ""):
         if (
             isinstance(quest.deadline, bool)
@@ -92,7 +93,8 @@ def evaluate_quest_objective(state: GameState, quest_id: str, *, actor_id: str |
         )
         if participation is None:
             return _unsupported("missing_active_quest_participation")
-        expires_at = participation.accepted_at_shijin + quest.deadline
+        objective_start_tick = participation.accepted_at_shijin
+        expires_at = objective_start_tick + quest.deadline
         if state.world_tick_shijin >= expires_at:
             return _unsupported("quest_deadline_expired")
 
@@ -156,7 +158,11 @@ def evaluate_quest_objective(state: GameState, quest_id: str, *, actor_id: str |
             if result_equals is not None and event.result != result_equals:
                 continue
             tick = _event_tick(event.occurred_at)
-            if tick is None or tick > state.world_tick_shijin:
+            if (
+                tick is None
+                or tick > state.world_tick_shijin
+                or (objective_start_tick is not None and tick < objective_start_tick)
+            ):
                 continue
             matching_ids.add(event.event_id)
         ids = sorted(matching_ids)

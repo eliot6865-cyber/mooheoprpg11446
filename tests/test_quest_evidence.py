@@ -349,3 +349,25 @@ def test_malformed_or_nonpositive_quest_deadline_remains_unconfirmed(deadline):
     )
     assert result["status"] == "미확정"
     assert result["reason"] == "unsupported_quest_deadline"
+
+
+def test_deadline_evidence_must_be_created_after_participation_acceptance():
+    prior_event = _event(
+        related_entities=["quest-1", "opportunity-1", "player-1"],
+        quest_id="quest-1",
+        actor_id="player-1",
+        conditions={"actor_id": "player-1", "quest_id": "quest-1"},
+    )
+    state = _state(deadline=2, events=[prior_event], tick=1).model_copy(update={
+        "quest_participations": [
+            QuestParticipationRecord(
+                quest_id="quest-1",
+                character_id="player-1",
+                accepted_at_shijin=1,
+                status="진행중",
+            )
+        ]
+    })
+    result = evaluate_quest_objective(state, "quest-1", actor_id="player-1")
+    assert result["status"] == "불충족"
+    assert result["reason"] == "required_evidence_count_not_met"
