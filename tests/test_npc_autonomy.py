@@ -4296,3 +4296,17 @@ def test_npc_hostility_does_not_start_combat_for_separated_or_incapacitated_npcs
         incapacitated, current_shijin=5, occurred_at="서기 900년 1월 1일 축시",
     )
     assert updated.combat_encounters == []
+
+
+
+def test_world_clock_starts_event_backed_npc_hostility_encounter():
+    state = npc_hostility_state(hostility=90)
+    updated = advance_world_time(
+        state,
+        elapsed_shijin=1,
+        occurred_at_by_tick={6: "서기 900년 1월 1일 축시"},
+        world_preconditions_by_tick={},
+    )
+    assert updated.world_tick_shijin == 6
+    assert len(updated.combat_encounters) == 1
+    assert updated.combat_encounters[0].status == "진행중"
