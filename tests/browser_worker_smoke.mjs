@@ -48,6 +48,7 @@ const fixture = `<!doctype html>
     document.body.dataset.status = status;
   };
   let engine;
+  let stage = "initial_initialize";
   try {
     engine = new LocalGameEngine();
     const initialized = await engine.initialize();
@@ -84,6 +85,7 @@ const fixture = `<!doctype html>
     if (storedDraft?.draft_id !== draft.state.character_creation_draft.draft_id) {
       throw new Error("Local draft reader did not return the active character draft");
     }
+    stage = "draft_resume_initialize";
     engine.terminate();
     engine = new LocalGameEngine();
     const resumedDraft = await engine.initialize();
@@ -139,6 +141,7 @@ const fixture = `<!doctype html>
     if (beforeRestart.state.player?.name !== "브라우저 Worker 검증인") {
       throw new Error("Rejected import changed the active session");
     }
+    stage = "final_save_resume_initialize";
     engine.terminate();
     await new Promise(resolve => setTimeout(resolve, 50));
     engine = new LocalGameEngine();
@@ -154,7 +157,7 @@ const fixture = `<!doctype html>
       playerName: resumed.snapshot.state.player.name
     });
   } catch (error) {
-    report("failed", { error: error?.stack || String(error) });
+    report("failed", { stage, error: error?.stack || String(error) });
   } finally {
     engine?.terminate();
   }
