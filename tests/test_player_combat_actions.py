@@ -384,6 +384,105 @@ def test_player_selects_successful_evasion_and_server_skips_critical_roll(monkey
     assert result.combat_encounters[0].ap_remaining["player"] == 1
 
 
+def test_player_can_block_an_incoming_attack_with_owned_defense_technique(monkeypatch):
+    from app.domain.models import TechniqueRecord
+
+    monkeypatch.setattr("app.services.player_combat_actions.secrets.randbelow", lambda upper: 99)
+    session = npc_attack_session()
+    state = session.snapshot()
+    block_art = MartialArtRecord(
+        martial_art_id="player-blocking",
+        name="철벽검",
+        category="방어공",
+        grade="일반",
+        overall_mastery_stars=2,
+        techniques=[TechniqueRecord(
+            technique_id="block-tech",
+            name="철벽",
+            kind="막기",
+            ap_cost=1,
+            mp_cost=8,
+            mastery_stars=2,
+        )],
+    )
+    player = state.player.model_copy(update={"martial_arts": [*state.player.martial_arts, block_art]})
+    session = GameSession(state.model_copy(update={"player": player}))
+    actions = PlayerCombatActions(session)
+    actions.take_npc_turn(encounter_id="npc-fight", expected_world_tick=7)
+    before_mp = session.snapshot().player.mp
+    result = actions.respond_to_npc_attack(
+        encounter_id="npc-fight", response="block",
+        martial_art_id="player-blocking", technique_id="block-tech",
+        expected_world_tick=7,
+    )
+    action = result.combat_actions[-1]
+    assert action.defense_type == "막기"
+    assert action.defense_roll == 100
+    assert action.defense_succeeded is True
+    assert action.defense_martial_art_id == "player-blocking"
+    assert action.defense_technique_id == "block-tech"
+    assert action.defender_ap_spent == 1
+    assert result.player.mp < before_mp
+    assert result.player.hp < 100
+    assert result.combat_encounters[0].ap_remaining["player"] == 1
+
+
+def test_failed_parry_still_spends_ap_and_mp_without_manual_defense(monkeypatch):
+    from app.domain.models import TechniqueRecord
+
+    rolls = iter([99, 0, 99])
+    monkeypatch.setattr("app.services.player_combat_actions.secrets.randbelow", lambda upper: next(rolls))
+    session = npc_attack_session()
+    state = session.snapshot()
+    parry_art = MartialArtRecord(
+        martial_art_id="player-parrying",
+        name="유수검",
+        category="방어공",
+        grade="고급",
+        overall_mastery_stars=1,
+        techniques=[TechniqueRecord(
+            technique_id="parry-tech",
+            name="유수",
+            kind="흘리기",
+            ap_cost=1,
+            mp_cost=6,
+            mastery_stars=1,
+        )],
+    )
+    player = state.player.model_copy(update={"martial_arts": [*state.player.martial_arts, parry_art]})
+    session = GameSession(state.model_copy(update={"player": player}))
+    actions = PlayerCombatActions(session)
+    actions.take_npc_turn(encounter_id="npc-fight", expected_world_tick=7)
+    before_mp = session.snapshot().player.mp
+    result = actions.respond_to_npc_attack(
+        encounter_id="npc-fight", response="parry",
+        martial_art_id="player-parrying", technique_id="parry-tech",
+        expected_world_tick=7,
+    )
+    action = result.combat_actions[-1]
+    assert action.defense_type == "흘리기"
+    assert action.defense_roll == 1
+    assert action.defense_succeeded is False
+    assert action.defender_ap_spent == 1
+    assert result.player.mp < before_mp
+    assert result.combat_encounters[0].ap_remaining["player"] == 1
+
+
+def test_block_and_parry_require_matching_owned_technique_without_mutation(monkeypatch):
+    monkeypatch.setattr("app.services.player_combat_actions.secrets.randbelow", lambda upper: 99)
+    session = npc_attack_session()
+    actions = PlayerCombatActions(session)
+    actions.take_npc_turn(encounter_id="npc-fight", expected_world_tick=7)
+    before = session.snapshot()
+    with pytest.raises(ValueError, match="matching defensive technique"):
+        actions.respond_to_npc_attack(
+            encounter_id="npc-fight", response="parry",
+            martial_art_id="player-footwork", technique_id="missing",
+            expected_world_tick=7,
+        )
+    assert session.snapshot() == before
+
+
 def test_player_can_stand_and_accept_incoming_attack(monkeypatch):
     import app.services.player_combat_actions as combat_module
 
