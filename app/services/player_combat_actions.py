@@ -4,6 +4,7 @@ Combat setup and attack resolution remain server-authoritative. Player requests
 never supply dice, NPC decisions, event IDs, or timestamps.
 """
 import secrets
+from decimal import Decimal, ROUND_CEILING
 from uuid import uuid4
 
 from app.domain.calendar import format_world_datetime
@@ -14,6 +15,11 @@ from app.rules.calculations import (
 )
 from app.services.combat import (
     _movement_mastery,
+    _side_for,
+    _characters,
+    _incapacitated_character_ids,
+    _next_turn,
+    _advance_combat_round_statuses,
     activate_active_defense,
     activate_passive_defense,
     resolve_attack_action,
@@ -28,6 +34,7 @@ from app.rules.combat import (
     calculate_technique_mp_cost,
     spend_action_resources,
     validate_technique_ap_cost,
+    calculate_retreat_success_chance,
 )
 from app.services.session import GameSession
 from app.services.quest_evidence import attach_quest_evidence_context
@@ -345,6 +352,271 @@ class PlayerCombatActions:
             expected_world_tick=expected_world_tick,
         )
 
+
+    def retreat(
+        self,
+        *,
+        encounter_id: str,
+        destination_location_id: str,
+        expected_world_tick: int | None = None,
+    ) -> GameState:
+        """Attempt a player retreat; a successful D100 escape ends combat and starts travel."""
+        if not isinstance(destination_location_id, str) or not destination_location_id.strip():
+            raise ValueError("retreat destination location ID is required")
+
+        def transition(state: GameState) -> GameState:
+            if state.player is None:
+                raise ValueError("player character has not been created")
+            player = state.player
+            encounter = next(
+                (item for item in state.combat_encounters if item.encounter_id == encounter_id),
+                None,
+            )
+            if encounter is None or encounter.status != "진행중":
+                raise ValueError("active combat encounter not found")
+            if encounter.current_actor_id != player.character_id:
+                raise ValueError("it is not the player's turn")
+            if encounter.pending_attack is not None:
+                raise ValueError("resolve the pending incoming attack before retreating")
+            origin = (
+                player.location if isinstance(player.location, str)
+                else player.location.get("location_id") or player.location.get("place")
+                if isinstance(player.location, dict) else None
+            )
+            if not isinstance(origin, str) or not origin:
+                raise ValueError("player current location is not resolved")
+            if origin != encounter.location_id:
+                raise ValueError("player must retreat from the active encounter location")
+            if destination_location_id == origin:
+                raise ValueError("retreat destination must differ from the current location")
+
+            side_ids = (
+                set(encounter.side_by_participant.values())
+                if encounter.side_by_participant
+                else set(encounter.participant_ids)
+            )
+            if len(side_ids) != 2:
+                raise ValueError("retreat resolution currently requires exactly two opposing sides")
+            player_side = _side_for(encounter, player.character_id)
+            opposing_side = next(side_id for side_id in side_ids if side_id != player_side)
+
+            characters = {item.character_id: item for item in _characters(state)}
+            incapacitated = _incapacitated_character_ids(state)
+            opponents = [
+                characters[character_id]
+                for character_id in encounter.participant_ids
+                if _side_for(encounter, character_id) == opposing_side
+                and character_id in characters
+                and (characters[character_id].hp is None or characters[character_id].hp > 0)
+                and character_id not in incapacitated
+            ]
+            if not opponents:
+                raise ValueError("no active opposing combatant can pursue the retreat")
+
+            player_load = calculate_encumbrance(player, state.items)
+            if (
+                player_load.get("status") != "확정"
+                or player_load.get("movement_speed_multiplier") is None
+                or player_load.get("agi_penalty") is None
+            ):
+                raise ValueError("player movement and carried weight must be resolved before retreat")
+            multiplier = Decimal(str(player_load["movement_speed_multiplier"]))
+            if not multiplier.is_finite() or multiplier <= 0:
+                raise ValueError("player movement speed multiplier is invalid")
+
+            from app.services.npc_autonomy import _shortest_route_path
+
+            adjusted_routes = []
+            for route in state.travel_routes:
+                adjusted_segments = [
+                    segment.model_copy(update={
+                        "travel_time_shijin": max(
+                            1,
+                            int((
+                                Decimal(segment.travel_time_shijin) / multiplier
+                            ).to_integral_value(rounding=ROUND_CEILING)),
+                        )
+                    })
+                    for segment in route.segments
+                ]
+                adjusted_routes.append(route.model_copy(update={"segments": adjusted_segments}))
+            adjacency = {}
+            for route in adjusted_routes:
+                adjacency.setdefault(route.origin_location_id, []).append(route)
+            for routes in adjacency.values():
+                routes.sort(key=lambda item: item.route_id)
+            route_ids = _shortest_route_path(adjacency, origin, destination_location_id)
+            if not route_ids:
+                raise ValueError("no canonical retreat route connects the requested destination")
+            route_map = {route.route_id: route for route in adjusted_routes}
+            selected_routes = [route_map[route_id] for route_id in route_ids]
+            segments = [segment for route in selected_routes for segment in route.segments]
+            route_time = sum(segment.travel_time_shijin for segment in segments)
+            route_distance = sum(
+                (segment.distance_li for segment in segments),
+                Decimal("0"),
+            )
+
+            player_injury = calculate_active_combat_stat_penalties(player)
+            actor_agility = max(
+                1,
+                player.core_stats["AGI"]
+                - player_load["agi_penalty"]
+                - player_injury.get("AGI", 0),
+            )
+            actor_stars, actor_mastered = _movement_mastery(player)
+            pursuer_profiles = []
+            for opponent in opponents:
+                load = calculate_encumbrance(opponent, state.items)
+                if load.get("agi_penalty") is None:
+                    raise ValueError("pursuer movement ability is not resolved")
+                injury = calculate_active_combat_stat_penalties(opponent)
+                agility = max(
+                    1,
+                    opponent.core_stats["AGI"]
+                    - load["agi_penalty"]
+                    - injury.get("AGI", 0),
+                )
+                stars, mastered = _movement_mastery(opponent)
+                chase_score = agility + stars * 5 + (10 if mastered else 0)
+                pursuer_profiles.append((chase_score, agility, stars, mastered))
+            _, pursuer_agility, pursuer_stars, pursuer_mastered = max(
+                pursuer_profiles,
+                key=lambda item: item[0],
+            )
+            chance = calculate_retreat_success_chance(
+                actor_agility=actor_agility,
+                pursuer_agility=pursuer_agility,
+                actor_movement_mastery_stars=actor_stars,
+                pursuer_movement_mastery_stars=pursuer_stars,
+                actor_movement_mastered=actor_mastered,
+                pursuer_movement_mastered=pursuer_mastered,
+                actor_agility_injury_penalty=player_injury.get("AGI", 0),
+                route_travel_time_shijin=route_time,
+                route_distance_li=route_distance,
+                pursuer_count=len(opponents),
+            )
+            roll = secrets.randbelow(100) + 1
+            succeeded = roll <= chance
+            status_effects = calculate_status_effects(player)
+            ap_cost = 1 + status_effects["ap_cost_increase"]
+            if encounter.ap_remaining[player.character_id] < ap_cost:
+                raise ValueError("insufficient AP for retreat after status effects")
+            ap_remaining = dict(encounter.ap_remaining)
+            ap_remaining[player.character_id] -= ap_cost
+            token = str(uuid4())
+            occurred_at = format_world_datetime(state.world_tick_shijin)
+            retreat_event = EventRecord(
+                event_id=f"player-retreat:{token}",
+                occurred_at=occurred_at,
+                location=origin,
+                cause=f"{player.name}의 전투 후퇴 시도",
+                related_entities=[
+                    encounter_id, player.character_id, destination_location_id,
+                    *[item.character_id for item in opponents], *route_ids,
+                ],
+                actor_id=player.character_id,
+                event_type="전투 행동",
+                conditions={
+                    "action": "후퇴",
+                    "ap_spent": ap_cost,
+                    "d100_roll": roll,
+                    "success_chance_percent": chance,
+                    "route_ids": list(route_ids),
+                    "route_travel_time_shijin": route_time,
+                    "route_distance_li": str(route_distance),
+                    "actor_agility": actor_agility,
+                    "pursuer_agility": pursuer_agility,
+                    "actor_movement_mastery_stars": actor_stars,
+                    "pursuer_movement_mastery_stars": pursuer_stars,
+                    "actor_agility_injury_penalty": player_injury.get("AGI", 0),
+                    "pursuer_count": len(opponents),
+                },
+                result="후퇴 성공" if succeeded else "후퇴 실패",
+            )
+            events = [*state.events, retreat_event]
+            if succeeded:
+                winner_id = min(
+                    (item.character_id for item in opponents),
+                    key=lambda item: encounter.turn_order.index(item),
+                )
+                ended_encounter = encounter.model_copy(update={
+                    "ap_remaining": ap_remaining,
+                    "current_actor_id": None,
+                    "status": "종료",
+                    "winner_id": winner_id,
+                    "winner_side_id": opposing_side,
+                    "active_defenses": {},
+                    "passive_defenses": {},
+                    "pending_attack": None,
+                })
+                outcome_event = EventRecord(
+                    event_id=f"player-retreat-result:{token}",
+                    occurred_at=occurred_at,
+                    location=origin,
+                    cause="플레이어가 후퇴해 전투 종료",
+                    related_entities=[encounter_id, player.character_id, winner_id],
+                    event_type="전투 결과",
+                    conditions={
+                        "retreated_character_id": player.character_id,
+                        "winner_side_id": opposing_side,
+                        "route_ids": list(route_ids),
+                    },
+                    result="후퇴한 측의 패배",
+                )
+                updated = GameState.model_validate({
+                    **state.model_dump(),
+                    "combat_encounters": [
+                        ended_encounter if item.encounter_id == encounter_id else item
+                        for item in state.combat_encounters
+                    ],
+                    "events": [*events, outcome_event.model_dump()],
+                })
+                from app.services.player_travel_actions import PlayerTravelActions
+
+                travel_session = GameSession(updated)
+                PlayerTravelActions(travel_session).start_travel(
+                    destination_location_id,
+                    expected_world_tick=state.world_tick_shijin,
+                )
+                return travel_session.snapshot()
+
+            updated_encounter = encounter.model_copy(update={"ap_remaining": ap_remaining})
+            if ap_remaining[player.character_id] == 0:
+                living_ids = {
+                    item.character_id for item in characters.values()
+                    if item.hp is None or item.hp > 0
+                }
+                next_round, next_actor, ap_remaining = _next_turn(
+                    encounter,
+                    ap_remaining,
+                    living_ids,
+                    incapacitated,
+                )
+                updated_encounter = updated_encounter.model_copy(update={
+                    "ap_remaining": ap_remaining,
+                    "round_number": next_round,
+                    "current_actor_id": next_actor,
+                })
+            updated = GameState.model_validate({
+                **state.model_dump(),
+                "combat_encounters": [
+                    updated_encounter if item.encounter_id == encounter_id else item
+                    for item in state.combat_encounters
+                ],
+                "events": [event.model_dump() for event in events],
+            })
+            return _advance_combat_round_statuses(
+                updated,
+                previous_encounter=encounter,
+                updated_encounter=updated_encounter,
+                occurred_at=occurred_at,
+            )
+
+        return self._session.apply(
+            transition,
+            expected_world_tick=expected_world_tick,
+        )
 
     def take_npc_turn(self, *, encounter_id: str, expected_world_tick: int | None = None) -> GameState:
         """Run one autonomous NPC turn against a living opposing participant.
