@@ -122,6 +122,19 @@ def test_seeded_route_network_is_bidirectional_and_connects_campaign_starts():
     assert ("성도 서쪽 청성산 일대", "사천") in routes
     assert ("사천", "성도 서쪽 청성산 일대") in routes
 
+    adjacency = {}
+    for origin, destination in routes:
+        adjacency.setdefault(origin, set()).add(destination)
+    pending = [next(iter(adjacency))]
+    reachable = set(pending)
+    while pending:
+        current = pending.pop()
+        for destination in adjacency[current]:
+            if destination not in reachable:
+                reachable.add(destination)
+                pending.append(destination)
+    assert reachable == set(adjacency)
+
 def test_seeded_npc_quest_information_generates_acceptance_goals_only_for_known_npcs():
     seeded = initialize_canonical_world(_player_state())
     by_name = {npc.name: npc for npc in seeded.npcs}
