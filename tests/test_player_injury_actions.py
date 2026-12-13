@@ -311,7 +311,7 @@ def test_treatment_item_rejects_missing_or_invalid_acquisition_evidence(provenan
         return state.model_copy(update={"items": items, "events": events})
     if provenance == "missing":
         # The canonical GameState validator rejects orphaned item provenance before gameplay.
-        with pytest.raises(ValidationError, match="requires an acquisition event"):
+        with pytest.raises(ValidationError, match="unknown acquisition event"):
             session.apply(corrupt, expected_world_tick=0)
         assert session.snapshot().items[0].quantity == 1
         return
