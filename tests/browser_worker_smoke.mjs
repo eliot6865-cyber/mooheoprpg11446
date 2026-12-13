@@ -47,7 +47,17 @@ const fixture = `<!doctype html>
       expected_world_tick: tick
     });
     if (!draft.state.character_creation_draft) throw new Error("Character draft was not created");
-    const confirmed = await engine.confirm(draft.state.world_tick_shijin);
+    const storedDraft = await engine.readCharacterCreationDraft();
+    if (storedDraft?.draft_id !== draft.state.character_creation_draft.draft_id) {
+      throw new Error("Local draft reader did not return the active character draft");
+    }
+    engine.terminate();
+    engine = new LocalGameEngine();
+    const resumedDraft = await engine.initialize();
+    if (!resumedDraft.resumed || resumedDraft.snapshot.state.character_creation_draft?.draft_id !== storedDraft.draft_id) {
+      throw new Error("Character creation draft did not resume from local IndexedDB after worker restart");
+    }
+    const confirmed = await engine.confirm(resumedDraft.snapshot.state.world_tick_shijin);
     if (confirmed.state.player?.name !== "브라우저 Worker 검증인") {
       throw new Error("Canonical campaign was not initialized");
     }
