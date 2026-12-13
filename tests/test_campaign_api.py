@@ -829,8 +829,8 @@ def test_authenticated_character_creation_draft_reroll_and_confirm_api(monkeypat
 
 
 
-def test_authenticated_player_claims_only_the_canonical_completed_quest_item_reward(monkeypatch):
-    from app.domain.models import GameState
+def test_authenticated_player_claims_every_canonical_completed_quest_item_reward_pool(monkeypatch):
+    from app.domain.models import GameState, RewardDefinitionRecord
 
     client, main_module = _configure_authenticated_campaign_client(monkeypatch)
     created = client.post(
@@ -872,6 +872,30 @@ def test_authenticated_player_claims_only_the_canonical_completed_quest_item_rew
             "quest_participations": participation_rows,
         })
 
+    def add_second_reward_pool(state):
+        quest = next(item for item in state.quests if item.quest_id == quest_id)
+        rewards = dict(quest.rewards)
+        rewards["item_reward_definition_ids"] = [reward_id, "api-reward-pill"]
+        return GameState.model_validate({
+            **state.model_dump(),
+            "quests": [
+                quest.model_copy(update={"rewards": rewards}).model_dump()
+                if quest.quest_id == quest_id else quest.model_dump()
+                for quest in state.quests
+            ],
+            "reward_definitions": [
+                *state.reward_definitions,
+                RewardDefinitionRecord(
+                    reward_definition_id="api-reward-pill",
+                    category="영약",
+                    name="청심환",
+                    quantity=2,
+                    weight="0.05",
+                ).model_dump(),
+            ],
+        })
+
+    session.apply(add_second_reward_pool, expected_world_tick=0)
     session.apply(adjudicate_completed_quest, expected_world_tick=0)
     response = client.post(
         "/api/v1/player/actions/claim-quest-item-reward",
@@ -880,14 +904,22 @@ def test_authenticated_player_claims_only_the_canonical_completed_quest_item_rew
     assert response.status_code == 200
     payload = response.json()
     assert payload["claimed"] is True
-    assert payload["claim"]["quest_id"] == quest_id
-    assert payload["claim"]["reward_definition_id"] == reward_id
-    assert payload["claim"]["quantity"] == 1
-    assert payload["item"]["owner_id"] == session.snapshot().player.character_id
-    assert payload["item"]["holder_id"] == session.snapshot().player.character_id
-    assert payload["item"]["current_location"] == "양주"
-    assert payload["item"]["source"]["quest_id"] == quest_id
-    assert len(session.snapshot().quest_item_reward_claims) == 1
+    assert len(payload["claims"]) == 2
+    assert len(payload["items"]) == 2
+    assert payload["claim"] is None
+    assert payload["item"] is None
+    assert {claim["reward_definition_id"] for claim in payload["claims"]} == {
+        reward_id, "api-reward-pill",
+    }
+    assert {item["name"]: item["quantity"] for item in payload["items"]} == {
+        "설령초": 1,
+        "청심환": 2,
+    }
+    assert all(item["owner_id"] == session.snapshot().player.character_id for item in payload["items"])
+    assert all(item["holder_id"] == session.snapshot().player.character_id for item in payload["items"])
+    assert all(item["current_location"] == "양주" for item in payload["items"])
+    assert all(item["source"]["quest_id"] == quest_id for item in payload["items"])
+    assert len(session.snapshot().quest_item_reward_claims) == 2
 
     duplicate = client.post(
         "/api/v1/player/actions/claim-quest-item-reward",
@@ -905,7 +937,7 @@ def test_authenticated_player_claims_only_the_canonical_completed_quest_item_rew
         },
     )
     assert forged.status_code == 422
-    assert len(session.snapshot().items) == 3
+    assert len(session.snapshot().items) == 4
 
 
 def test_quest_item_reward_claim_requires_current_world_tick_and_completed_quest(monkeypatch):
