@@ -87,6 +87,30 @@ def attack(state, **overrides):
     return resolve_attack_action(state, **args)
 
 
+def test_combat_ends_when_last_opponent_is_incapacitated_with_hp_remaining():
+    state = start(combat_state())
+    player = state.player
+    art = player.martial_arts[0]
+    technique = art.techniques[0].model_copy(update={"base_damage": 100})
+    art = art.model_copy(update={"techniques": [technique]})
+    player = player.model_copy(update={"martial_arts": [art]})
+    state = GameState.model_validate({**state.model_dump(), "player": player.model_dump()})
+
+    updated = attack(
+        state,
+        hit_roll=100,
+        critical_roll=100,
+        injury_roll=1,
+        body_part_roll=1,
+    )
+
+    target = updated.npcs[0]
+    assert target.hp > 0
+    assert any(injury["incapacitated"] for injury in target.injuries)
+    assert updated.combat_encounters[0].status == "종료"
+    assert updated.combat_encounters[0].winner_side_id == "player"
+
+
 def test_attack_applies_explicit_structured_status_and_records_application():
     state = start(combat_state())
     art = attacking_art()
