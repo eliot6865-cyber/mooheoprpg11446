@@ -15,13 +15,13 @@
 | 물품·소유권·인벤토리 | DATA_SCHEMA_AND_SAVE.md, GAME_RULEBOOK.md | ItemRecord·소유/보유/위치 분리·STR×0.5kg 소지 한도·초과 구간별 AGI 페널티 계산 및 대시보드/1대1 전투 연결·취득 사건 원자 연결·증여/거래/도난/강탈/상속/몰수/위탁/반환 이전·퀘스트 실물 보상·NPC 선행 기연 획득의 실제 물품 지급 구현 / 스택 병합·분할은 규칙 미확정으로 보류 |
 | 저장·복원·검증·롤백 | DATA_SCHEMA_AND_SAVE.md, LOCAL_SAVE_ARCHITECTURE.md | 최종 로컬 실행 경로는 IndexedDB 자동 저장, 새 Worker/페이지 재실행 복원, 버전 지정 세이브 파일 export/import, 체크섬·정본 버전/해시·Pydantic 상태 검증, 실패 시 현재 세션 보존 및 저장 원자성까지 Chromium에서 검증했다. 기존 SQLite/검증 sidecar는 서버 회귀용으로 보존한다. 잔여: 실제 iOS Safari 검증, 서로 다른 물리 기기 간 파일 이동 확인, 실제 공개 호스팅 후 접근 검증. |
 | 29개 UI·도감 | UI_AND_CODEX.md | 실제 브라우저에서 29개 패널을 초기화·표시한다. 27개 데이터 패널의 읽기 경로를 로컬 read model에 대조하고, 저장/도움말 패널은 전용 화면을 사용한다. UI가 직접 호출하는 행동과 동적 이동/기연 행동은 Worker dispatch와 일치하는지 Chromium smoke에서 검사한다. 공개/비공개 정보 범위는 기존 projection을 유지한다. 잔여: 정본 데이터가 없는 장비 장착 슬롯·좌표 지도·별도 명성/제작 모델은 추정하지 않으며, 전 패널 수동 플레이와 실제 iOS Safari 검증이 남아 있다. |
-| 세계·역사·지역·세력 | WORLD_SETTING.md, QUICK_GUIDE.md | 정본 세계관 자료 보존·지리/세력 배치 문서화 / 초기 세계 데이터·세력 운영 시뮬레이션 미구현 |
-| 캠페인 초기 상태 | CURRENT_SAVE_TEMPLATE.md, STARTING_BACKGROUND_RULE.md, CHARACTER_BACKGROUND_CUSTOMIZATION.md | 8개 시작 배경 최초 캐릭터 생성 API/UI, NPC 10명·세력 21개, 8개 공개 의뢰 훅, 16개 기연, 보상 템플릿, 19개 양방향 경로(38 방향)를 초기 GameState에 배치. 기연 위치/비밀 단서는 플레이어 읽기 모델에서 숨기고 공개 소문만 제공. 경로 수치와 개별 사건·기연 상세는 위임된 게임 콘텐츠 추정/설계로 문서화하며, 실제 완료·보상 판정은 기존 검증 서비스 연결 전까지 미완료 |
+| 세계·역사·지역·세력 | WORLD_SETTING.md, QUICK_GUIDE.md | 정본 세계관 자료와 지리/세력 배치를 보존했다. 초기 캠페인에 NPC 10명·세력 21개·공개 의뢰 8개·기연 16개·양방향 경로 19개를 배치한다. 잔여: 세력의 장기 자원·정치·전쟁·흥망 자율 시뮬레이션 및 정본에 없는 지도 좌표/이미지 데이터. |
+| 캠페인 초기 상태 | CURRENT_SAVE_TEMPLATE.md, STARTING_BACKGROUND_RULE.md, CHARACTER_BACKGROUND_CUSTOMIZATION.md | 8개 시작 배경 최초 캐릭터 생성, NPC 10명·세력 21개, 공개 의뢰 8개, 기연 16개, 보상 템플릿, 양방향 경로 19개(38방향)를 초기 GameState에 배치한다. 기연 위치/비밀 단서는 플레이어 읽기 모델에서 숨기고 공개 소문만 제공한다. 플레이어 퀘스트의 증거 기반 완료·등록 실물 보상 청구와 기연 실물 보상 지급은 기존 원장/서비스에 연결했다. 잔여: 모든 공개 사건/의뢰 훅의 실제 플레이 종단 검증 및 미지원 보상 유형의 정본 규칙 연결. |
 | 공통 도메인 데이터 계약 | DATA_SCHEMA_AND_SAVE.md, GAME_RULEBOOK.md | 기초 모델 구현 + EventRecord/QuestRecord F~SS 등급 필드 + 핵심 능력치/XP/HP·MP/화폐·아이템 수량·무게·소유권 출처 검증 + 엄격한 bool/ID 참조 검증 + 캐릭터·무공·초식·NPC·가문·화폐 거래 ID 중복 및 사건 참조 검증 추가 |
 | 무공·초식 데이터 계약 | GAME_RULEBOOK.md, QUICK_GUIDE.md | MartialArtRecord·TechniqueRecord와 초식 소유·등급·숙련·비용 검증 / 현재 전체 CI 회귀 테스트에서 검증 |
 | 무기 적성 데이터 계약 | GAME_RULEBOOK.md, WEAPON_AFFINITY_RULE.md | WeaponAffinityRecord(무기 종류·7단계 적성 등급·D100 roll) 및 전투 보정 연결 / 현재 전체 CI 회귀 테스트에서 검증 |
 | 명시된 핵심 계산 규칙 | GAME_RULEBOOK.md 및 승인 통합 규칙 | 최대 HP/MP 공식, HP/MP 회복 계산 및 캐릭터 최대 자원 저장, STA 성장에 따른 최대 HP/현재 HP 동시 변화, 능력치·무공/초식 XP 전이, 경지 상승 HP 반영 구현. 휴식/수면/집중 좌공은 인증 플레이어 행동으로 세계 시계·NPC 일정·HP/MP를 단일 원자 전이로 연결하며 부상/상태 이상은 자동 치료하지 않음 / 미확정 심법별 회복 예외 자동 연결은 미완료 |
-| 계정·인증·계정별 데이터 격리 | 별도 제품 기능(원본 7개 문서 외) | Kakao 서명 쿠키 검증, 계정별 SQLite 자동 저장, 별도 프로세스 검증기, 컨테이너 시작 전/주기 sidecar, 검증 저장본 재시작 활성화·명시 복원·롤백 경로를 구현했다. 잔여: 실제 무료 영속 호스팅 환경의 계정 연속성/복구 검증, multi-worker 공유 세션. |
+| 계정·인증·계정별 데이터 격리 | 별도 제품 기능(원본 7개 문서 외) | 기존 Kakao 서명 쿠키·계정별 SQLite·외부 저장 검증/복원 경로는 서버 회귀 검증용으로 보존한다. 최종 로컬 브라우저 베타는 계정 인증·서버 세션·서버 저장을 필수 의존성으로 사용하지 않으며, 플레이 상태는 IndexedDB와 사용자 세이브 파일로 관리한다. |
 
 ## 이전 대화·기능 누락 감사
 
