@@ -187,3 +187,24 @@
 - 편곤은 기존 검·창 중심 목록에 부족했던 연결 병장기 형태를 보충한다.
 - 찻집 사진은 L-01 생활 공간의 배치 참고에 한정한다. 사진형 자산이 사용자의 선호 스타일을 대체하지 않는다.
 - PDF 무공 도해는 시각적 적합도가 높아도 발행연도·저작권 상태 확인 전 게임 적용 후보로 승격하지 않는다.
+
+
+## 확장 수집 후보 — 7차 추가분 (궁중 초상·옥기·도자기·병서 원전)
+
+| 임시 분류 | 작품 | 출처 | 확인된 권리 상태 | 적합도·처리 |
+|---|---|---|---|---|
+| 여성 인물 보충 | Portrait of Empress Xiaoxianchun (清人画孝贤纯皇后像屏) | https://commons.wikimedia.org/wiki/File:%E6%B8%85%E4%BA%BA%E7%94%BB%E5%AD%9D%E8%B4%A4%E7%BA%AF%E7%9A%87%E5%90%8E%E5%83%8F%E5%B1%8F.jpg | 청대 궁중화, Public Domain 표시, 자금성 고궁박물원 원본 소장 정보 연결 | 여성 단독 궁중 초상. W-03/W-07/W-22의 고전 복식 참고용. 현대 웹툰풍 대체물 아님 |
+| 아이템·옥기 | Jade Cup (Met 65.86.143) | https://www.metmuseum.org/art/collection/search/43205 | The Met Open Access, Public Domain 이미지 | 18세기 중국 옥잔. ITM 계열의 단독 물품 참고 |
+| 아이템·옥기 | Jade Cup (Met 65.101.3) | https://www.metmuseum.org/art/collection/search/44212 | The Met Open Access, Public Domain 이미지 | 18~19세기 중국 옥잔. 앞선 65.86.143과 별도 소장품 |
+| 아이템·도자기 | Chinese porcelain cup (Met 46.67.40) | https://www.metmuseum.org/art/collection/search/2825 | The Met Open Access, Public Domain 이미지 | 1736~1795년 중국 도자기 잔. 단독 소품 참고 |
+| 아이템·도자기 | Chinese porcelain cup (Met 35.25.4) | https://www.metmuseum.org/art/collection/search/2771 | The Met Open Access, Public Domain 이미지 | 1770~1800년 중국 도자기 잔. 단독 아이템 후보 |
+| 아이템·문방구 | Brush pot with jade-handled brush (Met 2015.500.5.85a,b) | https://www.metmuseum.org/art/collection/search/666540 | The Met Open Access, Public Domain 이미지 | 청 건륭기 백옥 붓통과 옥 손잡이 붓. 문인·서재 소품 참고 |
+| 아이템·문방구 | Brush Pot (Met 21.175.28a,b) | https://www.metmuseum.org/art/collection/search/47399 | The Met Open Access, Public Domain 이미지 | 청 강희기 도자기 붓통. 문방구 단독 물품 참고 |
+| 병서 원전·무기/무공 자료원 | 《武備志》 digital volume 64 (CADAL02092322) | https://commons.wikimedia.org/wiki/File:CADAL02092322_%E6%AD%A6%E5%82%99%E5%BF%97%EF%BC%88%E5%85%AD%E5%8D%81%E5%9B%9B%EF%BC%89.djvu | Public Domain Mark 1.0 표시 | 78쪽 원전 스캔. 개별 이미지 후보가 아닌 추가 발굴용 1차 자료원. 각 페이지의 개별 도해는 별도 후보로 등록하고 중복 카운트 금지 |
+
+### 7차 묶음 메모
+
+- The Met 객체 페이지들은 개별 작품 이미지에 Public Domain 표기가 있으며, 기관의 Open Access 안내도 상업·비상업 이용을 허용한다고 설명한다. 실제 다운로드 파일은 객체별로 별도 관리한다.
+- 옥잔 두 점과 도자기 잔 두 점은 형태가 유사해도 서로 다른 박물관 객체다. 다만 게임 내 아이템 슬롯에서 동일한 외형으로 중복 등록하지 않고 실루엣·장식 차이를 비교한다.
+- 붓통과 붓은 한 객체 번호의 세트 구성품이므로 게임 아이템 후보 수량은 세트 1개로 계산한다.
+- 《武備志》 원전은 무기·무공 자료를 더 발굴하기 위한 자료원이며, PDF 한 권을 수십 개 자산으로 부풀려 세지 않는다.
