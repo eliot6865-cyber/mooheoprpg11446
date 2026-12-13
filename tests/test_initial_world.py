@@ -4,7 +4,7 @@ from decimal import Decimal, ROUND_CEILING
 import pytest
 
 from app.domain.models import CharacterRecord, GameState
-from app.services.initial_world import FACTION_ROSTER, NPC_ROSTER, TRAVEL_ROUTE_SEEDS, initialize_canonical_world
+from app.services.initial_world import FACTION_ROSTER, NPC_ROSTER, OPPORTUNITY_SEEDS, QUEST_SEEDS, TRAVEL_ROUTE_SEEDS, initialize_canonical_world
 from app.services.npc_autonomy import generate_npc_opportunity_goals, generate_npc_quest_goals
 from app.domain.calendar import format_world_datetime
 from app.services.player_views import get_player_known_information, get_player_opportunity_journal
@@ -176,3 +176,19 @@ def test_seeded_mountain_routes_obey_documented_slower_travel_rate():
             )
         )
         assert route.total_travel_time_shijin == expected
+
+def test_initial_npc_quest_and_opportunity_locations_resolve_to_route_nodes():
+    route_locations = {
+        location
+        for route in TRAVEL_ROUTE_SEEDS
+        for location in (route[1], route[2])
+    }
+    assert all(seed["location"] in route_locations for seed in QUEST_SEEDS)
+    assert all(seed["location"] in route_locations for seed in OPPORTUNITY_SEEDS)
+    unresolved_npc_areas = {
+        npc["location"] for npc in NPC_ROSTER
+        if npc["location"] not in route_locations
+    }
+    # Baekriseol's canonical activity range is a broad region, not a point.
+    # Do not invent a precise starting node for it.
+    assert unresolved_npc_areas == {"북방과 중원 북부"}
