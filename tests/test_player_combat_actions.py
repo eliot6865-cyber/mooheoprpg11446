@@ -364,6 +364,74 @@ def test_npc_hit_waits_for_explicit_player_response(monkeypatch):
     assert result.player.hp == 100
 
 
+def test_allied_npc_turn_resolves_npc_vs_npc_damage_and_injury(monkeypatch):
+    import app.services.player_combat_actions as combat_module
+    from app.domain.models import TechniqueRecord
+    from app.services.combat import start_combat_encounter
+
+    session = npc_attack_session()
+    state = session.snapshot()
+    enemy = state.npcs[0]
+    enemy_sword = next(art for art in enemy.martial_arts if art.martial_art_id == "npc-sword")
+    enemy = enemy.model_copy(update={"martial_arts": [enemy_sword]})
+    ally_art = enemy_sword.model_copy(update={
+        "martial_art_id": "ally-sword",
+        "techniques": [
+            technique.model_copy(update={"technique_id": "ally-slash"})
+            for technique in enemy_sword.techniques
+        ],
+    })
+    ally = fighter("ally", "아군 무인").model_copy(update={"martial_arts": [ally_art]})
+    state = GameState.model_validate({
+        **state.model_dump(),
+        "npcs": [enemy, ally],
+        "combat_encounters": [],
+        "combat_actions": [],
+        "events": [],
+    })
+    state = start_combat_encounter(
+        state,
+        encounter_id="three-way-fight",
+        participant_ids=["player", "enemy", "ally"],
+        turn_order=["ally", "player", "enemy"],
+        side_by_participant={
+            "player": "friendly",
+            "ally": "friendly",
+            "enemy": "hostile",
+        },
+        location_id="yard",
+        occurred_at="서기 900년 1월 2일 축시",
+        current_shijin=7,
+    )
+    session = GameSession(state)
+
+    class FixedRandom:
+        @staticmethod
+        def randint(lower, upper):
+            return 1
+
+    monkeypatch.setattr(combat_module.secrets, "randbelow", lambda upper: 99)
+    monkeypatch.setattr(combat_module.secrets, "SystemRandom", FixedRandom)
+
+    result = PlayerCombatActions(session).take_npc_turn(
+        encounter_id="three-way-fight",
+        expected_world_tick=7,
+    )
+
+    action = result.combat_actions[-1]
+    updated_enemy = next(item for item in result.npcs if item.character_id == "enemy")
+    assert action.actor_id == "ally"
+    assert action.target_id == "enemy"
+    assert action.hit is True
+    assert action.damage > 0
+    assert updated_enemy.hp < 100
+    assert updated_enemy.injuries
+    injury_event = next(event for event in result.events if event.event_type == "부상 발생")
+    assert "enemy" in injury_event.related_entities
+    assert result.combat_encounters[0].current_actor_id == "player"
+    assert result.combat_encounters[0].pending_attack is None
+
+
 def test_player_selects_successful_evasion_and_server_skips_critical_roll(monkeypatch):
     import app.services.player_combat_actions as combat_module
 
