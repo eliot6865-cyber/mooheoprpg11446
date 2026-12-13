@@ -256,6 +256,9 @@ try {
   assert.equal(gmContext.format, "wuxia-rpg-gm-context");
   assert.equal(gmContext.expected_world_tick, uiRestored.worldTick);
   assert.ok(gmContext.player_visible_state?.dashboard, "GM context omitted the public player dashboard");
+  assert.equal(gmContext.command_contract?.format, "wuxia-rpg-gm-command", "GM context omitted the command contract");
+  assert.deepEqual(Object.keys(gmContext.command_contract.action_payload_schemas).sort(), gmActions,
+    "GM context did not include the complete supported action payload schemas");
   assert.equal(Object.prototype.hasOwnProperty.call(gmContext, "snapshot"), false, "GM context exposed the complete engine snapshot");
   assert.equal(Object.prototype.hasOwnProperty.call(gmContext, "state"), false, "GM context exposed the complete game state");
 
