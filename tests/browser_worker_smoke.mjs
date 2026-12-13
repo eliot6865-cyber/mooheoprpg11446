@@ -392,11 +392,12 @@ try {
   await page.locator("#player-recovery-form").locator("select[name='activity']").selectOption("rest");
   await page.locator("#player-recovery-form").locator("input[name='elapsed_shijin']").fill("1");
   await page.locator("#player-recovery-form").getByRole("button", { name: "활동 진행 및 회복" }).click();
-  await page.waitForFunction(expectedTick => window.localGameEngine.snapshot()
-    .then(snapshot => snapshot.state.world_tick_shijin === expectedTick
+  await page.waitForFunction(async expectedTick => {
+    const snapshot = await window.localGameEngine.snapshot();
+    return snapshot.state.world_tick_shijin === expectedTick
       && /일반 휴식 1시진 완료/.test(document.querySelector("#player-recovery-result")?.textContent || "")
-      && document.querySelector("#player-recovery-form button[type='submit']")?.disabled === false), recoveryTickBefore + 1,
-    { timeout: 30_000 });
+      && document.querySelector("#player-recovery-form button[type='submit']")?.disabled === false;
+  }, recoveryTickBefore + 1, { timeout: 30_000 });
   assert.match(await page.locator("#player-recovery-result").textContent(), /일반 휴식 1시진 완료/,
     "Player recovery action did not return its canonical completion result");
   await page.locator("#panel-navigation").getByRole("button", { name: "종합 기록·통계", exact: true }).click();
