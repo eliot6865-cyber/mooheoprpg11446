@@ -392,11 +392,14 @@ try {
   await page.locator("#player-recovery-form").locator("select[name='activity']").selectOption("rest");
   await page.locator("#player-recovery-form").locator("input[name='elapsed_shijin']").fill("1");
   await page.locator("#player-recovery-form").getByRole("button", { name: "활동 진행 및 회복" }).click();
-  await page.waitForFunction(async expectedTick => {
-    const snapshot = await window.localGameEngine.snapshot();
-    return snapshot.state.world_tick_shijin === expectedTick
+  await page.waitForFunction(() => {
+    const result = document.querySelector("#player-recovery-result")?.textContent || "";
+    return /일반 휴식 1시진 완료/.test(result)
       && document.querySelector("#player-recovery-form button[type='submit']")?.disabled === false;
-  }, recoveryTickBefore + 1, { timeout: 30_000 });
+  }, null, { timeout: 30_000 });
+  const recoverySnapshot = await page.evaluate(() => window.localGameEngine.snapshot());
+  assert.equal(recoverySnapshot.state.world_tick_shijin, recoveryTickBefore + 1,
+    "Player recovery action did not advance the authoritative world clock exactly once");
   const recoveryReadModel = await page.evaluate(() => window.localGameEngine.readPlayerView());
   assert.equal(recoveryReadModel.dashboard.world_clock.tick, recoveryTickBefore + 1,
     "Player recovery action did not refresh the authoritative player read model");
