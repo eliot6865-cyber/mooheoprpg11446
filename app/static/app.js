@@ -685,13 +685,15 @@
       value.forEach((item,index) => {
         const card=document.createElement("article");
         const isItemCollection = /item|inventory|owned|held|equipment|weapon|물품|장비/i.test(key);
-        card.className = isItemCollection ? "readable-item readable-item-card" : "readable-item";
-        if (isItemCollection && item && typeof item === "object") {
+        const isCharacterCollection = /character_codex|public_npc_profiles|npc_codex|character_profiles/i.test(key);
+        card.className = (isItemCollection || isCharacterCollection) ? "readable-item readable-item-card" : "readable-item";
+        if ((isItemCollection || isCharacterCollection) && item && typeof item === "object") {
           const art = document.createElement("div");
           art.className = "readable-item-art";
-          art.setAttribute("aria-label", "물품 이미지");
+          art.setAttribute("aria-label", isCharacterCollection ? "인물 초상화" : "물품 이미지");
           card.append(art);
-          void attachItemImage(art, item);
+          if (isCharacterCollection) void attachCharacterImage(art, item);
+          else void attachItemImage(art, item);
         }
         const heading=document.createElement("h4");
         const candidate=item && typeof item==="object" ? (item.name || item.title || item.subject || item.quest_name || item.person_name || item.location_name || item.display_name) : null;
@@ -824,6 +826,74 @@
       container.replaceChildren(image,credit);
     } catch {
       // Do not substitute a decorative placeholder or an unrelated object image.
+      if (container.isConnected) container.remove();
+    }
+  }
+
+
+  const characterImageCache = new Map();
+  const characterImagePrefix = "wuxia-rpg-character-portrait-v1:";
+  async function attachCharacterImage(container, person) {
+    const name = String(person?.name || person?.person_name || person?.display_name || person?.title || "강호 인물").trim();
+    const identity = String(person?.npc_id || person?.character_id || person?.person_id || name);
+    const key = characterImagePrefix + encodeURIComponent(identity);
+    const role = String(person?.occupation || person?.role || person?.title || person?.faction || "");
+    const gender = String(person?.gender || "");
+    try {
+      let photo = characterImageCache.get(key);
+      if (!photo) {
+        try {
+          const stored = JSON.parse(localStorage.getItem(key) || "null");
+          if (stored?.src?.startsWith("https://upload.wikimedia.org/") && stored?.page?.startsWith("https://commons.wikimedia.org/")) photo = stored;
+        } catch {}
+      }
+      if (!photo) {
+        const queries = [...new Set([
+          name + " Chinese portrait painting",
+          "traditional Chinese ink portrait " + (role || (gender === "여성" ? "woman" : "martial artist")),
+          "Chinese historical portrait painting scholar warrior"
+        ])];
+        for (const query of queries) {
+          const params = new URLSearchParams({
+            action:"query", generator:"search", gsrsearch:query + " -anime -game -cosplay -modern",
+            gsrnamespace:"6", gsrlimit:"30", prop:"imageinfo",
+            iiprop:"url|extmetadata|size", iiurlwidth:"1200", format:"json", origin:"*"
+          });
+          const response = await fetch("https://commons.wikimedia.org/w/api.php?" + params.toString(), {headers:{"Accept":"application/json"}});
+          if (!response.ok) continue;
+          const data = await response.json();
+          const candidates = Object.values(data.query?.pages || {}).filter(page => {
+            const info = page.imageinfo?.[0];
+            return info?.thumburl?.startsWith("https://upload.wikimedia.org/")
+              && info?.descriptionurl?.startsWith("https://commons.wikimedia.org/")
+              && Math.max(Number(info.width || 0),Number(info.height || 0)) >= 600;
+          }).sort((a,b) => {
+            const score = page => {
+              const title = String(page.title || "").toLowerCase();
+              return ["portrait","chinese","painting","ink","warrior","scholar","official"].reduce((n,w)=>n+(title.includes(w)?3:0),0)
+                + Math.min(3,Math.floor(Math.max(page.imageinfo?.[0]?.width||0,page.imageinfo?.[0]?.height||0)/1000));
+            };
+            return score(b)-score(a);
+          });
+          if (!candidates.length) continue;
+          const best = candidates[0], info = best.imageinfo[0];
+          photo = {src:info.thumburl,page:info.descriptionurl,title:String(best.title||"").replace(/^File:/,""),license:(info.extmetadata?.LicenseShortName?.value||"출처 페이지 참조").replace(/<[^>]*>/g,"")};
+          break;
+        }
+        if (!photo) throw new Error("No suitable portrait found");
+        characterImageCache.set(key,photo);
+        try { localStorage.setItem(key,JSON.stringify(photo)); } catch {}
+      } else characterImageCache.set(key,photo);
+      if (!container.isConnected) return;
+      const img = document.createElement("img");
+      img.src = photo.src; img.alt = name + " 초상화"; img.loading = "lazy"; img.referrerPolicy = "no-referrer";
+      img.onerror = () => container.remove();
+      const credit = document.createElement("a");
+      credit.href = photo.page; credit.target = "_blank"; credit.rel = "noopener noreferrer";
+      credit.textContent = "초상화 출처";
+      container.replaceChildren(img,credit);
+    } catch {
+      // Never display a random icon or an unrelated placeholder as a character portrait.
       if (container.isConnected) container.remove();
     }
   }
