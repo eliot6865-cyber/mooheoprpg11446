@@ -631,13 +631,13 @@ body { background:radial-gradient(ellipse at 50% -20%,#303a48 0%,#171d27 48%,#10
 
 
 /* Immersive live gameplay dashboard */
-#player-data-panel {
+#player-data-panel.game-dashboard-panel {
   background: linear-gradient(180deg, rgba(24,29,37,.98), rgba(15,20,28,.98));
   border-color: rgba(174,145,99,.32);
   box-shadow: 0 18px 54px rgba(0,0,0,.24);
 }
 #player-data-panel.game-dashboard-panel > h3,
-#player-data-panel > p { display:none; }
+#player-data-panel.game-dashboard-panel > p { display:none; }
 #player-data-content.game-dashboard { margin-top:0; }
 #player-data-content.game-dashboard { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(280px,.85fr); gap:18px; align-items:stretch; }
 #player-data-content.game-dashboard .game-context-image { grid-column:1/-1; margin:0; border:1px solid rgba(195,164,112,.42); border-radius:16px; box-shadow:0 18px 45px rgba(0,0,0,.3); }
@@ -690,7 +690,7 @@ body { background:radial-gradient(ellipse at 50% -20%,#303a48 0%,#171d27 48%,#10
 .game-shortcut:hover { transform:translateY(-2px); border-color:#b99a68; background:rgba(197,163,107,.2); }
 .game-shortcut:focus-visible { outline:2px solid #e4c58d; outline-offset:3px; }
 @media(max-width:900px) {
-  #player-data-content:not(.readable-panel) { grid-template-columns:1fr; }
+  #player-data-content.game-dashboard { grid-template-columns:1fr; }
   .game-character-card,.game-ability-card { grid-column:1; }
   .game-stat-grid { grid-template-columns:repeat(5,minmax(0,1fr)); }
   .game-stat { flex-direction:column; align-items:center; text-align:center; }
@@ -698,7 +698,7 @@ body { background:radial-gradient(ellipse at 50% -20%,#303a48 0%,#171d27 48%,#10
 }
 @media(max-width:560px) {
   #player-data-panel.game-dashboard-panel { padding:12px; }
-  #player-data-content:not(.readable-panel) { gap:12px; }
+  #player-data-content.game-dashboard { gap:12px; }
   #player-data-content .game-context-image img { height:190px; }
   .game-scene { min-height:190px; padding:20px; }
   .game-scene-topline { align-items:flex-start; flex-direction:column; gap:8px; margin-bottom:24px; }
