@@ -4310,3 +4310,14 @@ def test_world_clock_starts_event_backed_npc_hostility_encounter():
     assert updated.world_tick_shijin == 6
     assert len(updated.combat_encounters) == 1
     assert updated.combat_encounters[0].status == "진행중"
+
+
+
+@pytest.mark.parametrize(("hostility", "grudge"), [(True, 0), (101, 0), ("100", 0), (0, -1)])
+def test_npc_hostility_ignores_invalid_relationship_axis_values(hostility, grudge):
+    updated = generate_npc_hostility_encounters(
+        npc_hostility_state(hostility=hostility, grudge=grudge),
+        current_shijin=5,
+        occurred_at="서기 900년 1월 1일 축시",
+    )
+    assert updated.combat_encounters == []
