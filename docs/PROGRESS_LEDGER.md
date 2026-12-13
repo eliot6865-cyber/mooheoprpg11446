@@ -1185,3 +1185,12 @@
 - 단계 10(계정·통합·베타 배포) **67→68%**: 이동 도착·세이브 보존·내보내기·복원 시나리오를 Chromium Worker/IndexedDB 통합 smoke에 포함해 종단 확인. 실제 iOS Safari 및 물리 기기 간 파일 이동은 미완료.
 - 최신 단계별 진행률: **100/95/95/92/99/99/96/78/91/68**. 동일 가중 평균: **91.3%**.
 - 이 수치는 기존 완료 패키지의 증거 기반 재산정이며 베타 완료를 의미하지 않는다. `playable_beta=false`, PR #1 Draft + Open, 미병합 상태를 유지한다. 실제 iOS Safari, 구버전 정본의 데이터 마이그레이션, 물리 기기 간 파일 이동 및 장기 플레이 검증은 남아 있다.
+
+
+## 2026-12-13 NPC 성격 선호·개인 장기 목표의 기존 목표 선택 반영
+
+- CharacterRecord.personality.goal_preferences의 action_type별 -20~+20 선호도와 CharacterRecord.goals의 기존 목표 일치 보너스(-30~+30)를 NPC 목표 점수기에 연결했다. 개인 목표 보너스는 일치하는 기존 목표의 우선순위만 조정하며, 신규 행동·대상·퀘스트·사건을 생성하지 않는다.
+- 잘못된 자료형, bool, 허용 범위 밖 점수, 잘못된 상태값은 무시한다. 기존 기본 점수식과 마감 압박, 결정론적 동률 정렬은 유지한다.
+- 초기 NPC 10명의 공개 프로필은 성격·장기 동기를 수치화할 근거가 충분하지 않아 임의로 채우지 않았다. 따라서 이번 작업은 해당 데이터가 명시된 NPC에 대한 기존 목표 선택 보완이며, 범용 장기 목표 생성 전체의 완료로 계산하지 않는다.
+- GitHub Actions Tests run 49123370552, commit 7a1ad7bfd715e99ec869b1f59f97780e51f38593: **1,225 passed / 0 failed**. Pyodide engine smoke, browser JavaScript syntax, Chromium Worker/IndexedDB/29개 UI·모바일·파일 이전 smoke, Docker build, container startup 및 /health smoke test 통과.
+- 진행률은 기존 감사값 **91.3%**를 유지한다. 이 하위 작업만으로 NPC 자율성 단계를 완료 처리하거나 전체 진행률을 임의 상향하지 않는다. playable_beta=false, PR #1 Draft + Open, 미병합 상태를 유지.
