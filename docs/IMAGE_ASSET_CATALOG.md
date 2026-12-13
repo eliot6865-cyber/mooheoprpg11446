@@ -95,3 +95,34 @@
 | 장소·객잔 | Mgm Guanghe Tea House | https://commons.wikimedia.org/wiki/File:Mgm_Guanghe_Tea_House.jpg | Public domain 표시, 1799년 이전 객잔/극장 그림 | 생활형 공간 후보. 원본 최초 출처·작가 정보가 불완전해 적용 전 재확인 |
 | 장소·찻집 | Teahouse in Peoples Park, Chengdu (DSC05350) | https://commons.wikimedia.org/wiki/File:Teahouse_in_Peoples_Park_-_Chengdu,_China_-_DSC05350.jpg | CC0 1.0 | 현대 찻집 사진. 시각 기준 미달 보충 후보 |
 | 장소·찻집 | Teahouse in Peoples Park, Chengdu (DSC05353) | https://commons.wikimedia.org/wiki/File:Teahouse_in_Peoples_Park_-_Chengdu,_China_-_DSC05353.jpg | CC0 1.0 | 현대 찻집 사진. 위 사진과 다른 장면인지 확인 후 중복 판정 |
+
+
+
+## 확장 수집 후보 — 3차 추가분 (이전 예시 취향 반영)
+
+이번 묶음은 사용자가 과거 예시에서 확정한 시각 방향을 검색·분류 기준에 직접 반영한다. 여성은 W-03/W-07/W-22 계열의 단아하고 세련된 동양풍 미인상, 남성은 M-11/M-12 계열의 차분하고 단정한 성인 무인·깔끔한 선화·청백/청록 복식( M-10 계열 제외), 노년은 E-01/E-03/E-04 계열의 다양한 원로상, 장소는 L-01 계열의 생활감 있는 마을·상업거리, 무기/무공/아이템은 WPN-01/WPN-03·SKL-01~03·ITM-01~04의 배경이 적거나 없는 단독 도해·웹툰/게임 원화 중간 질감을 우선한다.
+
+| 임시 분류 | 작품 | 출처 | 확인된 권리 상태 | 적합도·처리 |
+|---|---|---|---|---|
+| 여성 인물 보충 | Portrait of Lady Sun Shangxiang | https://commons.wikimedia.org/wiki/File:SunShangxiang.jpg | Commons에 Public Domain 표시, 원저작자 불명·원출처 링크 제시 | 단독 여성 인물의 고전 삼국지 삽화. W-03/W-07/W-22의 현대 웹툰풍과 차이가 커 보충 참고용, 권리 근거를 적용 전 재확인 |
+| 남성 인물 보충 | Portraits of Famous Men: Lü Zuqian | https://commons.wikimedia.org/wiki/File:Portraits_of_Famous_Men_-_L%C3%BC_Zuqian.jpg | 2D 역사화 재현, Public Domain 표시 | 단독 남성 학자 초상. M-11/M-12 스타일과 달라 B/C 보충 후보 |
+| 노년 인물 보충 | Elderly Chinese man, possibly a scholar (LOC LCCN2011660679) | https://commons.wikimedia.org/wiki/File:Elderly_Chinese_man,_possibly_a_scholar,_three-quarter_length_portrait,_seated,_facing_front,_holding_pipe_in_right_hand%3B_includes_Chinese_language_characters_on_back_LCCN2011660679.jpg | Library of Congress 1860년 자료, Public Domain Mark 표시 | 노년 남성의 얼굴·복식·자세 참고. 사진이 아니라 오래된 초상 이미지의 복제본이며 E-01/E-03/E-04의 다양한 노년상 참고용 |
+| 무공 도해 | Chinese martial arts form: Attack (Wellcome) | https://wellcomecollection.org/works/vk9qv6tp | Wellcome Collection CC BY 4.0, 상업적 이용 허용 및 원본·출처·라이선스 표시 필요 | Yijin jing의 공격 동작 목판 삽화. SKL-01~03처럼 동작을 읽는 참고자료. 원본 크기 다운로드 가능 |
+| 무공 도해 | Chinese martial arts form: Blue/Green Dragon Reaches Out (Wellcome) | https://wellcomecollection.org/works/thxetyt8 | Wellcome Collection CC BY 4.0, 상업적 이용 허용 및 원본·출처·라이선스 표시 필요 | 기존 Commons 후보와 동일 작품 계열의 Wellcome 원본 작품 페이지. 중복 카운트 금지, 기존 L0039804 항목의 원본 권리·크레딧 근거로 연결 |
+| 아이템·향로 | Lidded incense burner (xianglu), Western Han | https://www.si.edu/object/lidded-incense-burner-xianglu-geometric-decoration-and-narrative-scenes:fsg_F1947.15a-b | Smithsonian Open Access CC0 | 독립 유물 이미지. ITM-01~04의 단독 아이템 표현 참고. 실물 유물 사진이므로 손그림풍 적용 자산과 분리 |
+| 아이템·향로 | Lidded incense burner (xianglu), Smithsonian object record | https://www.si.edu/object/3d/lidded-incense-burner-xianglu-geometric-decoration-and-narrative-scenes:ce850625-2cf1-4c6f-9086-0d5845d9a664 | Smithsonian Open Access CC0 | 위 F1947.15a-b와 동일 유물의 다른 레코드/3D 관련 페이지. 별도 고유 이미지로 확인되기 전까지 후보 수량 중복 계산 금지 |
+
+### 과거 예시 피드백의 정본 이미지 기준
+
+- 여성 NPC: W-03, W-07, W-22 계열. 단아하고 세련된 동양풍 미인, 과도한 노출·현대 패션·서구 판타지풍 제외. 인물별 얼굴과 헤어/복식의 일관성 중요.
+- 남성 NPC: M-11, M-12 계열만 채택. 차분하고 온화한 성인 얼굴, 정돈된 웹툰풍 선화, 세련된 청백·청록 계열 무복. M-10 계열은 명시적 제외.
+- 노년 NPC: E-01, E-03, E-04 계열. 백발·백수염만 반복하지 말고 연령대·체형·수염·직업·복식을 다양화.
+- 장소: L-01 계열. 주민·상인·행인이 살아가는 고대 중국 마을, 객잔, 시장, 상업거리, 골목. 빈 풍경만 있는 산수화보다 생활감 있는 구도 우선.
+- 무기: WPN-01/WPN-03 계열. 한 이미지에 무기 하나, 전체 윤곽이 보이고 배경이 거의 없는 손그림/웹툰풍. 벡터·픽셀·UI 아이콘·무기 콜라주 제외.
+- 무공: SKL-01~03 계열. 전통 무예의 자세·발 디딤·무기 방향·연속 동작을 읽을 수 있는 교본/도해. 단순 장식 효과 이미지 제외.
+- 아이템: ITM-01~04 계열. 단일 물품 중심, 손그림/디지털 페인팅 질감, 배경 최소화. 실사 유물 사진은 보충 참고용으로만 분리.
+- 공통: 웹툰과 게임 원화 중간 질감, 워터마크·서명 오버레이·출처 불명 재업로드 제외. 동일 인물/장소/물품은 정본 외형이 바뀌지 않는 한 동일 이미지를 유지.
+
+### 400~500개 목표를 위한 수량 관리
+
+현재까지 문서에 기록된 기존 후보 레코드는 38개였으며, 이번 3차 추가분은 7개의 신규 원본/레코드 후보와 1개의 중복 연결 레코드를 포함한다. 실제 중복 제거 후의 고유 후보 수는 별도 검증해야 한다. 400개 목표 달성 여부는 검색 결과 건수가 아니라 각 원본 페이지와 라이선스 식별이 완료된 고유 자료로만 판정한다. 실제 바이너리 다운로드와 게임 적용 수량은 후보 수와 별도 집계한다.
