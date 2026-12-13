@@ -39,6 +39,7 @@ from app.services.npc_autonomy import (
     generate_npc_hostility_encounters,
     generate_npc_training_goals,
     create_npc_goal,
+    _npc_goal_score,
 )
 
 
@@ -5193,3 +5194,81 @@ def test_npc_training_goal_executes_with_talent_based_server_xp(monkeypatch):
     )
     assert training_event.conditions["quality_roll"] == 100
     assert training_event.conditions["awarded_xp"] == 14
+
+
+def test_npc_personality_preferences_change_existing_goal_priority():
+    state = npc_state()
+    npc = state.npcs[0].model_copy(update={
+        "personality": {"goal_preferences": {"train": 20, "trade": -20}},
+    })
+    goals = [
+        NpcGoalRecord(
+            goal_id="goal-train", npc_id="npc-a", goal_type="실전 수련",
+            description="무공 수련", priority=40, urgency=0,
+            created_at_shijin=0, action_type="train", target_id="art-a",
+            precondition_key="npc_can_train", source_event_id="source-event",
+        ),
+        NpcGoalRecord(
+            goal_id="goal-trade", npc_id="npc-a", goal_type="거래",
+            description="합의 거래", priority=45, urgency=0,
+            created_at_shijin=0, action_type="trade", target_id="offer-a",
+            precondition_key="trade_ready", source_event_id="source-event",
+        ),
+    ]
+    state = GameState.model_validate({
+        **state.model_dump(), "npcs": [npc], "npc_goals": [goal.model_dump() for goal in goals],
+    })
+
+    planned = plan_npc_goal_schedules(state, current_shijin=0)
+
+    assert len(planned.npc_schedules) == 1
+    assert planned.npc_schedules[0].goal_id == "goal-train"
+
+
+def test_npc_personal_long_term_goal_bonus_ranks_only_matching_existing_goal():
+    state = npc_state()
+    npc = state.npcs[0].model_copy(update={
+        "goals": [
+            {"action_type": "trade", "target_id": "offer-a", "priority_bonus": 25},
+            {"action_type": "travel", "priority_bonus": 1000},  # outside the supported range
+            {"action_type": "train", "priority_bonus": True},   # bool is not an integer score
+        ],
+    })
+    goals = [
+        NpcGoalRecord(
+            goal_id="goal-train", npc_id="npc-a", goal_type="실전 수련",
+            description="무공 수련", priority=45, urgency=0,
+            created_at_shijin=0, action_type="train", target_id="art-a",
+            precondition_key="npc_can_train", source_event_id="source-event",
+        ),
+        NpcGoalRecord(
+            goal_id="goal-trade", npc_id="npc-a", goal_type="거래",
+            description="합의 거래", priority=40, urgency=0,
+            created_at_shijin=0, action_type="trade", target_id="offer-a",
+            precondition_key="trade_ready", source_event_id="source-event",
+        ),
+    ]
+    state = GameState.model_validate({
+        **state.model_dump(), "npcs": [npc], "npc_goals": [goal.model_dump() for goal in goals],
+    })
+
+    planned = plan_npc_goal_schedules(state, current_shijin=0)
+
+    assert len(planned.npc_schedules) == 1
+    assert planned.npc_schedules[0].goal_id == "goal-trade"
+
+
+def test_npc_goal_scoring_ignores_unstructured_or_out_of_range_personality_data():
+    state = npc_state()
+    npc = state.npcs[0].model_copy(update={
+        "personality": {"goal_preferences": {"train": 999, "trade": True}},
+        "goals": ["임의의 문자열", {"goal_type": "실전 수련", "priority_bonus": -999}],
+    })
+    goal = NpcGoalRecord(
+        goal_id="goal-train", npc_id="npc-a", goal_type="실전 수련",
+        description="무공 수련", priority=40, urgency=5,
+        created_at_shijin=0, action_type="train", target_id="art-a",
+        precondition_key="npc_can_train", source_event_id="source-event",
+    )
+
+    assert _npc_goal_score(goal, 0, npc) == 85
