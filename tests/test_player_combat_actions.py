@@ -929,3 +929,48 @@ def test_player_can_explicitly_activate_owned_passive_defense():
         "technique_id": "passive-guard",
     }
     assert result.combat_encounters[0].current_actor_id == "npc"
+
+
+
+def test_npc_only_combat_targets_lowest_hp_opponent_deterministically():
+    from app.services.combat import start_combat_encounter
+
+    base = npc_attack_session().snapshot()
+    attacker = base.npcs[0]
+    stats = {"STR": 30, "AGI": 30, "STA": 30, "DUR": 30, "SENSE": 30}
+    healthy = CharacterRecord(
+        character_id="enemy-healthy", name="건강한 적", realm="삼류",
+        realm_stage="초입", hp=90, max_hp=100, mp=50, max_mp=50,
+        core_stats=stats, location="yard",
+    )
+    weakened = CharacterRecord(
+        character_id="enemy-weakened", name="쇠약한 적", realm="삼류",
+        realm_stage="초입", hp=20, max_hp=100, mp=50, max_mp=50,
+        core_stats=stats, location="yard",
+    )
+    state = base.model_copy(update={
+        "player": None,
+        "npcs": [attacker, healthy, weakened],
+        "combat_encounters": [],
+        "events": [],
+    })
+    state = start_combat_encounter(
+        state,
+        encounter_id="npc-tactical-target",
+        participant_ids=["npc", "enemy-healthy", "enemy-weakened"],
+        turn_order=["npc", "enemy-healthy", "enemy-weakened"],
+        side_by_participant={
+            "npc": "attackers",
+            "enemy-healthy": "defenders",
+            "enemy-weakened": "defenders",
+        },
+        location_id="yard",
+        occurred_at="서기 900년 1월 2일 축시",
+        current_shijin=7,
+    )
+    result = PlayerCombatActions(GameSession(state)).take_npc_turn(
+        encounter_id="npc-tactical-target",
+        expected_world_tick=7,
+    )
+    assert result.combat_actions[-1].actor_id == "npc"
+    assert result.combat_actions[-1].target_id == "enemy-weakened"
