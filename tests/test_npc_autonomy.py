@@ -4778,3 +4778,111 @@ def test_information_network_collection_is_idempotent_and_ignores_malformed_conf
     assert len(second.information) == 1
     assert second.information[0].confidence == "확인"
     assert len([event for event in second.events if event.event_type == "NPC 정보 수집"]) == 1
+
+
+
+def test_information_network_detects_only_recorded_private_leaks_to_other_factions():
+    from app.services.information import transmit_information
+
+    sender = CharacterRecord(
+        character_id="leak-sender", name="정보망 발신자",
+        faction={"faction_id": "blood_shadow_tower"}, location="place-a", hp=100,
+    )
+    observer = CharacterRecord(
+        character_id="leak-observer", name="방첩 담당자",
+        faction={"faction_id": "blood_shadow_tower"}, location="place-a", hp=100,
+    )
+    recipient = CharacterRecord(
+        character_id="leak-recipient", name="외부 세력 인물",
+        faction={"faction_id": "murim_alliance"}, location="place-a", hp=100,
+    )
+    source_event = EventRecord(
+        event_id="leak-private-source", occurred_at="서기 900년 1월 1일 자시",
+        related_entities=["leak-subject"], event_type="비밀 정보",
+        information_visibility="비공개",
+    )
+    info = InformationRecord(
+        information_id="leak-private-info", subject_id="leak-subject",
+        source_event_id=source_event.event_id, confidence="확인",
+        visibility="비공개", summary="조직 내부 비밀",
+        known_by=[sender.character_id, observer.character_id],
+    )
+    state = GameState(
+        npcs=[sender, observer, recipient], events=[source_event], information=[info],
+        world_tick_shijin=0,
+    )
+    leaked = transmit_information(
+        state,
+        transmission_id="recorded-private-leak",
+        source_information_id=info.information_id,
+        sender_id=sender.character_id,
+        recipient_id=recipient.character_id,
+        mode="유출",
+        event_id="recorded-private-leak-event",
+        occurred_at="서기 900년 1월 1일 자시",
+        current_shijin=0,
+        resulting_information_id="recorded-private-leak-copy",
+        transmitted_summary="유출된 비밀 정보",
+        recipient_belief="의심",
+    )
+    detected = generate_npc_faction_information_plans(
+        leaked, current_shijin=0, occurred_at="서기 900년 1월 1일 자시",
+    )
+    detection_events = [event for event in detected.events if event.event_type == "NPC 정보 유출 탐지"]
+    assert len(detection_events) == 1
+    detection = detection_events[0]
+    assert detection.actor_id == observer.character_id
+    assert detection.information_visibility == "비공개"
+    assert info.information_id not in detection.related_entities
+    assert recipient.character_id in detection.related_entities
+
+    repeated = generate_npc_faction_information_plans(
+        detected, current_shijin=0, occurred_at="서기 900년 1월 1일 자시",
+    )
+    assert len([event for event in repeated.events if event.event_type == "NPC 정보 유출 탐지"]) == 1
+
+
+def test_information_network_does_not_detect_unrecorded_or_internal_transfers_as_leaks():
+    from app.services.information import transmit_information
+
+    sender = CharacterRecord(
+        character_id="internal-sender", name="일반 문파 인물",
+        faction={"faction_id": "shaolin"}, location="place-a", hp=100,
+    )
+    observer = CharacterRecord(
+        character_id="internal-observer", name="동문",
+        faction={"faction_id": "shaolin"}, location="place-a", hp=100,
+    )
+    recipient = CharacterRecord(
+        character_id="internal-recipient", name="동문 수신자",
+        faction={"faction_id": "shaolin"}, location="place-a", hp=100,
+    )
+    source_event = EventRecord(
+        event_id="internal-private-source", occurred_at="시각",
+        event_type="비밀 정보", information_visibility="비공개",
+    )
+    info = InformationRecord(
+        information_id="internal-private-info", subject_id="subject",
+        source_event_id=source_event.event_id, confidence="확인",
+        visibility="비공개", summary="내부 정보",
+        known_by=[sender.character_id, observer.character_id],
+    )
+    state = GameState(
+        npcs=[sender, observer, recipient], events=[source_event], information=[info],
+        world_tick_shijin=0,
+    )
+    transmitted = transmit_information(
+        state,
+        transmission_id="internal-accurate-transfer",
+        source_information_id=info.information_id,
+        sender_id=sender.character_id,
+        recipient_id=recipient.character_id,
+        mode="정확전달",
+        event_id="internal-accurate-transfer-event",
+        occurred_at="시각",
+        current_shijin=0,
+    )
+    updated = generate_npc_faction_information_plans(
+        transmitted, current_shijin=0, occurred_at="시각",
+    )
+    assert not any(event.event_type == "NPC 정보 유출 탐지" for event in updated.events)
