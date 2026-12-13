@@ -7,7 +7,7 @@ from app.domain.calendar import (
     format_world_datetime,
     shijin_for_hour,
 )
-from app.domain.models import CharacterRecord, EventRecord, GameState, InjuryRecord
+from app.domain.models import EventRecord, GameState, InjuryRecord
 from app.services.npc_autonomy import advance_world_time
 from app.services.injury_adjudication import (
     complication_effects_for_injury,
@@ -334,10 +334,7 @@ def _advance_shijin_injury_effects(state: GameState, *, first_tick: int, last_ti
             updated_injuries.append(injury)
         updated_injury_payloads = [injury.model_dump() for injury in updated_injuries]
         if updated_injury_payloads != original.injuries:
-            character = CharacterRecord.model_validate({
-                **character.model_dump(),
-                "injuries": updated_injury_payloads,
-            })
+            character = character.model_copy(update={"injuries": updated_injury_payloads})
         replacements[original.character_id] = character
     if player is not None:
         player = replacements[player.character_id]
