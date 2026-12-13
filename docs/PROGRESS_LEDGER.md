@@ -888,3 +888,11 @@
 - NPC-only 다인 전투에서 공격 NPC가 살아 있는 적 중 현재 HP가 가장 낮은 대상을 우선 선택하도록 했다. 동률은 character_id로 고정한다. 플레이어가 유효한 상대인 경우 기존 명시적 방어 응답 흐름은 유지한다.
 - 검증: GitHub Actions run `49061091104`, commit `58b159f39f68a7045f581dc1f08c9c84ca09d642`: **1,156 passed / 0 failed**; browser JS syntax, Docker build, container startup and `/health` smoke test 통과.
 - 5단계 전투·무공은 기존 99%를 유지한다. NPC 전술 선택의 이 하위 동작은 연결됐지만 무공별 전술 평가·도주·항복 등 잔여가 있어 완료로 계산하지 않는다. 전체 진행률 89.7%, `playable_beta=false` 유지.
+
+
+## 2026-12-13 단독 NPC의 경로 기반 전투 후퇴
+
+- NPC 전투 차례에 단독으로 싸우는 NPC가 최대 HP의 20% 이하이고 현재 장소에서 출발하는 기존 이동 경로가 있으면 후퇴한다. 가장 짧은 경로를 고르고 동률은 route_id로 결정한다. 무력화 상태는 후퇴하지 않는다.
+- 전투는 종료/상대 측 승리로 기록하고 도주 결과 사건을 추가한 뒤 기존 NPC 이동 시스템으로 도주를 시작한다. 다수 인원이 남은 아군 측이나 경로가 없으면 자동 후퇴하지 않는다.
+- 검증: GitHub Actions run `49062103165`, commit `dafa04b8221d618fd8920c15ebd97f95c93ca1a2`: **1,159 passed / 0 failed**; browser JS syntax, Docker build, container startup and `/health` smoke test 통과.
+- 항복/포로·구금 상태의 저장 구조와 사후 처리는 미완료다. 기존 진행률 89.7% 유지, `playable_beta=false`.
