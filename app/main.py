@@ -26,6 +26,7 @@ from app.services.player_training_actions import PlayerTrainingActions
 from app.services.player_travel_actions import PlayerTravelActions
 from app.services.player_opportunity_actions import PlayerOpportunityActions
 from app.services.player_character_creation_actions import PlayerCharacterCreationActions
+from app.services.player_injury_actions import PlayerInjuryActions
 from app.services.kakao_auth import (
     KakaoAuthError,
     OAUTH_STATE_COOKIE_NAME,
@@ -255,6 +256,37 @@ class GiftCurrencyRequest(BaseModel):
     def validate_recipient_id(self):
         if not self.recipient_id.strip():
             raise ValueError("recipient_id cannot be blank")
+        return self
+
+
+class RecordMedicalTreatmentConditionRequest(BaseModel):
+    """Record one treatment prerequisite performed by an available local medical NPC."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    injury_id: str = Field(min_length=1, max_length=128)
+    condition: str = Field(min_length=1, max_length=80)
+    expected_world_tick: Annotated[StrictInt, Field(ge=0)]
+
+    @model_validator(mode="after")
+    def validate_values(self):
+        if not self.injury_id.strip() or not self.condition.strip():
+            raise ValueError("injury_id and condition cannot be blank")
+        return self
+
+
+class BeginInjuryTreatmentRequest(BaseModel):
+    """Begin treatment after the server verifies every prerequisite event."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    injury_id: str = Field(min_length=1, max_length=128)
+    expected_world_tick: Annotated[StrictInt, Field(ge=0)]
+
+    @model_validator(mode="after")
+    def validate_injury_id(self):
+        if not self.injury_id.strip():
+            raise ValueError("injury_id cannot be blank")
         return self
 
 
@@ -919,6 +951,52 @@ def create_player_family(payload: CreateFamilyRequest, request: Request) -> dict
         "name": payload.name,
         "persistence": "sqlite_autosave_unverified_restore_gated",
         "player": session.read_player_view(),
+    }
+
+
+@app.post("/api/v1/player/actions/injuries/record-treatment-condition", tags=["player-injuries"])
+def record_player_injury_treatment_condition(
+    payload: RecordMedicalTreatmentConditionRequest, request: Request,
+) -> dict:
+    """Record a declared treatment prerequisite through a co-located medical NPC."""
+    session = get_authenticated_game_session(request)
+    try:
+        PlayerInjuryActions(session).record_medical_treatment_condition(
+            payload.injury_id,
+            payload.condition,
+            expected_world_tick=payload.expected_world_tick,
+        )
+    except ValueError as exc:
+        status_code = 409 if "world clock changed" in str(exc) else 422
+        raise HTTPException(status_code=status_code, detail=str(exc)) from exc
+    return {
+        "recorded": True,
+        "injury_id": payload.injury_id,
+        "condition": payload.condition,
+        "player": session.read_player_view(),
+        "persistence": "sqlite_autosave_unverified_restore_gated",
+    }
+
+
+@app.post("/api/v1/player/actions/injuries/begin-treatment", tags=["player-injuries"])
+def begin_player_injury_treatment(
+    payload: BeginInjuryTreatmentRequest, request: Request,
+) -> dict:
+    """Begin injury treatment only after all server-verifiable prerequisites exist."""
+    session = get_authenticated_game_session(request)
+    try:
+        PlayerInjuryActions(session).begin_treatment(
+            payload.injury_id,
+            expected_world_tick=payload.expected_world_tick,
+        )
+    except ValueError as exc:
+        status_code = 409 if "world clock changed" in str(exc) else 422
+        raise HTTPException(status_code=status_code, detail=str(exc)) from exc
+    return {
+        "treatment_started": True,
+        "injury_id": payload.injury_id,
+        "player": session.read_player_view(),
+        "persistence": "sqlite_autosave_unverified_restore_gated",
     }
 
 
