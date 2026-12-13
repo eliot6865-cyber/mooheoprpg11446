@@ -55,6 +55,23 @@ const fixture = `<!doctype html>
     if (playerReadModel.character_sheet?.identity?.name !== "브라우저 Worker 검증인") {
       throw new Error("Local player read model did not expose the confirmed character");
     }
+    const requiredReadModelKeys = [
+      "player_death", "dashboard", "character_sheet", "inventory", "economy",
+      "quest_board", "quest_journal", "relationships", "character_codex",
+      "faction_codex", "family_history", "known_information", "messages",
+      "player_schedule", "public_rumors", "opportunity_journal", "combat_history",
+      "combat_preparation", "reputation_history", "crafting_research_history",
+      "chronicle", "player_travel", "travel_destinations", "direct_travel_destinations"
+    ];
+    const missingReadModelKeys = requiredReadModelKeys.filter(
+      key => !Object.prototype.hasOwnProperty.call(playerReadModel, key)
+    );
+    if (missingReadModelKeys.length) {
+      throw new Error("Local read model is missing canonical player fields: " + missingReadModelKeys.join(", "));
+    }
+    if (!playerReadModel.dashboard || !playerReadModel.inventory || !playerReadModel.economy) {
+      throw new Error("Local read model omitted required panel data");
+    }
     const saveText = await engine.exportSave();
     const imported = await engine.importSave(saveText);
     if (imported.state.player?.name !== "브라우저 Worker 검증인") {
