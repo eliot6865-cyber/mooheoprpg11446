@@ -259,7 +259,7 @@ try {
     pendingText: document.querySelector(".data-pending")?.textContent || ""
   }));
   if (restoreDiagnostics.engineError || restoreDiagnostics.playerPanelHidden) {
-    throw new Error("Local game did not restore after closing the tab: " + JSON.stringify(restoreDiagnostics));
+    throw new Error("Local game did not restore after closing the tab: " + JSON.stringify({ ...restoreDiagnostics, pageErrors }));
   }
   const afterClosedTab = await page.evaluate(() => window.localGameEngine.snapshot());
   assert.equal(afterClosedTab.state.world_tick_shijin, explicitlyAdvanced.state.world_tick_shijin, "Closing the game advanced the world clock");
