@@ -142,6 +142,70 @@ def test_player_quest_actions_claim_item_reward_as_session_player():
     assert session.snapshot() == claimed
 
 
+def test_player_can_atomically_claim_every_canonical_shared_item_reward_pool():
+    from app.domain.models import RewardDefinitionRecord
+
+    session, actions = _completed_player_quest_session()
+    session.apply(lambda current: GameState.model_validate({
+        **current.model_dump(),
+        "quests": [
+            quest.model_copy(update={"rewards": {
+                "distribution": "기여도 기반 공동 지급",
+                "item_reward_definition_ids": ["reward-herb", "reward-pill"],
+            }}).model_dump()
+            for quest in current.quests
+        ],
+        "reward_definitions": [
+            *current.reward_definitions,
+            RewardDefinitionRecord(
+                reward_definition_id="reward-pill",
+                category="영약",
+                name="청심환",
+                quantity=3,
+                weight="0.05",
+            ).model_dump(),
+        ],
+    }), expected_world_tick=0)
+
+    claimed = actions.claim_canonical_item_reward(
+        "quest-reward",
+        expected_world_tick=0,
+    )
+
+    assert {
+        claim.reward_definition_id: claim.total_quantity
+        for claim in claimed.quest_item_reward_claims
+    } == {"reward-herb": 1, "reward-pill": 3}
+    assert {item.name: item.quantity for item in claimed.items} == {
+        "설령초": 1,
+        "청심환": 3,
+    }
+    assert all(item.owner_id == "player" and item.holder_id == "player" for item in claimed.items)
+    assert all(item.acquisition_event_id in {event.event_id for event in claimed.events} for item in claimed.items)
+    before_retry = session.snapshot()
+    with pytest.raises(ValueError, match="already been claimed"):
+        actions.claim_canonical_item_reward("quest-reward", expected_world_tick=0)
+    assert session.snapshot() == before_retry
+
+
+def test_multi_pool_canonical_reward_claim_prevalidates_all_templates_atomically():
+    session, actions = _completed_player_quest_session()
+    session.apply(lambda current: GameState.model_validate({
+        **current.model_dump(),
+        "quests": [
+            quest.model_copy(update={"rewards": {
+                "distribution": "기여도 기반 공동 지급",
+                "item_reward_definition_ids": ["reward-herb", "missing-reward"],
+            }}).model_dump()
+            for quest in current.quests
+        ],
+    }), expected_world_tick=0)
+    before = session.snapshot()
+    with pytest.raises(ValueError, match="definition is unavailable"):
+        actions.claim_canonical_item_reward("quest-reward", expected_world_tick=0)
+    assert session.snapshot() == before
+
+
 def test_player_quest_reward_claims_reject_stale_tick_without_mutating_session():
     session, actions = _completed_player_quest_session()
     before = session.snapshot()
