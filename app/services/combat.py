@@ -753,14 +753,14 @@ def resolve_attack_action(
         defense_technique = next((item for item in defense_art.techniques if item.technique_id == passive_defense["technique_id"]), None) if defense_art else None
         if defense_art is None or defense_technique is None or defense_art.grade is None or defense_art.overall_mastery_stars is None or defense_technique.mastery_stars is None:
             raise ValueError("active passive defense data is incomplete")
-        target_dur = int(calculate_total_manual_defense(
+        target_dur = calculate_total_manual_defense(
             target_dur,
             defense_art.grade,
             defense_art.overall_mastery_stars,
             defense_art.overall_mastered,
             defense_technique.mastery_stars,
             defense_technique.mastered,
-        ))
+        )
     hit_threshold = calculate_combat_hit_threshold(
         attacker_agi,
         attacker_sense,
