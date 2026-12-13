@@ -42,9 +42,9 @@ def main() -> None:
     for source in [*canonical_files, APPROVED_ADDENDUM]:
         relative = source.relative_to(ROOT).as_posix()
         digest.update(relative.encode("utf-8"))
-        digest.update(b"\\0")
+        digest.update(b"\0")
         digest.update(source.read_bytes())
-        digest.update(b"\\0")
+        digest.update(b"\0")
 
     manifest_path = OUTPUT.parent / "python-files.json"
     manifest_path.write_text(
