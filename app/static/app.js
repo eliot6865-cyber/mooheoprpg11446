@@ -457,6 +457,203 @@
         }
       }
     }
+    const aiPanel = document.createElement("section");
+    aiPanel.className = "preview-card";
+    aiPanel.setAttribute("aria-label", "자유 서술 및 NPC 대화 AI GM");
+    const aiHeading = document.createElement("h4");
+    aiHeading.textContent = "자유 서술 · NPC 대화";
+    const aiTranscript = document.createElement("div");
+    aiTranscript.className = "preview-result";
+    aiTranscript.setAttribute("role", "log");
+    aiTranscript.setAttribute("aria-live", "polite");
+    aiTranscript.textContent = "AI GM 대화 기록이 여기에 표시됩니다.";
+    const aiInput = document.createElement("textarea");
+    aiInput.rows = 3;
+    aiInput.maxLength = 3000;
+    aiInput.placeholder = "예: 객잔에 들어가 구석 자리에 앉아 주변 사람들의 대화를 듣는다.";
+    aiInput.setAttribute("aria-label", "자유 서술 또는 NPC에게 할 말");
+    const aiControls = document.createElement("div");
+    aiControls.className = "preview-actions";
+    const aiSendButton = document.createElement("button");
+    aiSendButton.type = "button";
+    aiSendButton.className = "preview-submit";
+    aiSendButton.textContent = "AI GM에게 말하기";
+    const aiExecuteButton = document.createElement("button");
+    aiExecuteButton.type = "button";
+    aiExecuteButton.className = "preview-submit";
+    aiExecuteButton.textContent = "제안 행동을 엔진에서 검증·실행";
+    aiExecuteButton.hidden = true;
+    const aiCancelButton = document.createElement("button");
+    aiCancelButton.type = "button";
+    aiCancelButton.className = "preview-submit";
+    aiCancelButton.textContent = "행동 제안 취소";
+    aiCancelButton.hidden = true;
+    const aiStatus = document.createElement("p");
+    aiStatus.className = "pending-footnote";
+    aiStatus.setAttribute("role", "status");
+    const aiConfigured = Boolean(window.WuxiaGmAI && window.WuxiaGmAI.isConfigured());
+    aiStatus.textContent = aiConfigured
+      ? "무료 AI GM 연결 주소가 설정되어 있습니다."
+      : "AI GM 서버 배포 후 연결 주소를 설정하면 사용할 수 있습니다. 현재 수동 GM 연동은 아래에서 계속 사용할 수 있습니다.";
+    aiInput.disabled = !aiConfigured;
+    aiSendButton.disabled = !aiConfigured;
+    aiControls.append(aiSendButton, aiExecuteButton, aiCancelButton);
+    aiPanel.append(aiHeading, aiTranscript, aiInput, aiControls, aiStatus);
+
+    const manualDetails = document.createElement("details");
+    manualDetails.className = "preview-card";
+    const manualSummary = document.createElement("summary");
+    manualSummary.textContent = "수동 GM 연동 (비상용)";
+    manualDetails.append(manualSummary, exportButton, contextArea, commandLabel, commandArea, executeButton, resultArea);
+
+    const aiHistory = [];
+    let pendingAiTurn = null;
+    function appendAiLine(speaker, content) {
+      const line = document.createElement("p");
+      const label = document.createElement("strong");
+      label.textContent = speaker + "：";
+      line.append(label, document.createTextNode(" " + String(content || "")));
+      aiTranscript.append(line);
+      while (aiTranscript.childElementCount > 24) aiTranscript.firstElementChild.remove();
+      aiTranscript.scrollTop = aiTranscript.scrollHeight;
+    }
+    function pushAiHistory(role, content) {
+      aiHistory.push({ role, content: String(content || "").slice(0, 1500) });
+      while (aiHistory.length > 8) aiHistory.shift();
+    }
+    function buildAiPublicState(view) {
+      const compact = {
+        dashboard: view.dashboard,
+        character_sheet: view.character_sheet,
+        character_codex: (view.character_codex || []).slice(0, 30),
+        faction_codex: (view.faction_codex || []).slice(0, 20),
+        relationships: (view.relationships || []).slice(0, 30),
+        known_information: (view.known_information || []).slice(-30),
+        quest_board: (view.quest_board || []).slice(0, 15),
+        quest_journal: (view.quest_journal || []).slice(-15),
+        messages: (view.messages || []).slice(-8),
+        public_rumors: (view.public_rumors || []).slice(-15),
+        opportunity_journal: (view.opportunity_journal || []).slice(0, 15),
+        combat_preparation: view.combat_preparation,
+        player_schedule: view.player_schedule,
+        player_travel: (view.player_travel || []).slice(-5),
+        travel_destinations: view.travel_destinations,
+        direct_travel_destinations: view.direct_travel_destinations
+      };
+      const shrink = [
+        ["known_information", 15],
+        ["public_rumors", 8],
+        ["messages", 4],
+        ["quest_journal", 8],
+        ["quest_board", 8],
+        ["opportunity_journal", 8],
+        ["character_codex", 15],
+        ["faction_codex", 10]
+      ];
+      for (const [key, keep] of shrink) {
+        if (JSON.stringify(compact).length <= 26_000) break;
+        if (Array.isArray(compact[key])) compact[key] = compact[key].slice(-keep);
+      }
+      if (JSON.stringify(compact).length > 30_000) {
+        throw new Error("현재 공개 기록이 너무 커서 AI에 안전하게 전달할 수 없습니다.");
+      }
+      return compact;
+    }
+    function buildAiCommandContract() {
+      return {
+        format: "wuxia-rpg-gm-command",
+        format_version: 1,
+        required_fields: ["format", "format_version", "rule_version", "world_version", "rules_hash", "expected_world_tick", "action", "payload"],
+        action_payload_schemas: Object.fromEntries(Object.entries(payloadSchemas).map(([action, schema]) => [action, {
+          required: schema.required,
+          optional: schema.optional || [],
+          positive_integers: schema.positiveIntegers || [],
+          string_arrays: schema.stringArrays || []
+        }]))
+      };
+    }
+    function buildAiEngineMetadata(view) {
+      const metadata = window.localGameEngine.metadata || {};
+      return {
+        rule_version: metadata.rule_version,
+        world_version: metadata.world_version,
+        rules_hash: metadata.rules_hash,
+        expected_world_tick: view.dashboard.world_clock.tick
+      };
+    }
+    aiSendButton.addEventListener("click", async () => {
+      const playerInput = aiInput.value.trim();
+      if (!playerInput || pendingAiTurn) return;
+      aiSendButton.disabled = true;
+      aiStatus.textContent = "플레이어 공개 상태를 확인하고 AI GM에게 전달하고 있습니다...";
+      appendAiLine("나", playerInput);
+      pushAiHistory("user", playerInput);
+      aiInput.value = "";
+      try {
+        playerReadModel = await window.localGameEngine.readPlayerView();
+        const response = await window.WuxiaGmAI.turn({
+          mode: "turn",
+          player_input: playerInput,
+          conversation_history: aiHistory.slice(-8),
+          player_visible_state: buildAiPublicState(playerReadModel),
+          engine_metadata: buildAiEngineMetadata(playerReadModel),
+          command_contract: buildAiCommandContract()
+        });
+        appendAiLine("AI GM", response.narration);
+        pushAiHistory("assistant", response.narration);
+        if (response.kind === "action") {
+          const command = {
+            format: "wuxia-rpg-gm-command",
+            format_version: 1,
+            rule_version: window.localGameEngine.metadata.rule_version,
+            world_version: window.localGameEngine.metadata.world_version,
+            rules_hash: window.localGameEngine.metadata.rules_hash,
+            expected_world_tick: playerReadModel.dashboard.world_clock.tick,
+            action: response.command.action,
+            payload: response.command.payload,
+            gm_narration: response.command.gm_narration || response.narration
+          };
+          validatePayload(command.action, command.payload);
+          commandArea.value = JSON.stringify(command, null, 2);
+          pendingAiTurn = { playerInput };
+          aiExecuteButton.hidden = false;
+          aiCancelButton.hidden = false;
+          aiStatus.textContent = "AI가 기존 엔진 행동 하나를 제안했습니다. 실행하거나 취소할 수 있습니다.";
+        } else {
+          aiExecuteButton.hidden = true;
+          aiCancelButton.hidden = true;
+          aiStatus.textContent = response.kind === "unsupported"
+            ? "현재 엔진에서 실행할 수 없는 요청입니다. 게임 상태는 변경되지 않았습니다."
+            : "대화 응답입니다. 게임 시간이나 상태는 변경되지 않았습니다.";
+        }
+      } catch (error) {
+        aiStatus.textContent = "AI GM 요청 실패: " + error.message;
+      } finally {
+        aiSendButton.disabled = !aiConfigured || Boolean(pendingAiTurn);
+      }
+    });
+    aiInput.addEventListener("keydown", event => {
+      if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        aiSendButton.click();
+      }
+    });
+    aiExecuteButton.addEventListener("click", () => {
+      if (!pendingAiTurn) return;
+      aiExecuteButton.disabled = true;
+      aiCancelButton.disabled = true;
+      aiStatus.textContent = "로컬 게임 엔진이 행동을 검증하고 실행합니다...";
+      executeButton.click();
+    });
+    aiCancelButton.addEventListener("click", () => {
+      pendingAiTurn = null;
+      commandArea.value = "";
+      aiExecuteButton.hidden = true;
+      aiCancelButton.hidden = true;
+      aiSendButton.disabled = !aiConfigured;
+      aiStatus.textContent = "행동 제안을 취소했습니다. 게임 상태는 변경되지 않았습니다.";
+    });
+
     executeButton.addEventListener("click", async () => {
       executeButton.disabled = true;
       try {
@@ -489,18 +686,60 @@
           format_version: 1,
           action: command.action,
           gm_narration_before_resolution: typeof command.gm_narration === "string" ? command.gm_narration : "",
-          engine_result: actionResult,
+          engine_result: {
+            action: command.action,
+            execution_status: "executed",
+            world_tick_before: currentTick,
+            world_tick_after: playerReadModel.dashboard.world_clock.tick
+          },
           player_visible_state_after_action: playerReadModel
         };
-        resultArea.textContent = "엔진 적용 완료. 아래 결과를 ChatGPT에 전달해 최종 상황 서술을 요청하세요.";
+        resultArea.textContent = "엔진 적용 완료. 공개 상태만 포함한 결과를 준비했습니다.";
         commandArea.value = JSON.stringify(handback, null, 2);
+        if (pendingAiTurn && window.WuxiaGmAI && window.WuxiaGmAI.isConfigured()) {
+          const pending = pendingAiTurn;
+          pendingAiTurn = null;
+          try {
+            const resolution = await window.WuxiaGmAI.turn({
+              mode: "resolution",
+              player_input: "앞서 선언한 행동의 실제 엔진 판정 결과를 서술하세요.",
+              conversation_history: aiHistory.slice(-8),
+              player_visible_state: buildAiPublicState(playerReadModel),
+              engine_metadata: buildAiEngineMetadata(playerReadModel),
+              command_contract: buildAiCommandContract(),
+              engine_result: handback.engine_result
+            });
+            appendAiLine("AI GM", resolution.narration);
+            pushAiHistory("assistant", resolution.narration);
+            aiStatus.textContent = "엔진 판정 결과를 확인해 상황을 이어서 서술했습니다.";
+          } catch (error) {
+            appendAiLine("안내", "엔진 판정과 저장은 완료되었지만 AI 결과 서술에 실패했습니다: " + error.message);
+            aiStatus.textContent = "엔진 판정은 완료되었습니다. AI 결과 서술 연결만 실패했습니다.";
+          }
+          aiExecuteButton.hidden = true;
+          aiCancelButton.hidden = true;
+          aiExecuteButton.disabled = false;
+          aiCancelButton.disabled = false;
+          aiSendButton.disabled = !aiConfigured;
+        } else {
+          resultArea.textContent = "엔진 적용 완료. 결과는 공개 상태만 포함하며 수동 GM에 전달할 수 있습니다.";
+        }
       } catch (error) {
         resultArea.textContent = "GM 명령 거부/실패: " + error.message + "\n게임 상태는 엔진의 검증을 통과한 경우에만 변경됩니다.";
+        if (pendingAiTurn) {
+          pendingAiTurn = null;
+          aiExecuteButton.hidden = true;
+          aiCancelButton.hidden = true;
+          aiExecuteButton.disabled = false;
+          aiCancelButton.disabled = false;
+          aiSendButton.disabled = !aiConfigured;
+          aiStatus.textContent = "엔진이 제안 행동을 거부했습니다. 게임 상태는 변경되지 않았습니다.";
+        }
       } finally {
         executeButton.disabled = false;
       }
     });
-    bridge.append(heading, instructions, exportButton, contextArea, commandLabel, commandArea, executeButton, resultArea);
+    bridge.append(heading, instructions, aiPanel, manualDetails);
     helpPanelLinks.append(bridge);
   }
 
