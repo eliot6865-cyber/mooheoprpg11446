@@ -600,6 +600,70 @@
     playerDataContent.append(scene,hero,abilities,summary,shortcuts);
   }
 
+  const fieldLabels = {
+    character_name:"이름",name:"이름",age:"나이",gender:"성별",location:"현재 위치",location_name:"장소",
+    realm:"경지",cultivation_realm:"경지",talent:"재능",constitution:"체질",yin_yang:"음양 성향",
+    weapon:"무기",weapon_name:"무기",currency:"보유 은자",currency_wen:"보유 은자",hp:"기혈",mp:"내력",ap:"행동력",
+    max_hp:"최대 기혈",max_mp:"최대 내력",level:"단계",experience:"경험치",xp:"경험치",
+    STR:"근력",AGI:"민첩",STA:"체력",DUR:"내구",SENSE:"감각",
+    id:"식별 번호",npc_id:"인물 번호",item_id:"물품 번호",quest_id:"의뢰 번호",martial_art_id:"무공 번호",
+    title:"명칭",label:"명칭",description:"설명",status:"상태",state:"상태",type:"종류",category:"분류",
+    quantity:"수량",count:"수량",weight:"무게",price:"가격",amount:"수량",created_at:"생성 시각",
+    tick:"세계 시각",world_tick:"세계 시각",day:"일자",shijin:"시진",world_clock:"세계 시각",
+    owner:"소유자",holder:"보유자",recipient:"받는 사람",sender:"보낸 사람",relationship:"관계",
+    reputation:"명성",favorability:"호감도",trust:"신뢰",injury:"부상",condition:"상태·조건",
+    reward:"보상",rewards:"보상",items:"물품",held:"보유 물품",owned:"소유 물품",
+    participants:"참여 인물",members:"구성원",records:"기록",history:"이력",events:"사건",
+    notes:"비고",note:"비고",reason:"사유",result:"결과",outcome:"판정 결과"
+  };
+  function humanizeField(key) {
+    return fieldLabels[key] || String(key).replaceAll("_"," ").replace(/\\b[a-z]/g, c => c.toUpperCase());
+  }
+  function renderReadableValue(value, key = "", depth = 0) {
+    const wrap = document.createElement("div");
+    wrap.className = depth === 0 ? "readable-section" : "readable-nested";
+    if (value === null || value === undefined || value === "") {
+      const empty = document.createElement("p"); empty.className = "readable-empty"; empty.textContent = "기록 없음"; wrap.append(empty); return wrap;
+    }
+    if (Array.isArray(value)) {
+      if (!value.length) { const empty=document.createElement("p"); empty.className="readable-empty"; empty.textContent="아직 기록된 항목이 없습니다."; wrap.append(empty); return wrap; }
+      const list=document.createElement("div"); list.className="readable-list";
+      value.forEach((item,index) => {
+        const card=document.createElement("article"); card.className="readable-item";
+        const heading=document.createElement("h4");
+        const candidate=item && typeof item==="object" ? (item.name || item.title || item.label || item.display_name || item.id) : null;
+        heading.textContent=String(candidate || (value.length>1 ? (index+1)+"번째 기록" : humanizeField(key)));
+        card.append(heading);
+        if(item && typeof item==="object") {
+          Object.entries(item).filter(([k])=>!["name","title","label","display_name"].includes(k)).forEach(([k,v])=>card.append(renderReadableValue(v,k,depth+1)));
+        } else {
+          const p=document.createElement("p"); p.className="readable-value"; p.textContent=String(item); card.append(p);
+        }
+        list.append(card);
+      });
+      wrap.append(list); return wrap;
+    }
+    if (typeof value === "object") {
+      const entries=Object.entries(value);
+      if(!entries.length){const empty=document.createElement("p");empty.className="readable-empty";empty.textContent="기록 없음";wrap.append(empty);return wrap;}
+      const grid=document.createElement("div");grid.className="readable-fields";
+      for(const [childKey,childValue] of entries){
+        const field=document.createElement("section");field.className="readable-field";
+        const label=document.createElement("span");label.className="readable-label";label.textContent=humanizeField(childKey);field.append(label);
+        if(childValue && typeof childValue==="object") field.append(renderReadableValue(childValue,childKey,depth+1));
+        else {const val=document.createElement("strong");val.className="readable-value";val.textContent=typeof childValue==="boolean"?(childValue?"예":"아니오"):String(childValue ?? "—");field.append(val);}
+        grid.append(field);
+      }
+      wrap.append(grid); return wrap;
+    }
+    const p=document.createElement("p");p.className="readable-value";p.textContent=String(value);wrap.append(p);return wrap;
+  }
+  function renderReadablePanel(value) {
+    playerDataContent.replaceChildren();
+    playerDataContent.classList.add("readable-panel");
+    playerDataContent.append(renderReadableValue(value));
+  }
+
   function renderPlayerPanel(index) {
     if (!playerReadModel && index !== 16 && index !== 28) return;
     const entry = playerPanelData[index];
@@ -642,7 +706,7 @@
     if (playerReadModel?.player_death?.is_dead) {
       playerDataTitle.textContent = "주인공 사망";
       playerDataDescription.textContent = "사망이 확정되었습니다. 자동 승계는 없으며, 플레이 종료 또는 사망 이전의 가장 최근 검증 저장본 복원을 선택해야 합니다.";
-      playerDataContent.textContent = JSON.stringify(playerReadModel.player_death, null, 2);
+      renderReadablePanel(playerReadModel.player_death);
       [helpPanelControls, combatControls, trainingControls, playerRecoveryControls,
         playerTravelControls, playerOpportunityControls, questAcceptControls,
         questCompleteControls, questClaimControls, informationShareControls,
@@ -743,9 +807,24 @@
           : index === 27
           ? "플레이어 관련 사건 및 가족·가문 기록"
           : description;
-      playerDataContent.textContent = JSON.stringify(displayedValue ?? null, null, 2);
+      renderReadablePanel(displayedValue ?? null);
     }
     playerDataPanel.hidden = false;
+  }
+
+  const menuToggle = document.getElementById("menu-toggle");
+  const workspace = document.querySelector(".workspace");
+  const gameSidebar = document.getElementById("game-sidebar");
+  if (menuToggle && workspace && gameSidebar) {
+    const setMenuOpen = (open) => {
+      workspace.classList.toggle("menu-collapsed", !open);
+      gameSidebar.hidden = !open;
+      menuToggle.setAttribute("aria-expanded", String(open));
+      menuToggle.setAttribute("aria-label", open ? "게임 메뉴 닫기" : "게임 메뉴 열기");
+      menuToggle.textContent = open ? "☰ 메뉴 닫기" : "☰ 메뉴 열기";
+    };
+    setMenuOpen(true);
+    menuToggle.addEventListener("click", () => setMenuOpen(gameSidebar.hidden));
   }
 
   const nav = document.getElementById("panel-navigation");
