@@ -39,12 +39,12 @@
 
 - `PlayerQuestActions.claim_canonical_item_reward`는 호출자가 보상 정의 ID·수량·수령자·위치·물품/사건 ID·시각을 제출하지 않도록 한다.
 - 퀘스트가 정본 결과로 완료되고 플레이어 본인이 완료 참여자이며 모든 참여자가 종결 상태여야 한다.
-- 현재 구현 범위는 `기여도 기반 공동 지급`으로 등록된 단일 물품 보상 풀이다. 퀘스트의 보상 정의 ID와 RewardDefinitionRecord 수량을 서버에서 가져오며, 실제 플레이어 위치를 수령 위치로 사용한다.
+- 현재 구현 범위는 `기여도 기반 공동 지급`으로 등록된 하나 이상의 물품 보상 풀이다. 퀘스트에 등록된 모든 고유 보상 정의 ID와 RewardDefinitionRecord 수량을 서버에서 사전 검증한 뒤, 기존 기여도 분배기를 각 풀에 적용해 한 번의 GameSession 전이로 원자 청구한다. 실제 플레이어 위치를 수령 위치로 사용한다.
 - 정수 배분 결과가 0개여도 청구 원장을 남겨 재시도/중복 수령을 차단한다. 양수 배분 시 UUID 물품·사건 ID와 정본 세계 시각을 서버에서 생성한다.
 - 인증 API: `POST /api/v1/player/actions/claim-quest-item-reward`. 입력은 quest_id와 expected_world_tick뿐이며 extra fields는 거부한다.
 - 퀘스트 패널에 보상 수령 UI를 연결했다. 미완료/중복 청구, 오래된 세계 시각, 클라이언트 보상 수량/물품 ID 위조를 회귀 테스트한다.
 - 검증: GitHub Actions run `48985513797`, commit `73acc50851d31fffbc838b225b93b95ad45299ea`: **934 passed, 0 failed**, 브라우저 JavaScript 문법 검사 통과.
-- 범위 경계: 이 연결은 이미 신뢰된 정본 판정으로 완료된 퀘스트의 단일 공동 물품 보상만 수령한다. 자연어 목표의 자동 판정, 원시 행동 증거에서 기여도 산출, 개인별/복수/화폐 보상 판정은 구현 완료로 간주하지 않는다.
+- 범위 경계: 이 연결은 이미 신뢰된 정본 판정으로 완료된 퀘스트의 등록된 공동 물품 보상 풀을 수령한다. 자연어 목표의 자동 판정, 원시 행동 증거에서 기여도 산출, 개인별/복수/화폐 보상 판정은 구현 완료로 간주하지 않는다.
 
 ## 2026-12-13 사건 증거 기반 자동 기여도 산정
 
@@ -65,3 +65,12 @@
 - GitHub Actions run 48997127481 / commit b980188896fd7d2ee2c6c9ffc2fcdfe0800c79af: **1009 passed / 0 failed**; browser JavaScript syntax, Docker image build, container startup, /health smoke test all passed.
 - 실제 플레이어 공격 요청에 quest_id를 연결하고, 서버가 생성한 전투 행동 사건의 quest_id/actor_id 및 CombatActionRecord.damage를 기여도 계산기에 연결하는 통합 테스트를 추가했다.
 - 전투 피해는 실제 원장 피해량에서 계산되며, 클라이언트는 피해·점수·기여도 원시 단위를 제출하지 않는다.
+
+
+## 2026-12-13 인증 플레이어 다중 공동 실물 보상 풀 연동
+
+- 기존 인증 청구 동작을 단일 보상 정의에서 하나 이상의 등록된 `item_reward_definition_ids` 전체를 처리하도록 확장했다. 보상 ID 중복·빈 값·누락된 RewardDefinitionRecord를 사전 검증한다.
+- 각 보상 풀은 기존 기여도 기반 정수 분배와 퀘스트/참여자/보상 정의별 1회 청구 원장을 그대로 사용한다. 수량 0인 풀도 중복 방지 청구를 기록한다.
+- 모든 풀의 청구를 하나의 GameSession 전이로 처리한다. 어느 한 풀에서 검증 또는 청구가 실패하면 다른 풀도 부분 지급되지 않는다.
+- API 응답은 `claims` / `items` 배열을 반환하고, 단일 풀 클라이언트 호환을 위해 풀이 하나일 때만 기존 단수 필드를 채운다. 퀘스트 UI는 배열 전체를 표시한다.
+- 검증: GitHub Actions run 49054327467, commit c2b58560577ebf4b3c15a5347b1150552e527171, **1,102 passed / 0 failed**; 브라우저 JavaScript 문법, Docker 이미지 빌드, 컨테이너 기동 및 /health smoke test 통과.
