@@ -35,9 +35,9 @@ const travelUiActions = [...appSourceText.matchAll(/submitPlayerTravel\("(travel
 const missingUiActions = [...new Set([...directUiActions, ...combatUiActions, ...opportunityUiActions, ...travelUiActions])]
   .filter(action => !workerSourceText.includes('action == "' + action + '"'));
 if (missingUiActions.length) throw new Error("UI actions are not implemented by the local Worker: " + missingUiActions.join(", "));
-const payloadSchemaMatch = appSourceText.match(/const payloadSchemas = \{([\\s\\S]*?)\\n    \};/);
+const payloadSchemaMatch = appSourceText.match(/const payloadSchemas = \{([\s\S]*?)\n    \};/);
 if (!payloadSchemaMatch) throw new Error("ChatGPT GM action payload schemas were not found");
-const gmActions = [...payloadSchemaMatch[1].matchAll(/^\\s{6}([a-z_]+): \\{/gm)].map(match => match[1]).sort();
+const gmActions = [...payloadSchemaMatch[1].matchAll(/^\s{6}([a-z_]+): \\{/gm)].map(match => match[1]).sort();
 const workerActions = [...workerSourceText.matchAll(/if action == "([^"]+)"/g)]
   .map(match => match[1])
   .filter(action => !["initialize", "snapshot", "read_player_view", "market_quote", "barter_compare",
