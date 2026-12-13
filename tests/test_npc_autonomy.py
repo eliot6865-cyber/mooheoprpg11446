@@ -4369,7 +4369,10 @@ def test_canonical_faction_information_network_relays_private_knowledge_only_wit
     assert plan.sender_id == sender.character_id
     assert plan.recipient_id == colleague.character_id
     assert plan.mode == "정확전달"
+    assert "private-network-info" not in plan.plan_id
     assert planned.information[0].visibility == "비공개"
+    plan_event = next(event for event in planned.events if event.event_id == plan.plan_event_id)
+    assert plan_event.information_visibility == "비공개"
 
     repeated = generate_npc_faction_information_plans(
         planned, current_shijin=4, occurred_at="서기 900년 1월 1일 축시",
@@ -4470,6 +4473,16 @@ def test_world_clock_executes_private_faction_network_relay_without_publicizing_
     updated_info = next(item for item in advanced.information if item.information_id == info.information_id)
     assert updated_info.visibility == "비공개"
     assert recipient.character_id in updated_info.known_by
+    assert all(
+        event.information_visibility == "비공개"
+        for event in advanced.events
+        if event.event_id in {
+            advanced.information_transmissions[0].event_id,
+            advanced.information_transmission_plans[0].plan_event_id,
+        }
+    )
+    execution_marker = next(event for event in advanced.events if event.event_type == "NPC 정보 전달 실행")
+    assert info.information_id not in execution_marker.related_entities
     assert any(
         event.event_type == "NPC 정보 전달 실행"
         and event.actor_id == sender.character_id
