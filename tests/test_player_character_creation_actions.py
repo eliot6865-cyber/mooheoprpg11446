@@ -14,13 +14,19 @@ def test_character_draft_generates_all_rolls_and_commits_confirmed_player():
     )
     draft = draft_state.character_creation_draft
     assert draft is not None
-    assert len(draft.rolls) == 9
+    assert len(draft.rolls) == 21
+    assert len([key for key in draft.rolls if key.startswith("weapon_affinity_roll__")]) == 12
     assert draft.rerolled_fields == []
     assert draft_state.player is None
 
     committed = actions.confirm(expected_world_tick=0)
     assert committed.player is not None
     assert committed.player.name == "검객"
+    assert len(committed.player.weapon_affinities) == 12
+    assert {item.weapon_type for item in committed.player.weapon_affinities} == {
+        "검", "도", "창", "극·월아", "봉", "쌍검", "비수·단도",
+        "암기", "활·궁", "편·연병기", "부채·철선", "선장·석장",
+    }
     assert committed.character_creation_draft is None
     assert len(committed.npcs) == 10
     assert len(committed.factions) == 21
