@@ -159,6 +159,10 @@ export class LocalGameEngine {
     });
   }
 
+  runAction(action, payload = {}) {
+    return this.applyMutation({ action, ...payload });
+  }
+
   terminate() {
     if (this.closed) return;
     this.closed = true;
