@@ -134,7 +134,8 @@ def generate_npc_faction_information_plans(
                     continue
                 confidence = (
                     source_event.information_confidence
-                    if source_event.information_confidence in {"확인", "추정", "소문", "미검증"}
+                    if isinstance(source_event.information_confidence, str)
+                    and source_event.information_confidence in {"확인", "추정", "소문", "미검증"}
                     else "확인"
                 )
                 existing_info = next(
