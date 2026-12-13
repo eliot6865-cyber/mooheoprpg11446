@@ -290,22 +290,24 @@ try {
   await browserContext.route("https://api.openverse.org/v1/images/**", async route => {
     const requestUrl = new URL(route.request().url());
     const query = requestUrl.searchParams.get("q") || "";
-    if (!/portrait/i.test(query)) return route.continue();
-    const kind = /adult woman|\bfemale\b|\bwoman\b/i.test(query) ? "female"
-      : /elderly martial arts master/i.test(query) ? "elder"
-      : "male";
+    const kind = /adult woman|\\bfemale\\b|\\bwoman\\b|portrait/i.test(query)
+      ? (/elderly martial arts master/i.test(query) ? "elder"
+        : /adult woman|\\bfemale\\b|\\bwoman\\b/i.test(query) ? "female" : "male")
+      : "scene";
     const title = kind === "female"
       ? "Chinese wuxia webtoon elegant adult woman portrait manhua illustration"
       : kind === "elder"
         ? "Chinese wuxia manhua elderly martial arts master portrait hand drawn illustration"
-        : "Chinese wuxia webtoon calm mature adult male portrait manhua illustration";
+        : kind === "male"
+          ? "Chinese wuxia webtoon calm mature adult male portrait manhua illustration"
+          : query + " Chinese wuxia manhua webtoon hand drawn illustrated 2D game background art";
     await route.fulfill({ json: { results: [{
       title, thumbnail: `https://assets.example.test/${kind}-portrait.png`,
       foreign_landing_url: `https://images.example.test/source/${kind}`,
       detail_url: `https://images.example.test/detail/${kind}`,
       license: "by", license_version: "4.0",
       license_url: "https://creativecommons.org/licenses/by/4.0/",
-      creator: "Browser smoke fixture", width: 1024, height: 1024, mature: false, tags: []
+      creator: "Browser smoke fixture", width: 1600, height: 1000, mature: false, tags: []
     }] } });
   });
   await browserContext.route("https://assets.example.test/**", route => route.fulfill({
