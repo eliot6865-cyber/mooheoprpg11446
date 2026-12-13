@@ -703,6 +703,11 @@ def resolve_attack_action(
     current_shijin: int,
     injury_roll: int | None = None,
     body_part_roll: int | None = None,
+    defense_type: str | None = None,
+    defense_roll: int | None = None,
+    defense_succeeded: bool | None = None,
+    defense_martial_art_id: str | None = None,
+    defense_technique_id: str | None = None,
 ) -> GameState:
     if isinstance(current_shijin, bool) or not isinstance(current_shijin, int) or current_shijin != state.world_tick_shijin:
         raise ValueError("combat action time must match the current world clock")
@@ -770,6 +775,25 @@ def resolve_attack_action(
     attacker_sense = max(1, attacker.core_stats["SENSE"] - attacker_injury.get("SENSE", 0))
     defender_sense = max(1, target.core_stats["SENSE"] - defender_injury.get("SENSE", 0))
     target_dur = max(1, target.core_stats["DUR"] - defender_injury.get("DUR", 0))
+    if defense_type is not None:
+        if defense_type not in ("막기", "흘리기") or defense_roll is None or defense_succeeded is None:
+            raise ValueError("block/parry requires a valid response type and D100 result")
+        if evasion_selected:
+            raise ValueError("evasion and block/parry cannot be selected together")
+        if defense_martial_art_id is None or defense_technique_id is None:
+            raise ValueError("block/parry requires a known defensive technique")
+        if defense_succeeded:
+            response_art = next((item for item in target.martial_arts if item.martial_art_id == defense_martial_art_id), None)
+            response_technique = next((item for item in response_art.techniques if item.technique_id == defense_technique_id), None) if response_art else None
+            if response_art is None or response_technique is None or response_art.grade is None or response_art.overall_mastery_stars is None or response_technique.mastery_stars is None:
+                raise ValueError("successful block/parry technique data is incomplete")
+            target_dur = calculate_total_manual_defense(
+                target_dur, response_art.grade, response_art.overall_mastery_stars,
+                response_art.overall_mastered, response_technique.mastery_stars,
+                response_technique.mastered,
+            )
+    elif any(value is not None for value in (defense_roll, defense_succeeded, defense_martial_art_id, defense_technique_id)):
+        raise ValueError("block/parry result fields require a response type")
     passive_defense = encounter.passive_defenses.get(target_id)
     if passive_defense is not None:
         defense_art = next((item for item in target.martial_arts if item.martial_art_id == passive_defense["martial_art_id"]), None)
@@ -798,10 +822,17 @@ def resolve_attack_action(
     if evasion_selected and movement_stars == 0:
         raise ValueError("evasion requires a known movement martial art")
     defender_current_ap = encounter.ap_remaining[target_id]
+    response_ap_spent = 0
     if evasion_selected:
         if defender_current_ap <= target_status["ap_cost_increase"]:
             raise ValueError("insufficient AP for status-adjusted evasion")
         defender_current_ap -= target_status["ap_cost_increase"]
+        response_ap_spent = 1 + target_status["ap_cost_increase"]
+    elif defense_type is not None:
+        if defender_current_ap <= target_status["ap_cost_increase"]:
+            raise ValueError("insufficient AP for block/parry after status effects")
+        defender_current_ap -= 1 + target_status["ap_cost_increase"]
+        response_ap_spent = 1 + target_status["ap_cost_increase"]
     resolution = resolve_attack_with_evasion(
         hit_roll=hit_roll,
         critical_roll=critical_roll,
@@ -929,13 +960,18 @@ def resolve_attack_action(
         occurred_at_shijin=current_shijin,
         ap_spent=ap_cost,
         mp_spent=mp_cost,
-        defender_ap_spent=(1 + target_status["ap_cost_increase"]) if resolution.evasion_attempted else 0,
+        defender_ap_spent=response_ap_spent,
         hit_roll=hit_roll,
         critical_roll=critical_roll,
         evasion_selected=evasion_selected,
         evasion_roll=evasion_roll,
         evasion_attempted=resolution.evasion_attempted,
         evasion_succeeded=resolution.evasion_succeeded,
+        defense_type=defense_type,
+        defense_roll=defense_roll,
+        defense_succeeded=defense_succeeded,
+        defense_martial_art_id=defense_martial_art_id,
+        defense_technique_id=defense_technique_id,
         hit=resolution.attack.hit,
         critical=resolution.attack.critical,
         damage=damage,
@@ -954,6 +990,14 @@ def resolve_attack_action(
             "attacker_yin_yang_affinity": tendency_affinity,
             "raw_damage": raw_damage,
             "final_damage": damage,
+            "defense_response": ({
+                "type": defense_type,
+                "roll": defense_roll,
+                "succeeded": defense_succeeded,
+                "martial_art_id": defense_martial_art_id,
+                "technique_id": defense_technique_id,
+                "ap_spent": response_ap_spent,
+            } if defense_type is not None else None),
         }],
         result=action.result,
     )
