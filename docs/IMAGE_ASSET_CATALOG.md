@@ -435,3 +435,30 @@
 - 중국풍 배경·캐릭터 후보는 개별 원본 페이지로 들어가 파일 수, 제작 방식, AI 고지, 무료 다운로드, 상업 이용, 수정 및 게임 내 배포 허용 여부를 검증한 뒤에만 확보 수량으로 전환한다.
 - 픽셀아트 무기/캐릭터는 테마 참고용으로 보관하되 현대 디지털 페인팅/웹툰풍 일러스트 목표와 합산하지 않는다.
 - 서양 판타지풍 일반 배경·기사·엘프·룬·마법봉 중심 자료는 이후 탐색 결과에서 우선 제외한다.
+
+
+## 중국 무협·선협 직접 적합 후보 — 5차 수집분 (2026-12-14)
+
+이번 배치는 중국 무협·선협 소재가 제목/설명에 명시된 기존 공개 자료만 추가한다. AI 생성·보조를 허용한다. 무료 샘플과 유료 본편 수량을 분리하고, 픽셀아트·수묵화는 현대 디지털 페인팅 목표와 별도 집계한다.
+
+| 분류 | 작품/팩 | 출처 | 명시 수량 | 제작 방식·화풍 | 가격·권리·판정 |
+|---|---|---|---:|---|---|
+| 인물·수련자 초상 | 100 Xianxia Cultivators RPG Portraits — Righteous & Demonic | https://hoantdz.itch.io/100-xianxia-cultivators-rpg-portraits-righteous-demonic | 본편 100명, 무료 샘플 8명 | AI 생성 후 검수·선별·크롭·리사이즈·프레이밍. 정파/마교 수련자 | 무료 샘플 ZIP 제공, 상업 게임 사용 및 수정 허용. 본편은 유료이므로 구매 금지. 무료 샘플 8명만 무지출 후보 |
+| 인물·강호 주민/요족 | 100 Xianxia Mortals & Spirit Beastkin Portraits — Townsfolk, Wanderers & Yao | https://hoantdz.itch.io/100-xianxia-mortals-spirit-beastkin-portraits-townsfolk-wanderers-yao | 본편 100명, 무료 샘플 8명 | AI 생성 후 검수·선별·크롭·리사이즈. 주민·방랑자·요족 | 무료 샘플 ZIP 제공, 상업 게임 사용 및 수정 허용. 본편 유료 구매 금지. 무료 샘플 8명만 후보 |
+| 요괴·영수 | 100 Xianxia Fiends & Spirit Beasts Portraits — Nether Demons & Divine Creatures | https://hoantdz.itch.io/100-xianxia-fiends-spirit-beasts-portraits-nether-demons-divine-creatures | 본편 100종, 무료 샘플 8종 | AI 생성 후 검수·선별·크롭·리사이즈. 동양 선협 요마·신수·영수 | 무료 샘플 ZIP 제공, 상업 게임 사용 및 수정 허용. 본편 유료 구매 금지. 무료 샘플 8종만 후보 |
+| 무기·장비·법보 | 75 Xianxia RPG Equipment Icons — Weapons, Armors & Relics | https://hoantdz.itch.io/75-xianxia-rpg-equipment-icons-weapons-armors-relics-pack | 본편 75종, 무료 샘플 9종 | AI 보조 그래픽, 무기·방어구·유물/법보 아이콘 | 무료 샘플 9종 제공, 상업 게임 사용·수정 허용. 본편 유료 구매 금지. 샘플 9종만 후보이며 아이콘형 자산으로 분리 |
+| 무기 | Wuxia Weapons Icons | https://orhstudio.itch.io/wuxia-weapon-icons-complete | 18종 × 재질 12단계 = 216 파일 | AI 생성, 중국 무협 병장기. 픽셀아트 64/128px | CC0 및 무료 다운로드 안내. 216개 파일을 고유 무기 디자인 216개로 오인하지 않도록 18개 기본 무기 유형과 12개 재질 변형으로 분리. 픽셀 자산 별도 집계 |
+| 방패·장비 | Wuxia Shields Icons | https://orhstudio.itch.io/wuxia-shields-icons | 9종 × 재질 12단계 = 108 파일 | AI 생성, 중국 무협풍 방패·장비. 픽셀아트 | CC0 및 무료 다운로드 안내. 고유 실루엣 9종, 재질 변형 12단계. 픽셀 자산 별도 집계 |
+| 의복·장비 | Wuxia Footwear Icons | https://orhstudio.itch.io/wuxia-footwear-icons | 108 파일로 소개 | AI 생성 여부 개별 고지 재확인 필요, 중국 무협 신발/장화 픽셀 아이콘 | CC0 및 무료 다운로드 안내. 개별 고유 디자인/재질 변형 수 재확인 전 고유 수량 미확정. 픽셀 자산 별도 집계 |
+| 의복·장비 | Wuxia Gloves Icons | https://itch.io/devlog/1534906/wuxia-gloves-icons-now-available-free | 96 파일로 소개 | 중국 무협 장갑 픽셀 아이콘 | 무료 다운로드 안내. AI 여부와 CC0 전문을 원본 상품 페이지에서 재확인할 것. 픽셀 자산 별도 집계 |
+| 인물·몬스터 | WUXIA & XIANXIA: 384 Chinese Fantasy 16-Bit Pixel Art Characters & Monsters | https://hoantdz.itch.io/wuxia-xianxia-384-pixel-art-pack | 본편 384종, 무료 샘플 64 스프라이트 | 생성형 AI 후처리. 명나라풍 금의위·관료·포두·병마용·목우 등 | 상업 게임 사용·수정 허용 안내. 무료 샘플만 무지출 후보. 기존 4차 수집분과 동일 자료이므로 신규 중복 수량으로 더하지 않고 상세 원본 페이지를 연결 |
+| 인물·초상 | 300 Xianxia & Eastern Fantasy Character Portraits | https://hoantdz.itch.io/300-xianxia-character-portraits | 본편 300명, 무료 샘플 12명 | AI 보조 그래픽. 동양 선협/동방 판타지 초상 | 무료 샘플 12명 제공, 본편 유료. 기존 2차 수집분의 동일 팩과 중복이므로 재집계하지 않음 |
+
+### 5차 수집분 수량·중복 처리
+
+- 이번에 새로 확인한 동양풍 무료 초상 샘플은 수련자 8명, 강호 주민/요족 8명, 요괴/영수 8종으로 각각 별도 팩이다. 실제 ZIP 내부 파일과 인물 중복 여부 확인 전에는 '페이지 명시 샘플 수'로만 기록한다.
+- 장비 샘플은 9종으로 기록하되 무기·방어구·법보의 실제 분류는 압축파일 검수 후 확정한다.
+- Wuxia Weapons 216개는 18개 기본 무기 유형의 재질별 변형 파일이다. 고유 무기 216종으로 계산하지 않는다.
+- 기존 4차에 이미 기록된 384 스프라이트 팩과 300 초상 팩은 중복 수집하지 않고 상세 페이지만 재확인했다.
+- 이 배치는 중국풍 소재 적합도가 높지만, 픽셀아트 장비 팩은 사용자가 선호하는 현대 웹툰/게임 원화풍 주력 이미지 목표와 별도 집계한다.
+- 모든 무료 샘플은 다운로드 ZIP의 LICENSE/README와 실제 파일을 확인하기 전까지 '페이지상 상업 이용 허용, 최종 적용 보류' 상태다.
