@@ -3446,6 +3446,155 @@ def generate_npc_hostility_encounters(
     return updated
 
 
+def _try_npc_autonomous_retreat(
+    state: GameState,
+    *,
+    encounter_id: str,
+    current_shijin: int,
+) -> GameState:
+    """Apply the canonical low-HP solo-survivor retreat using an existing route."""
+    encounter = next(
+        (item for item in state.combat_encounters if item.encounter_id == encounter_id),
+        None,
+    )
+    if encounter is None or encounter.status != "진행중":
+        return state
+    npc_id = encounter.current_actor_id
+    npc = next((item for item in state.npcs if item.character_id == npc_id), None)
+    if npc is None or npc.hp is None or npc.max_hp is None or npc.max_hp <= 0:
+        return state
+    if npc.hp < 0 or npc.hp * 100 > npc.max_hp * 20:
+        return state
+    if encounter.ap_remaining.get(npc_id, 0) < 1 or _npc_has_incapacitating_injury(npc):
+        return state
+
+    if encounter.side_by_participant:
+        sides = encounter.side_by_participant
+        side_ids = set(sides.values())
+        if len(side_ids) != 2:
+            return state
+        retreating_side = sides[npc_id]
+        opposing_side = next(side_id for side_id in side_ids if side_id != retreating_side)
+        retreating_ids = [
+            participant_id for participant_id in encounter.participant_ids
+            if sides[participant_id] == retreating_side
+        ]
+        opposing_ids = [
+            participant_id for participant_id in encounter.participant_ids
+            if sides[participant_id] == opposing_side
+        ]
+    else:
+        if len(encounter.participant_ids) != 2:
+            return state
+        retreating_side = npc_id
+        opposing_side = next(item for item in encounter.participant_ids if item != npc_id)
+        retreating_ids = [npc_id]
+        opposing_ids = [opposing_side]
+
+    npcs_by_id = {item.character_id: item for item in state.npcs}
+
+    def able_to_continue(character_id: str) -> bool:
+        character = npcs_by_id.get(character_id)
+        if character is None:
+            return False
+        if character.hp is not None and character.hp <= 0:
+            return False
+        return not _npc_has_incapacitating_injury(character)
+
+    active_allies = [item for item in retreating_ids if able_to_continue(item)]
+    active_opponents = [item for item in opposing_ids if able_to_continue(item)]
+    if active_allies != [npc_id] or not active_opponents:
+        return state
+
+    origin = _location_id(npc.location)
+    if origin is None:
+        return state
+    available_routes = [
+        route for route in state.travel_routes
+        if route.origin_location_id == origin
+    ]
+    if not available_routes:
+        return state
+    route = min(
+        available_routes,
+        key=lambda item: (item.total_travel_time_shijin, item.route_id),
+    )
+
+    retreat_event_id = f"npc-retreat:{encounter_id}:{npc_id}"
+    result_event_id = f"npc-retreat-result:{encounter_id}:{npc_id}"
+    travel_event_id = f"npc-retreat-travel:{encounter_id}:{npc_id}"
+    travel_id = f"npc-retreat-trip:{encounter_id}:{npc_id}"
+    if any(
+        event.event_id in {retreat_event_id, result_event_id, travel_event_id}
+        for event in state.events
+    ) or any(item.travel_id == travel_id for item in state.npc_travels):
+        raise ValueError("NPC retreat record already exists")
+
+    winner_id = sorted(active_opponents, key=lambda item: encounter.turn_order.index(item))[0]
+    remaining_ap = dict(encounter.ap_remaining)
+    remaining_ap[npc_id] -= 1
+    ended_encounter = encounter.model_copy(update={
+        "ap_remaining": remaining_ap,
+        "current_actor_id": None,
+        "status": "종료",
+        "winner_id": winner_id,
+        "winner_side_id": opposing_side,
+        "active_defenses": {},
+        "passive_defenses": {},
+        "pending_attack": None,
+    })
+    occurred_at = format_world_datetime(current_shijin)
+    retreat_event = EventRecord(
+        event_id=retreat_event_id,
+        occurred_at=occurred_at,
+        location=origin,
+        cause=f"{npc.name}이 불리한 전황에서 후퇴",
+        related_entities=[encounter_id, npc_id, route.route_id],
+        actor_id=npc_id,
+        event_type="전투 행동",
+        conditions={
+            "action": "후퇴",
+            "ap_spent": 1,
+            "hp": npc.hp,
+            "max_hp": npc.max_hp,
+            "hp_percent": npc.hp * 100 // npc.max_hp,
+            "route_id": route.route_id,
+        },
+        result="기존 경로를 이용해 전투에서 이탈",
+    )
+    result_event = EventRecord(
+        event_id=result_event_id,
+        occurred_at=occurred_at,
+        location=origin,
+        cause="상대 NPC의 후퇴로 전투 종료",
+        related_entities=[encounter_id, npc_id, winner_id],
+        event_type="전투 결과",
+        conditions={
+            "retreated_character_id": npc_id,
+            "winner_side_id": opposing_side,
+            "route_id": route.route_id,
+        },
+        result="후퇴한 측의 패배",
+    )
+    updated = _replace_state(
+        state,
+        combat_encounters=[
+            ended_encounter if item.encounter_id == encounter_id else item
+            for item in state.combat_encounters
+        ],
+        events=[*state.events, retreat_event, result_event],
+    )
+    return start_npc_travel(
+        updated,
+        npc_id=npc_id,
+        route_id=route.route_id,
+        travel_id=travel_id,
+        event_id=travel_event_id,
+        occurred_at=occurred_at,
+        started_at_shijin=current_shijin,
+    )
+
+
 def run_npc_only_combat_turns(state: GameState, *, current_shijin: int) -> GameState:
     """Advance one due NPC turn block in each active encounter without the player.
 
@@ -3479,6 +3628,17 @@ def run_npc_only_combat_turns(state: GameState, *, current_shijin: int) -> GameS
     from app.services.session import GameSession
 
     for encounter_id in encounter_ids:
+        updated = _try_npc_autonomous_retreat(
+            updated,
+            encounter_id=encounter_id,
+            current_shijin=current_shijin,
+        )
+        encounter = next(
+            (item for item in updated.combat_encounters if item.encounter_id == encounter_id),
+            None,
+        )
+        if encounter is None or encounter.status != "진행중":
+            continue
         session = GameSession(updated)
         try:
             PlayerCombatActions(session).take_npc_turn(
