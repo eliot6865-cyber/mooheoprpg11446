@@ -764,8 +764,8 @@
     if (/책|비급|서책|scroll|manual/i.test(label) && /book|scroll|manual|manuscript|calligraphy|古籍|武備志/i.test(title)) score += 80;
     if (/약|환|영약|herb|pill|elixir/i.test(label) && /herb|medicine|pill|porcelain|药|藥/i.test(title)) score += 80;
     if (/wubei|武備志|muyed|도보통지|historical|antique|traditional/i.test(title)) score += 25;
-    if (/illustration|painting|drawing|artwork|manhua|comic|anime|woodblock|print|scroll|mural/i.test(title)) score += 45;
-    if (/game|modern|replica|cosplay|toy|logo|icon/i.test(title)) score -= 120;
+    if (/illustration|painting|drawing|artwork|manhua|manga|comic|anime|woodblock|print|scroll|mural|concept.?art|digital.?art|video.?game|game.?art/i.test(title)) score += 55;
+    if (/modern|replica|cosplay|toy|logo|icon|screenshot|interface|ui.?asset/i.test(title)) score -= 120;
     const info = page.imageinfo?.[0] || {}, width = Number(info.width || 0), height = Number(info.height || 0);
     if (width >= 900 || height >= 900) score += 25;
     else if (width < 400 || height < 400) score -= 40;
@@ -843,10 +843,10 @@
   const characterImagePrefix = "wuxia-rpg-character-image-v3:";
   function scoreCharacterImage(page) {
     const title = String(page.title || "").toLowerCase(); let score = 0;
-    if (/illustration|painting|drawing|artwork|manhua|comic|anime|woodblock|mural|scroll|portrait|print/i.test(title)) score += 45;
+    if (/illustration|painting|drawing|artwork|manhua|manga|comic|anime|woodblock|mural|scroll|portrait|print|concept.?art|character.?design|digital.?art|video.?game|game.?art/i.test(title)) score += 55;
     if (/woman|female|lady|swordswoman|warrior|武女|女俠|女侠|仕女|美人|劍客|剑客/i.test(title)) score += 35;
     if (/sword|sabre|martial|武術|武术|劍|剑|刀/i.test(title)) score += 25;
-    if (/photograph|photography|photo|selfie|statue|sculpture|cosplay|modern|logo/i.test(title)) score -= 100;
+    if (/photograph|photography|photo|selfie|statue|sculpture|cosplay|modern|logo|screenshot|interface/i.test(title)) score -= 100;
     const info = page.imageinfo?.[0] || {}; if (Math.max(Number(info.width || 0),Number(info.height || 0)) >= 900) score += 20;
     if (Math.min(Number(info.width || 0),Number(info.height || 0)) < 350) score -= 35; return score;
   }
@@ -900,6 +900,8 @@
         const weapon=String(person?.weapon||person?.preferred_weapon||person?.weapon_type||"");
         const female=/여|female|woman/i.test(gender);
         const queries=[
+          "Chinese wuxia RPG video game concept art "+name+" character design illustration",
+          "Chinese martial arts manhua manga comic character "+name+" portrait",
           "Chinese traditional painting "+name+" wuxia martial artist character portrait illustration",
           [faction,role,weapon,female?"female":"male","Chinese historical martial arts character illustration"].filter(Boolean).join(" "),
           [role,weapon,female?"Chinese woman":"Chinese man","traditional Chinese martial arts painting"].filter(Boolean).join(" "),
@@ -951,6 +953,9 @@
     const location = playerReadModel.character_sheet?.identity?.location;
     const locationName = typeof location === "string" ? location : location?.label || location?.location_name || "";
     const imageTopics = [
+      "Chinese wuxia video game concept art jianghu mountain village illustration",
+      "Chinese martial arts manhua comic panel traditional wuxia character art",
+      "Chinese fantasy RPG game concept art ancient town environment",
       "Chinese wuxia ink wash landscape jianghu mountain village traditional ancient China",
       "Chinese wuxia martial arts master training swordsmanship ink painting",
       "Chinese traditional medicine herbs apothecary ancient wuxia illustration",
