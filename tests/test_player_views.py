@@ -13,6 +13,7 @@ from app.domain.models import (
     MartialArtRecord,
     TechniqueRecord,
 )
+from app.domain.life_models import DeathRecord
 from app.domain.npc_models import NpcMessageRecord, TravelRouteRecord, TravelSegmentRecord
 from app.domain.calendar import format_world_datetime
 from app.services.life import record_player_death
@@ -1557,7 +1558,8 @@ def test_nearby_known_npcs_only_exposes_public_profiles_for_living_npcs_at_playe
         character_id="dead-npc",
         name="사망한 인물",
         location="장안",
-        life_status={"status": "사망", "cause": "기록된 사망"},
+        life_status={"status": "사망", "cause": "기록된 사망", "died_at_shijin": 0, "event_id": "death-event"},
+        hp=0,
     )
     state = GameState.model_validate({
         **state.model_dump(),
@@ -1565,6 +1567,25 @@ def test_nearby_known_npcs_only_exposes_public_profiles_for_living_npcs_at_playe
             CharacterRecord(character_id="npc", name="NPC", location="장안"),
             CharacterRecord(character_id="npc2", name="다른 NPC", location="낙양"),
             dead_npc,
+        ],
+        "events": [
+            EventRecord(
+                event_id="death-event",
+                occurred_at=format_world_datetime(0),
+                location="장안",
+                related_entities=["dead-npc"],
+                event_type="사망",
+                result="기록된 사망",
+            ),
+        ],
+        "deaths": [
+            DeathRecord(
+                death_id="death-dead-npc",
+                character_id="dead-npc",
+                cause="기록된 사망",
+                occurred_at_shijin=0,
+                event_id="death-event",
+            ),
         ],
         "records_and_codex": {
             "public_npc_profiles": {

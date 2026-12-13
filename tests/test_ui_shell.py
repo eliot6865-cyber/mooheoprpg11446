@@ -82,15 +82,16 @@ def test_ui_connects_kakao_account_and_authenticated_player_read_model():
 
 def test_player_dashboard_uses_korean_wuxia_labels_not_developer_abbreviations():
     script = client.get("/static/app.js").text
-    assert 'game-scene-kicker","강호의 세계"' in script
+    assert 'make("span", "game-scene-kicker", "강호의 세계")' in script
     assert 'statLabels = { STR:"근력", AGI:"민첩", STA:"체력", DUR:"내구", SENSE:"감각" }' in script
     assert "THE WORLD OF WUXIA" not in script
 
 def test_inventory_images_prefer_high_resolution_historical_weapon_matches():
     script = client.get("/static/app.js").text
     assert '"Shaolin staff martial arts museum historical weapon"' in script
-    assert "scoreItemImage(candidates[0],item) < 0" in script
-    assert 'Math.max(Number(info.width || 0),Number(info.height || 0)) >= 700' in script
+    assert "scorer(candidates[0]) < minimumScore" in script
+    assert 'Math.max(Number(info.width||0),Number(info.height||0))>=600' in script
+    assert 'Math.max(Number(item.width||0),Number(item.height||0))>=600' in script
     assert "Do not substitute a decorative placeholder or an unrelated object image." in script
 
 
