@@ -55,9 +55,8 @@ jobs:
     runs-on: ubuntu-24.04
     needs: build
     steps:
-      - name: Enable and configure GitHub Pages
+      - name: Read existing GitHub Pages configuration
         uses: actions/configure-pages@v5
-        with:
 
       - name: Deploy beta site
         id: deployment
