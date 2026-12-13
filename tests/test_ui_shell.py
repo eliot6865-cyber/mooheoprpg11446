@@ -308,7 +308,7 @@ def test_player_death_ui_offers_end_or_latest_predeath_verified_rollback():
     assert 'id="player-death-restore"' in page.text
     assert "window.localGameEngine.importSave(await file.text())" in script.text
     assert "세이브 파일의 형식·체크섬·정본 버전을 확인하고 있습니다" in script.text
-    assert "이전 세이브 파일 가져오기" in script.text
+    assert "이전 세이브 파일 가져오기" in page.text
     assert 'playerReadModel?.player_death?.is_dead' in script.text
 
 def test_player_death_disables_world_progress_and_all_quest_action_controls():
@@ -335,7 +335,7 @@ def test_inventory_panel_gifts_only_currently_owned_and_held_item_stacks():
     assert 'item.owner_id === playerId' in script.text
     assert 'item.holder_id === playerId' in script.text
     assert 'runAction("transfer_item"' in script.text
-    assert 'expected_world_tick: expectedWorldTick' in script.text
+    assert 'expected_world_tick: playerReadModel.dashboard.world_clock.tick' in script.text
 
 
 def test_travel_panel_offers_direct_route_choices_without_fabricating_map_coordinates():
