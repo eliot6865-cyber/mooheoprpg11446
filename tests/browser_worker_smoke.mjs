@@ -287,7 +287,7 @@ try {
     "Character codex entries did not receive portrait image containers");
 
   // Exercise the player-facing ChatGPT GM handoff using only the public read model.
-  await page.locator("#panel-navigation .panel-link").nth(28).click();
+  await page.locator("#panel-navigation").getByRole("button", { name: "도움말·게임 안내", exact: true }).click();
   await page.waitForFunction(() => Boolean(document.querySelector('[aria-label="ChatGPT GM 연동"]')));
   await page.getByRole("button", { name: "현재 게임 상태로 GM 컨텍스트 생성" }).click();
   const gmContextArea = page.locator('textarea[aria-label="ChatGPT에 전달할 GM 컨텍스트"]');
