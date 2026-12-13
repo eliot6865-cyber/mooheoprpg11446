@@ -35,6 +35,8 @@ jobs:
           node --check app/static/character-setup.js
           node --check app/static/engine-worker.js
           node --check app/static/local-engine.mjs
+          node --check app/static/local-save.mjs
+          node --test tests/local_save_format.test.mjs
 
       - name: Check game engine in Pyodide
         run: |
