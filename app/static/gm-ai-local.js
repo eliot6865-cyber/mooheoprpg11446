@@ -85,86 +85,82 @@
     "mode가 resolution이면 kind=resolution으로 반환하고 추가 command를 만들지 않는다."
   ].join("\n");
   function compactValue(value, depth) {
-    if (typeof value === "string") return value.slice(0, 80);
+    if (typeof value === "string") return value.slice(0, 64);
     if (value === null || typeof value === "number" || typeof value === "boolean") return value;
-    if (depth >= 3) return undefined;
-    if (Array.isArray(value)) return value.slice(-3).map(function (item) { return compactValue(item, depth + 1); });
+    if (depth >= 2) return undefined;
+    if (Array.isArray(value)) return value.slice(-2).map(function (item) { return compactValue(item, depth + 1); }).filter(function (item) { return item !== undefined; });
     if (value && typeof value === "object") {
       const result = {};
-      Object.keys(value).slice(0, 8).forEach(function (key) {
-        const compact = compactValue(value[key], depth + 1);
-        if (compact !== undefined) result[key] = compact;
+      Object.keys(value).slice(0, 6).forEach(function (key) {
+        const item = compactValue(value[key], depth + 1);
+        if (item !== undefined) result[key] = item;
       });
       return result;
     }
     return undefined;
   }
   function compactPublicState(view) {
-    const compact = {
+    return {
       dashboard: compactValue(view.dashboard, 0),
       character_sheet: compactValue(view.character_sheet, 0),
-      nearby_known_npcs: compactValue((view.nearby_known_npcs || []).slice(0, 6), 0),
-      relationships: compactValue((view.relationships || []).slice(0, 8), 0),
-      quest_journal: compactValue((view.quest_journal || []).slice(-4), 0),
-      quest_board: compactValue((view.quest_board || []).slice(0, 4), 0),
-      known_information: compactValue((view.known_information || []).slice(-5), 0),
-      public_rumors: compactValue((view.public_rumors || []).slice(-4), 0),
-      opportunity_journal: compactValue((view.opportunity_journal || []).slice(0, 3), 0),
-      faction_codex: compactValue((view.faction_codex || []).slice(0, 4), 0),
+      nearby_known_npcs: compactValue((view.nearby_known_npcs || []).slice(0, 4), 0),
+      relationships: compactValue((view.relationships || []).slice(0, 4), 0),
+      quest_journal: compactValue((view.quest_journal || []).slice(-2), 0),
+      quest_board: compactValue((view.quest_board || []).slice(0, 2), 0),
+      known_information: compactValue((view.known_information || []).slice(-3), 0),
+      public_rumors: compactValue((view.public_rumors || []).slice(-2), 0),
+      opportunity_journal: compactValue((view.opportunity_journal || []).slice(0, 2), 0),
+      faction_codex: compactValue((view.faction_codex || []).slice(0, 2), 0),
       player_schedule: compactValue(view.player_schedule, 0),
-      player_travel: compactValue((view.player_travel || []).slice(-2), 0),
-      travel_destinations: compactValue(view.travel_destinations, 0),
-      direct_travel_destinations: compactValue(view.direct_travel_destinations, 0),
+      player_travel: compactValue((view.player_travel || []).slice(-1), 0),
       combat_preparation: compactValue(view.combat_preparation, 0)
     };
-    const shrink = ["public_rumors", "opportunity_journal", "known_information", "quest_board", "quest_journal", "relationships", "nearby_known_npcs", "faction_codex", "player_travel"];
-    for (const key of shrink) {
-      if (JSON.stringify(compact).length <= 2_500) break;
-      if (Array.isArray(compact[key])) compact[key] = compact[key].slice(-2);
-    }
-    for (const key of ["public_rumors", "opportunity_journal", "known_information", "quest_board", "quest_journal", "relationships", "faction_codex", "player_schedule", "player_travel", "travel_destinations", "direct_travel_destinations", "combat_preparation"]) {
-      if (JSON.stringify(compact).length <= 2_500) break;
-      delete compact[key];
-    }
-    return compact;
   }
   function compactCommandContract(contract) {
     const schemas = contract && contract.action_payload_schemas ? contract.action_payload_schemas : {};
-    return {
-      action_payload_schemas: Object.fromEntries(Object.entries(schemas).map(function (entry) {
-        const schema = entry[1] || {};
-        return [entry[0], {
-          required: schema.required || [],
-          optional: schema.optional || [],
-          positive_integers: schema.positive_integers || [],
-          string_arrays: schema.string_arrays || []
-        }];
-      }))
-    };
+    const result = {};
+    Object.entries(schemas).slice(0, 24).forEach(function (entry) {
+      const schema = entry[1] || {};
+      result[entry[0]] = {
+        required: (schema.required || []).slice(0, 8),
+        optional: (schema.optional || []).slice(0, 8),
+        positive_integers: (schema.positive_integers || []).slice(0, 8),
+        string_arrays: (schema.string_arrays || []).slice(0, 8)
+      };
+    });
+    return { action_payload_schemas: result };
   }
   async function turn(payload) {
     const instance = await getEngine();
     const userContent = {
       mode: payload.mode,
-      player_input: String(payload.player_input || "").slice(0, 1_200),
-      continuity_summary: String(payload.continuity_summary || "").slice(-600),
+      player_input: String(payload.player_input || "").slice(0, 700),
+      continuity_summary: String(payload.continuity_summary || "").slice(-350),
       conversation_history: Array.isArray(payload.conversation_history) ? payload.conversation_history.slice(-2).map(function (item) {
-        return { role: item.role, content: String(item.content || "").slice(-200) };
+        return { role: item.role, content: String(item.content || "").slice(-140) };
       }) : [],
       player_visible_state: compactPublicState(payload.player_visible_state || {}),
-      engine_metadata: payload.engine_metadata,
+      engine_metadata: compactValue(payload.engine_metadata || {}, 0),
       command_contract: compactCommandContract(payload.command_contract)
     };
-    if (payload.mode === "resolution") userContent.engine_result = payload.engine_result;
-    const removableStateFields = ["public_rumors", "opportunity_journal", "known_information", "quest_board", "quest_journal", "relationships", "faction_codex", "player_schedule", "player_travel", "travel_destinations", "direct_travel_destinations", "combat_preparation"];
+    if (payload.mode === "resolution") userContent.engine_result = compactValue(payload.engine_result || {}, 0);
+    function serializedSize() { return JSON.stringify(userContent).length; }
+    const removableStateFields = ["public_rumors", "opportunity_journal", "known_information", "quest_board", "quest_journal", "relationships", "faction_codex", "player_schedule", "player_travel", "nearby_known_npcs", "combat_preparation"];
     for (const key of removableStateFields) {
-      if (JSON.stringify(userContent).length <= 4_500) break;
+      if (serializedSize() <= 3_800) break;
       delete userContent.player_visible_state[key];
     }
-    while (JSON.stringify(userContent).length > 4_500 && userContent.conversation_history.length > 1) userContent.conversation_history.shift();
-    if (JSON.stringify(userContent).length > 4_500) userContent.continuity_summary = userContent.continuity_summary.slice(-200);
-    if (JSON.stringify(userContent).length > 4_500) userContent.player_input = userContent.player_input.slice(0, 600);
-    if (JSON.stringify(userContent).length > 4_500) throw new Error("기기 내 AI에 전달할 공개 문맥이 너무 큽니다. 최신 장면을 줄여 다시 시도해 주세요.");
+    if (serializedSize() > 3_800) userContent.engine_metadata = {};
+    if (serializedSize() > 3_800) userContent.command_contract = { action_payload_schemas: {} };
+    if (serializedSize() > 3_800) userContent.engine_result = undefined;
+    if (serializedSize() > 3_800) userContent.conversation_history = [];
+    if (serializedSize() > 3_800) userContent.continuity_summary = userContent.continuity_summary.slice(-120);
+    if (serializedSize() > 3_800) userContent.player_input = userContent.player_input.slice(0, 300);
+    if (serializedSize() > 3_800) userContent.player_visible_state = {
+      dashboard: compactValue(payload.player_visible_state && payload.player_visible_state.dashboard, 0),
+      character_sheet: compactValue(payload.player_visible_state && payload.player_visible_state.character_sheet, 0)
+    };
+    if (serializedSize() > 3_800) throw new Error("공개 문맥을 안전한 크기로 줄이지 못했습니다. 현재 장면 데이터 형식을 확인해야 합니다.");
     const result = await instance.chat.completions.create({
       messages: [{ role: "system", content: systemPrompt }, { role: "user", content: JSON.stringify(userContent) }],
       response_format: { type: "json_object" },
