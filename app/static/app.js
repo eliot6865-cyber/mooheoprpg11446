@@ -744,7 +744,7 @@
     return 'Chinese historical martial arts ' + (type || 'artifact') + ' ' + name;
   }
   const itemImageCache = new Map();
-  const itemImagePrefix = "wuxia-rpg-item-image-v5:";
+  const itemImagePrefix = "wuxia-rpg-item-image-v6:";
   function readItemImage(item) {
     const id = String(item?.item_id || item?.id || item?.uuid || item?.name || item?.title || "");
     if (!id) return null;
@@ -803,6 +803,7 @@
               const info = page.imageinfo?.[0];
               return info?.thumburl?.startsWith("https://upload.wikimedia.org/")
                 && info?.descriptionurl?.startsWith("https://commons.wikimedia.org/")
+                && reusableCommonsLicense(info.extmetadata||{})
                 && Math.max(Number(info.width || 0),Number(info.height || 0)) >= 700
                 ;
             }).sort((x,y) => scoreItemImage(y,item)-scoreItemImage(x,item));
@@ -811,7 +812,8 @@
             photo={
               src:info.thumburl,page:info.descriptionurl,
               title:(best.title||"").replace(/^File:/,""),
-              license:(info.extmetadata?.LicenseShortName?.value||"출처 페이지에서 확인").replace(/<[^>]*>/g,"")
+              license:reusableCommonsLicense(info.extmetadata||{}).name,
+              licenseUrl:reusableCommonsLicense(info.extmetadata||{}).url
             };
             break;
           } catch { /* Try the next historical search phrase. */ }
@@ -836,7 +838,7 @@
 
 
   const characterImageCache = new Map();
-  const characterImagePrefix = "wuxia-rpg-character-image-v2:";
+  const characterImagePrefix = "wuxia-rpg-character-image-v3:";
   function scoreCharacterImage(page) {
     const title = String(page.title || "").toLowerCase(); let score = 0;
     if (/illustration|painting|drawing|artwork|manhua|comic|anime|woodblock|mural|scroll|portrait|print/i.test(title)) score += 45;
@@ -846,16 +848,25 @@
     const info = page.imageinfo?.[0] || {}; if (Math.max(Number(info.width || 0),Number(info.height || 0)) >= 900) score += 20;
     if (Math.min(Number(info.width || 0),Number(info.height || 0)) < 350) score -= 35; return score;
   }
+  function reusableCommonsLicense(meta = {}) {
+    const name = String(meta.LicenseShortName?.value || "").replace(/<[^>]*>/g,"").trim();
+    const url = String(meta.LicenseUrl?.value || "").replace(/<[^>]*>/g,"").trim();
+    const approved = /^(?:CC0\\b|CC BY(?:-SA)?\\b|Public domain\\b|PDM\\b|PD(?:-|\\b))/i.test(name);
+    if (!approved) return null;
+    if (!/^https:\\/\\//i.test(url) && !/^(?:Public domain|PDM|PD(?:-|\\b))/i.test(name)) return null;
+    return {name, url};
+  }
+
   async function findCommonsIllustration(queries, scorer, minimumScore = 0) {
     for (const query of [...new Set(queries.filter(Boolean))]) {
       try {
         const params = new URLSearchParams({action:"query",generator:"search",gsrsearch:query,gsrnamespace:"6",gsrlimit:"50",prop:"imageinfo",iiprop:"url|extmetadata|size",iiurlwidth:"1400",format:"json",origin:"*"});
         const response = await fetch("https://commons.wikimedia.org/w/api.php?" + params.toString(), {headers:{"Accept":"application/json"}}); if (!response.ok) continue;
         const data = await response.json();
-        const candidates = Object.values(data.query?.pages || {}).filter(page => { const info=page.imageinfo?.[0]; return info?.thumburl?.startsWith("https://upload.wikimedia.org/") && info?.descriptionurl?.startsWith("https://commons.wikimedia.org/") && Math.max(Number(info.width||0),Number(info.height||0))>=600; }).sort((x,y)=>scorer(y)-scorer(x));
+        const candidates = Object.values(data.query?.pages || {}).filter(page => { const info=page.imageinfo?.[0]; return info?.thumburl?.startsWith("https://upload.wikimedia.org/") && info?.descriptionurl?.startsWith("https://commons.wikimedia.org/") && reusableCommonsLicense(info.extmetadata||{}) && Math.max(Number(info.width||0),Number(info.height||0))>=600; }).sort((x,y)=>scorer(y)-scorer(x));
         if (!candidates.length || scorer(candidates[0]) < minimumScore) continue;
-        const chosen=candidates[0], info=chosen.imageinfo[0], meta=info.extmetadata||{};
-        return {src:info.thumburl,page:info.descriptionurl,title:String(chosen.title||"").replace(/^File:/,""),artist:String(meta.Artist?.value||"").replace(/<[^>]*>/g,"").trim(),license:String(meta.LicenseShortName?.value||"라이선스 정보 확인").replace(/<[^>]*>/g,"").trim()};
+        const chosen=candidates[0], info=chosen.imageinfo[0], meta=info.extmetadata||{}, license=reusableCommonsLicense(meta);
+        return {src:info.thumburl,page:info.descriptionurl,title:String(chosen.title||"").replace(/^File:/,""),artist:String(meta.Artist?.value||"").replace(/<[^>]*>/g,"").trim(),license:license.name,licenseUrl:license.url};
       } catch { /* Try the next descriptive search phrase. */ }
     } return null;
   }
@@ -890,7 +901,7 @@
     } catch { container.replaceChildren();container.classList.add("image-unavailable");container.setAttribute("aria-hidden","true"); }
   }
   const sceneImageCache = new Map();
-  const sceneImageStoragePrefix = "wuxia-rpg-context-image-v4:";
+  const sceneImageStoragePrefix = "wuxia-rpg-context-image-v5:";
   let sceneImageRequest = 0;
   function getSceneImageCacheKey(index) {
     const identity = playerReadModel?.character_sheet?.identity || {};
@@ -966,6 +977,7 @@
         const pages = Object.values(data.query?.pages || {});
         const candidates = pages.filter(page => page.imageinfo?.[0]?.thumburl?.startsWith("https://upload.wikimedia.org/")
           && page.imageinfo?.[0]?.descriptionurl?.startsWith("https://commons.wikimedia.org/")
+          && reusableCommonsLicense(page.imageinfo?.[0]?.extmetadata||{})
           && Math.max(Number(page.imageinfo?.[0]?.width || 0),Number(page.imageinfo?.[0]?.height || 0)) >= 600);
         if (!candidates.length) throw new Error("관련 이미지를 찾지 못했습니다.");
         const chosen = candidates.sort((a,b) => {
@@ -977,7 +989,8 @@
         })[0];
         const info = chosen.imageinfo[0];
         const meta = info.extmetadata || {};
-        photo = { src:info.thumburl, page:info.descriptionurl, title:chosen.title.replace(/^File:/,""), artist:(meta.Artist?.value || "").replace(/<[^>]*>/g,"").trim(), license:(meta.LicenseShortName?.value || "라이선스 정보 확인").replace(/<[^>]*>/g,"").trim() };
+        const license = reusableCommonsLicense(meta);
+        photo = { src:info.thumburl, page:info.descriptionurl, title:chosen.title.replace(/^File:/,""), artist:(meta.Artist?.value || "").replace(/<[^>]*>/g,"").trim(), license:license.name, licenseUrl:license.url };
         sceneImageCache.set(cacheKey,photo);
         storeSceneImage(cacheKey,photo);
       } else {
