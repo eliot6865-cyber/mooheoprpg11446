@@ -574,6 +574,26 @@ def test_player_quest_journal_excludes_other_characters_reward_claims():
     assert "npc-currency" not in str(journal)
 
 
+def test_player_read_model_exposes_only_the_players_own_schedule_as_a_detached_projection():
+    state = base_state()
+    player = state.player.model_copy(update={
+        "schedule": [{"schedule_id": "player-plan", "activity": "휴식"}],
+    })
+    npc = state.npcs[0].model_copy(update={
+        "schedule": [{"schedule_id": "npc-private-plan", "activity": "비밀 회동"}],
+    })
+    state = GameState.model_validate({
+        **state.model_dump(),
+        "player": player.model_dump(),
+        "npcs": [npc.model_dump()],
+    })
+    view = get_player_read_model(state)
+    assert view["player_schedule"] == [{"schedule_id": "player-plan", "activity": "휴식"}]
+    assert "npc-private-plan" not in str(view)
+    view["player_schedule"][0]["activity"] = "변조"
+    assert state.player.schedule[0]["activity"] == "휴식"
+
+
 def test_player_read_model_does_not_publish_npc_autonomy_internal_ledgers():
     read_model = get_player_read_model(base_state())
 
