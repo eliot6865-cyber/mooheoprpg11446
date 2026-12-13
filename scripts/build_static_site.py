@@ -38,10 +38,11 @@ def main() -> None:
 
     index = (SOURCE / "index.html").read_text(encoding="utf-8")
     for asset in ("styles.css", "local-bootstrap.mjs", "app.js", "character-setup.js"):
+        cache_version = "?v=20261213c" if asset in {"styles.css", "app.js", "character-setup.js"} else ""
         index = replace_required(
             index,
             f'="/static/{asset}"',
-            f'="./static/{asset}"',
+            f'="./static/{asset}{cache_version}"',
             f"index asset {asset}",
         )
     if 'href="/static/' in index or 'src="/static/' in index:
