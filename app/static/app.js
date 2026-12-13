@@ -921,6 +921,7 @@
   wireCombatForm("combat-start-form", "/api/v1/player/actions/combat/start", "전투 시작");
   wireCombatForm("combat-attack-form", "/api/v1/player/actions/combat/attack", "플레이어 공격");
   wireCombatForm("combat-defense-form", "/api/v1/player/actions/combat/activate-defense", "능동 방어");
+  wireCombatForm("combat-passive-defense-form", "/api/v1/player/actions/combat/activate-passive-defense", "수동 방어");
   wireCombatForm("combat-npc-turn-form", "/api/v1/player/actions/combat/npc-turn", "NPC 행동");
   wireCombatForm("combat-response-form", "/api/v1/player/actions/combat/respond", "피격 응답");
 
