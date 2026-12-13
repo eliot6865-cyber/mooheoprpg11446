@@ -570,3 +570,38 @@ def test_world_clock_rejects_future_injury_occurrence_or_worsening_timestamps():
             advance_world_time_on_canonical_calendar(
                 state, elapsed_shijin=1, world_preconditions_by_tick={},
             )
+
+def test_complication_worsening_refreshes_treatment_prerequisites_without_losing_custom_conditions():
+    state = GameState(
+        player=CharacterRecord(
+            character_id="player", name="주인공", hp=100, max_hp=100,
+            injuries=[{
+                "injury_id": "organ-worsening",
+                "name": "몸통 중증 부상",
+                "severity": "중증",
+                "body_part": "몸통",
+                "effects": {
+                    "complication": "내상",
+                    "hp_per_shijin": -2,
+                    "stat_penalties": {"DUR": 3},
+                },
+                "treatment_conditions": ["의원의 진찰", "내상 진찰", "기혈 안정 처치", "특별한 증거"],
+                "satisfied_treatment_conditions": ["의원의 진찰", "기혈 안정 처치"],
+                "status": "진행중",
+                "occurred_at_shijin": 0,
+            }],
+        ),
+        world_tick_shijin=0,
+    )
+    updated = advance_world_time_on_canonical_calendar(
+        state, elapsed_shijin=6, world_preconditions_by_tick={},
+    )
+    injury = updated.player.injuries[0]
+    assert injury["severity"] == "위중"
+    assert injury["effects"]["complication"] == "장기 손상"
+    assert injury["effects"]["hp_per_shijin"] == -3
+    assert injury["effects"]["stat_penalties"] == {"DUR": 4}
+    assert injury["treatment_conditions"] == [
+        "의원의 진찰", "응급 처치", "장기 손상 진찰", "기혈 안정 처치", "특별한 증거",
+    ]
+    assert injury["satisfied_treatment_conditions"] == ["의원의 진찰", "기혈 안정 처치"]
