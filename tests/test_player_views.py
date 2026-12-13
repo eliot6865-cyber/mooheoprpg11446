@@ -48,7 +48,10 @@ def base_state():
 
 def test_character_sheet_resolves_location_id_for_legacy_place_dict():
     state = base_state()
-    state.player.location = {"region": "중원·하남", "place": "낙양", "information_status": "확인"}
+    player = state.player.model_copy(update={
+        "location": {"region": "중원·하남", "place": "낙양", "information_status": "확인"}
+    })
+    state = state.model_copy(update={"player": player})
     location = get_player_character_sheet(state)["identity"]["location"]
     assert location["place"] == "낙양"
     assert location["location_id"] == "낙양"
