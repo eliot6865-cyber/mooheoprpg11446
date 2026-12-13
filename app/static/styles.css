@@ -233,3 +233,6 @@ body {
   .readable-fields,.readable-list { grid-template-columns:1fr; }
   .readable-item { padding:14px; }
 }
+
+.player-panel-content { width:100%; min-width:0; margin:16px 0 0; color:var(--text); font:inherit; white-space:normal; overflow:visible; }
+.player-panel-content > .readable-section { width:100%; }
