@@ -56,7 +56,7 @@ import json
 from app.domain.models import GameState, SaveRecord
 from app.services.session import GameSession
 from app.services.player_character_creation_actions import PlayerCharacterCreationActions
-from app.services.character_creation import available_starting_backgrounds
+from app.services.character_creation import STARTING_BACKGROUNDS, available_starting_backgrounds
 from app.services.character_creation_preview import preview_character_rolls
 from types import SimpleNamespace
 from app.services.local_save import create_local_save_record, restore_local_save_record
