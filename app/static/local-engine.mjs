@@ -1,9 +1,13 @@
+import { encodeLocalSave, decodeLocalSave } from "./local-save.mjs";
+
 /** Request/response bridge for the dedicated local Python engine worker. */
 export class LocalGameEngine {
   constructor({ workerUrl = "/static/engine-worker.js" } = {}) {
     this.worker = new Worker(workerUrl, { type: "module" });
     this.nextId = 1;
     this.pending = new Map();
+    this.metadata = null;
+    this.closed = false;
     this.worker.addEventListener("message", event => {
       const message = event.data;
       const pending = this.pending.get(message?.id);
@@ -20,15 +24,39 @@ export class LocalGameEngine {
   }
 
   request(payload) {
+    if (this.closed) return Promise.reject(new Error("Local game engine is closed"));
     const id = String(this.nextId++);
     return new Promise((resolve, reject) => {
       this.pending.set(id, { resolve, reject });
-      this.worker.postMessage({ id, payload });
+      try {
+        this.worker.postMessage({ id, payload });
+      } catch (error) {
+        this.pending.delete(id);
+        reject(error);
+      }
     });
   }
 
-  initialize() {
-    return this.request({ action: "initialize" });
+  async initialize() {
+    const result = await this.request({ action: "initialize" });
+    this.metadata = {
+      rule_version: result.rule_version,
+      world_version: result.world_version,
+      rules_hash: result.rules_hash,
+    };
+    return result;
+  }
+
+  async exportSave() {
+    if (!this.metadata) throw new Error("Initialize the local engine before exporting a save");
+    const result = await this.request({ action: "export_save" });
+    return encodeLocalSave(result.record, this.metadata);
+  }
+
+  async importSave(fileText) {
+    if (!this.metadata) throw new Error("Initialize the local engine before importing a save");
+    const record = await decodeLocalSave(fileText, this.metadata);
+    return this.request({ action: "import_save", record });
   }
 
   snapshot() {
@@ -63,6 +91,8 @@ export class LocalGameEngine {
   }
 
   terminate() {
+    if (this.closed) return;
+    this.closed = true;
     this.worker.terminate();
     const error = new Error("Local game engine worker terminated");
     for (const pending of this.pending.values()) pending.reject(error);
