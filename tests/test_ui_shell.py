@@ -427,7 +427,7 @@ def test_character_portrait_gender_matching_does_not_confuse_female_with_male():
 
 def test_character_codex_keeps_collection_key_for_portrait_rendering():
     script = client.get("/static/app.js").text
-    assert "function renderReadablePanel(value, rootKey = \\"\\")" in script
+    assert 'function renderReadablePanel(value, rootKey = "")' in script
     assert "playerDataContent.append(renderReadableValue(value, rootKey));" in script
     assert "const isCharacterCollection = /character_codex|public_npc_profiles|npc_codex|character_profiles/i.test(key);" in script
     assert "if (isCharacterCollection) void attachCharacterImage(art, item);" in script
