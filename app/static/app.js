@@ -649,6 +649,8 @@
     aiCancelButton.addEventListener("click", () => {
       pendingAiTurn = null;
       commandArea.value = "";
+      appendAiLine("안내", "플레이어가 행동 제안을 취소했습니다. 게임 상태는 변경되지 않았습니다.");
+      pushAiHistory("assistant", "플레이어가 제안된 행동을 취소했다. 엔진 상태는 변경되지 않았다.");
       aiExecuteButton.hidden = true;
       aiCancelButton.hidden = true;
       aiSendButton.disabled = !aiConfigured;
@@ -735,6 +737,8 @@
           aiCancelButton.disabled = false;
           aiSendButton.disabled = !aiConfigured;
           aiStatus.textContent = "엔진이 제안 행동을 거부했습니다. 게임 상태는 변경되지 않았습니다.";
+          appendAiLine("안내", "엔진이 제안 행동을 거부했습니다. 게임 상태는 변경되지 않았습니다.");
+          pushAiHistory("assistant", "엔진이 제안 행동을 거부했다. 해당 행동은 실행되지 않았고 게임 상태는 변경되지 않았다.");
         }
       } finally {
         executeButton.disabled = false;
