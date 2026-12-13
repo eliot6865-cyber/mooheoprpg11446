@@ -8,7 +8,7 @@ from app.domain.models import (
     MartialArtRecord,
     TechniqueRecord,
 )
-from app.services.combat import resolve_attack_action, start_combat_encounter
+from app.services.combat import activate_passive_defense, resolve_attack_action, start_combat_encounter, _advance_combat_round_statuses
 
 
 def fighter(character_id, name, *, realm="삼류", stage="초입", hp=100, mp=100, stats=None, arts=None, location="yard"):
@@ -761,3 +761,99 @@ def test_one_player_against_two_npcs_resolves_individual_turns_until_enemy_side_
     assert encounter.winner_id == "player"
     assert encounter.winner_side_id == "player-side"
     assert len(state.combat_actions) == 3
+
+
+
+def passive_guard_art():
+    return MartialArtRecord(
+        martial_art_id="art-guard",
+        name="철포삼",
+        category="방어공",
+        grade="기본",
+        overall_mastery_stars=1,
+        techniques=[TechniqueRecord(
+            technique_id="tech-guard",
+            name="호신식",
+            kind="호신공",
+            mp_cost=8,
+            mastery_stars=1,
+            effects={"upkeep_mp_cost": 2},
+        )],
+    )
+
+
+def test_passive_defense_requires_explicit_activation_and_pays_initial_resources():
+    state = start(combat_state())
+    player = state.player.model_copy(update={"martial_arts": [*state.player.martial_arts, passive_guard_art()]})
+    state = GameState.model_validate({**state.model_dump(), "player": player.model_dump()})
+    updated = activate_passive_defense(
+        state, encounter_id="fight-1", character_id="player",
+        martial_art_id="art-guard", technique_id="tech-guard",
+        event_id="event-guard", occurred_at="서기 900년 1월 2일 축시",
+        current_shijin=1,
+    )
+    encounter = updated.combat_encounters[0]
+    assert updated.player.mp == 92
+    assert encounter.ap_remaining["player"] == 1
+    assert encounter.passive_defenses["player"] == {
+        "martial_art_id": "art-guard", "technique_id": "tech-guard",
+    }
+    assert encounter.current_actor_id == "npc-a"
+    assert updated.events[-1].conditions["upkeep_mp_cost"] == 2
+
+
+def test_passive_defense_reduces_damage_using_manual_defense_formula():
+    state = start(combat_state())
+    guard = passive_guard_art()
+    player = state.player.model_copy(update={"martial_arts": [*state.player.martial_arts, guard]})
+    npc = state.npcs[0].model_copy(update={"martial_arts": [attacking_art()]})
+    encounter = state.combat_encounters[0].model_copy(update={
+        "current_actor_id": "npc-a",
+        "passive_defenses": {"player": {"martial_art_id": "art-guard", "technique_id": "tech-guard"}},
+    })
+    guarded = GameState.model_validate({
+        **state.model_dump(), "player": player.model_dump(), "npcs": [npc.model_dump()],
+        "combat_encounters": [encounter.model_dump()],
+    })
+    baseline = GameState.model_validate({
+        **guarded.model_dump(),
+        "combat_encounters": [encounter.model_copy(update={"passive_defenses": {}}).model_dump()],
+    })
+    args = {
+        "encounter_id": "fight-1", "actor_id": "npc-a", "target_id": "player",
+        "martial_art_id": "art-sword", "technique_id": "tech-slash",
+        "hit_roll": 100, "critical_roll": 100, "evasion_selected": False,
+        "evasion_roll": None, "occurred_at": "서기 900년 1월 2일 축시", "current_shijin": 1,
+    }
+    unguarded = resolve_attack_action(baseline, action_id="plain-action", event_id="plain-event", **args)
+    defended = resolve_attack_action(guarded, action_id="guarded-action", event_id="guarded-event", **args)
+    assert defended.combat_actions[-1].damage < unguarded.combat_actions[-1].damage
+
+
+def test_passive_defense_pays_round_upkeep_and_ends_without_mp_when_unaffordable():
+    state = start(combat_state())
+    guard = passive_guard_art()
+    player = state.player.model_copy(update={"martial_arts": [*state.player.martial_arts, guard], "mp": 20})
+    encounter = state.combat_encounters[0].model_copy(update={
+        "passive_defenses": {"player": {"martial_art_id": "art-guard", "technique_id": "tech-guard"}},
+    })
+    state = GameState.model_validate({
+        **state.model_dump(), "player": player.model_dump(), "combat_encounters": [encounter.model_dump()],
+    })
+    next_round = encounter.model_copy(update={"round_number": 2})
+    paid = _advance_combat_round_statuses(
+        state, previous_encounter=encounter, updated_encounter=next_round,
+        occurred_at="서기 900년 1월 2일 축시",
+    )
+    assert paid.player.mp == 18
+    assert "player" in paid.combat_encounters[0].passive_defenses
+
+    low_mp_player = paid.player.model_copy(update={"mp": 1})
+    low_mp_state = GameState.model_validate({**paid.model_dump(), "player": low_mp_player.model_dump()})
+    third_round = paid.combat_encounters[0].model_copy(update={"round_number": 3})
+    ended = _advance_combat_round_statuses(
+        low_mp_state, previous_encounter=paid.combat_encounters[0],
+        updated_encounter=third_round, occurred_at="서기 900년 1월 2일 축시",
+    )
+    assert ended.player.mp == 1
+    assert "player" not in ended.combat_encounters[0].passive_defenses
