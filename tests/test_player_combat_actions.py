@@ -1302,3 +1302,33 @@ def test_player_retreat_ap_cost_includes_active_status_increase(monkeypatch):
     assert result.combat_encounters[0].ap_remaining["player"] == 0
     retreat = next(event for event in result.events if event.event_type == "전투 행동" and event.conditions.get("action") == "후퇴")
     assert retreat.conditions["ap_spent"] == 2
+
+def test_player_retreat_rejects_group_combat_until_party_exit_is_supported():
+    from app.domain.models import CombatEncounterRecord
+    from app.services.combat import start_combat_encounter
+
+    session = _retreat_session()
+    state = session.snapshot()
+    ally = fighter("ally", "동료").model_copy(update={"max_hp": 100})
+    state = state.model_copy(update={"npcs": [*state.npcs, ally]})
+    state = start_combat_encounter(
+        state,
+        encounter_id="group-retreat-fight",
+        participant_ids=["player", "npc", "ally"],
+        turn_order=["player", "npc", "ally"],
+        side_by_participant={"player": "player-side", "ally": "player-side", "npc": "opposing-side"},
+        location_id="yard",
+        occurred_at="서기 900년 1월 2일 축시",
+        current_shijin=7,
+    )
+    session = GameSession(state)
+    before = session.snapshot()
+
+    with pytest.raises(ValueError, match="one-on-one encounter"):
+        PlayerCombatActions(session).retreat(
+            encounter_id="group-retreat-fight",
+            destination_location_id="gate",
+            expected_world_tick=7,
+        )
+
+    assert session.snapshot() == before
