@@ -295,6 +295,18 @@ try {
   assert.equal(afterClosedTab.state.world_tick_shijin, explicitlyAdvanced.state.world_tick_shijin, "Closing the game advanced the world clock");
   assert.equal(afterClosedTab.state.player?.name, uiRestored.playerName, "Closing the game lost the local player");
 
+  // Visit every existing panel in the real browser so panel-specific rendering
+  // paths (including the dedicated save/help views) are exercised, not just counted.
+  const panelButtons = page.locator("#panel-navigation .panel-link");
+  assert.equal(await panelButtons.count(), 29, "Expected all 29 game panels before navigation");
+  for (let panelIndex = 0; panelIndex < 29; panelIndex += 1) {
+    const button = panelButtons.nth(panelIndex);
+    await button.click();
+    assert.equal(await button.getAttribute("aria-pressed"), "true", `Panel ${panelIndex + 1} did not become active`);
+    const panelTitle = (await page.locator("#panel-title").textContent())?.trim();
+    assert.ok(panelTitle, `Panel ${panelIndex + 1} did not render a title`);
+  }
+
   // Check narrow, standard, and wide mobile viewport widths.
   const mobileLayouts = [];
   for (const width of [375, 390, 430]) {
