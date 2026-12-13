@@ -38,7 +38,7 @@ def main() -> None:
 
     index = (SOURCE / "index.html").read_text(encoding="utf-8")
     for asset in ("styles.css", "local-bootstrap.mjs", "app.js", "character-setup.js"):
-        cache_version = "?v=20261213aa" if asset in {"styles.css", "app.js", "character-setup.js"} else ""
+        cache_version = "?v=20261213ab" if asset in {"styles.css", "app.js", "character-setup.js"} else ""
         index = replace_required(
             index,
             f'="/static/{asset}"',
