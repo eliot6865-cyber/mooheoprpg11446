@@ -1217,17 +1217,18 @@
 
 
   const characterImageCache = new Map();
-  const characterImagePrefix = "wuxia-rpg-character-image-v5:";
+  // Refresh cached portraits after correcting English gender-token matching.
+  const characterImagePrefix = "wuxia-rpg-character-image-v6:";
   function scoreCharacterImage(page, person = {}) {
     const title = (String(page.title || "")+" "+String(page.tags || "")).toLowerCase();
     const gender = String(person?.gender || person?.sex || "");
-    const female = /여|female|woman/i.test(gender);
-    const male = /남|male|man/i.test(gender);
+    const female = /여성|여자|여인|\b(?:female|woman|girl)\b/i.test(gender);
+    const male = /남성|남자|남인|\b(?:male|man|boy)\b/i.test(gender);
     let score = 0;
     if (/manhua|webtoon|manga|comic|hand.?drawn|illustration|drawing|concept.?art|character.?design|game.?art/i.test(title)) score += 75;
     if (/painting|artwork|woodblock|mural|scroll|portrait|print|digital.?art/i.test(title)) score += 20;
-    if (/woman|female|lady|swordswoman|武女|女俠|女侠|仕女|美人/i.test(title)) score += female ? 45 : male ? -45 : 10;
-    if (/man|male|gentleman|swordsman|warrior|俠客|侠客|武者|劍客|剑客/i.test(title)) score += male ? 40 : female ? -40 : 10;
+    if (/\b(?:woman|female|lady|swordswoman)\b|武女|女俠|女侠|仕女|美人/i.test(title)) score += female ? 45 : male ? -45 : 10;
+    if (/\b(?:man|male|gentleman|swordsman|warrior)\b|俠客|侠客|武者|劍客|剑客/i.test(title)) score += male ? 40 : female ? -40 : 10;
     if (/sword|sabre|martial|武術|武术|劍|剑|刀/i.test(title)) score += 25;
     if (/photograph|photography|photo|selfie|photorealistic|3d|render|statue|sculpture|cosplay|modern|logo|screenshot|interface|stock.?photo/i.test(title)) score -= 160;
     const role = String(person?.role || person?.occupation || person?.identity || person?.title || person?.position || "").toLowerCase();
