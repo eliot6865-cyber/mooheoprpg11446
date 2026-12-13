@@ -34,6 +34,17 @@ class WeaponAffinityGrade(str, Enum):
     ABSOLUTE = "절대 적성"
 
 
+# Canonical weapon families listed in docs/canon/QUICK_GUIDE.md §2.1.
+WEAPON_AFFINITY_TYPES = (
+    "검", "도", "창", "극·월아", "봉", "쌍검", "비수·단도",
+    "암기", "활·궁", "편·연병기", "부채·철선", "선장·석장",
+)
+WEAPON_AFFINITY_ROLL_FIELDS = {
+    weapon_type: f"weapon_affinity_roll__{weapon_type}"
+    for weapon_type in WEAPON_AFFINITY_TYPES
+}
+
+
 @dataclass(frozen=True)
 class WeaponAffinityModifier:
     hit_bonus_percentage_points: int
