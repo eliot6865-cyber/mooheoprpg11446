@@ -546,6 +546,7 @@
         dashboard: view.dashboard,
         character_sheet: view.character_sheet,
         character_codex: (view.character_codex || []).slice(0, 30),
+        nearby_known_npcs: (view.nearby_known_npcs || []).slice(0, 20),
         faction_codex: (view.faction_codex || []).slice(0, 20),
         relationships: (view.relationships || []).slice(0, 30),
         known_information: (view.known_information || []).slice(-30),
