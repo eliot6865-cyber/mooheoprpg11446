@@ -222,15 +222,36 @@ try {
   await page.close();
   page = await browserContext.newPage();
   page.on("pageerror", error => pageErrors.push(error.message));
+  const uiConsoleErrors = [];
+  const uiFailedRequests = [];
+  page.on("console", message => { if (message.type() === "error") uiConsoleErrors.push(message.text()); });
+  page.on("requestfailed", request => uiFailedRequests.push({ url: request.url(), error: request.failure()?.errorText || "request failed" }));
   page.on("request", request => {
     if (/\/api\/v1\/|\/auth\/kakao\//.test(request.url())) localApiRequests.push(request.url());
   });
   await page.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded" });
-  await page.waitForFunction(() => Boolean(window.localEngineReady && window.localGameEngine));
-  await page.waitForFunction(() => {
-    const panel = document.querySelector("#player-data-panel");
-    return panel && !panel.hidden && document.querySelectorAll("#panel-navigation .panel-link").length === 29;
-  }, null, { timeout: 60_000 });
+  try {
+    await page.waitForFunction(() => Boolean(window.localEngineReady && window.localGameEngine), null, { timeout: 60_000 });
+    await page.waitForFunction(() => {
+      const panel = document.querySelector("#player-data-panel");
+      return panel && !panel.hidden && document.querySelectorAll("#panel-navigation .panel-link").length === 29;
+    }, null, { timeout: 60_000 });
+  } catch (error) {
+    const diagnostics = await page.evaluate(() => ({
+      url: location.href,
+      readyState: document.readyState,
+      title: document.title,
+      enginePresent: Boolean(window.localGameEngine),
+      engineReadyPresent: Boolean(window.localEngineReady),
+      engineError: window.localEngineError?.stack || String(window.localEngineError || ""),
+      accountStatus: document.querySelector("#account-status")?.textContent || "",
+      connectionStatus: document.querySelector(".connection-state")?.textContent || "",
+      playerPanelHidden: document.querySelector("#player-data-panel")?.hidden ?? null,
+      navigationCount: document.querySelectorAll("#panel-navigation .panel-link").length,
+      bootstrapScripts: [...document.scripts].map(script => script.src).filter(Boolean)
+    }));
+    throw new Error("Real UI startup failed: " + JSON.stringify({ diagnostics, pageErrors, uiConsoleErrors, uiFailedRequests }) + " :: " + error.message);
+  }
   const uiRestored = await page.evaluate(async () => {
     const snapshot = await window.localGameEngine.snapshot();
     return {
@@ -243,6 +264,24 @@ try {
   assert.equal(uiRestored.panelCount, 29, "Real local UI did not render all 29 panels");
   assert.equal(uiRestored.playerName, result.playerName, "Real UI did not restore the local player");
   assert.equal(uiRestored.worldTick, result.worldTick, "Real UI changed the saved world tick during startup");
+
+  // Verify that menu labels always open their own canonical panels, regardless of grouped DOM order.
+  await page.getByRole("button", { name: "지도·이동", exact: true }).click();
+  await page.waitForFunction(() => document.querySelector("#panel-title")?.textContent === "지도·이동");
+  assert.equal(await page.locator("#panel-number").textContent(), "PANEL 20 / 29");
+  assert.equal(await page.locator("#player-travel-controls").isVisible(), true,
+    "지도·이동 did not open the player travel controls");
+  await page.getByRole("button", { name: "종합 기록·통계", exact: true }).click();
+  await page.waitForFunction(() => document.querySelector("#panel-title")?.textContent === "종합 기록·통계");
+  assert.equal(await page.locator("#panel-number").textContent(), "PANEL 28 / 29");
+  assert.equal(await page.locator("#player-travel-controls").isVisible(), false,
+    "Travel controls leaked into the chronicle panel");
+  await page.getByRole("button", { name: "인물 도감", exact: true }).click();
+  await page.waitForFunction(() => document.querySelector("#panel-title")?.textContent === "인물 도감");
+  const codexPortraitContainers = await page.locator(".readable-item-art[aria-label='인물 초상화']").count();
+  const expectedCodexEntries = await page.evaluate(async () => (await window.localGameEngine.readPlayerView()).character_codex?.length || 0);
+  assert.equal(codexPortraitContainers, expectedCodexEntries,
+    "Character codex entries did not receive portrait image containers");
 
   // Exercise the player-facing ChatGPT GM handoff using only the public read model.
   await page.locator("#panel-navigation .panel-link").nth(28).click();
