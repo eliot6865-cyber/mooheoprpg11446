@@ -786,3 +786,19 @@ body { background:radial-gradient(ellipse at 50% -20%,#303a48 0%,#171d27 48%,#10
   #player-data-panel > .preview-card form { grid-template-columns:minmax(0,1fr); }
   #player-data-content > .game-context-image img { max-height:220px; }
 }
+
+
+/* Official ink-wash emblem for 풍운강호: 장강후랑 */
+.brand { gap: 14px; }
+.brand-mark {
+  display:block; flex:0 0 auto; width:88px; height:58px; object-fit:cover;
+  border:1px solid rgba(190,160,111,.42); border-radius:7px;
+  background:#e7ddca; box-shadow:0 3px 12px rgba(0,0,0,.28);
+}
+.brand h1 { letter-spacing:.035em; }
+@media(max-width:760px) {
+  .brand { gap:9px; }
+  .brand-mark { width:68px; height:46px; }
+  .brand h1 { font-size:16px; white-space:normal; }
+  .brand p { font-size:9px; letter-spacing:.08em; }
+}
