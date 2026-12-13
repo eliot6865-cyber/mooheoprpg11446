@@ -9,6 +9,7 @@ from app.domain.calendar import (
 )
 from app.domain.models import CharacterRecord, EventRecord, GameState, InjuryRecord
 from app.services.npc_autonomy import advance_world_time
+from app.services.injury_adjudication import complication_effects_for_injury
 
 
 def _require_tick(tick: int) -> int:
@@ -180,14 +181,14 @@ def _advance_shijin_injury_effects(state: GameState, *, first_tick: int, last_ti
             if injury.status not in {"진행중", "치료중", "영구"}:
                 updated_injuries.append(injury)
                 continue
-            effects = injury.effects
-            hp_delta = effects.get("hp_per_shijin", 0)
-            mp_delta = effects.get("mp_per_shijin", 0)
-            for label, value in (("hp_per_shijin", hp_delta), ("mp_per_shijin", mp_delta)):
-                if isinstance(value, bool) or not isinstance(value, int) or value > 0:
-                    raise ValueError(f"injury {label} must be a non-positive integer")
-            complication = effects.get("complication")
             for tick in range(first_tick, last_tick + 1):
+                effects = injury.effects
+                hp_delta = effects.get("hp_per_shijin", 0)
+                mp_delta = effects.get("mp_per_shijin", 0)
+                for label, value in (("hp_per_shijin", hp_delta), ("mp_per_shijin", mp_delta)):
+                    if isinstance(value, bool) or not isinstance(value, int) or value > 0:
+                        raise ValueError(f"injury {label} must be a non-positive integer")
+                complication = effects.get("complication")
                 before_hp, before_mp = character.hp, character.mp
                 update = {}
                 if hp_delta:
@@ -236,9 +237,44 @@ def _advance_shijin_injury_effects(state: GameState, *, first_tick: int, last_ti
                     severity_after == "중증" and injury.body_part in {"머리", "몸통"}
                 )
                 severity_before = injury.severity
+                complication_before = complication
+                hp_per_shijin_before = hp_delta
+                complication_after, hp_per_shijin_after = complication_effects_for_injury(
+                    injury.body_part,
+                    severity_after,
+                    has_known_vitals=character.hp is not None and character.max_hp is not None,
+                )
+                updated_effects = dict(injury.effects)
+                if complication_after is None:
+                    updated_effects.pop("complication", None)
+                    updated_effects.pop("hp_per_shijin", None)
+                else:
+                    updated_effects["complication"] = complication_after
+                    if hp_per_shijin_after:
+                        updated_effects["hp_per_shijin"] = hp_per_shijin_after
+                    else:
+                        updated_effects.pop("hp_per_shijin", None)
+                affected_stat = {
+                    "머리": "SENSE",
+                    "몸통": "DUR",
+                    "왼팔": "STR",
+                    "오른팔": "STR",
+                    "왼다리": "AGI",
+                    "오른다리": "AGI",
+                }.get(injury.body_part)
+                if affected_stat is not None:
+                    penalties = dict(updated_effects.get("stat_penalties", {}))
+                    penalties[affected_stat] = _INJURY_SEVERITY_ORDER.index(severity_after) + 1
+                    updated_effects["stat_penalties"] = penalties
+                description = injury.description
+                if description and complication_before and complication_after and complication_before != complication_after:
+                    description = description.replace(complication_before, complication_after)
                 injury = InjuryRecord.model_validate({
                     **injury.model_dump(),
+                    "name": f"{injury.body_part} {severity_after} 부상" if injury.body_part else injury.name,
+                    "description": description,
                     "severity": severity_after,
+                    "effects": updated_effects,
                     "last_worsened_at_shijin": tick,
                     "incapacitated": incapacitated,
                 })
@@ -255,9 +291,13 @@ def _advance_shijin_injury_effects(state: GameState, *, first_tick: int, last_ti
                     event_type="부상 악화",
                     conditions={
                         "injury_id": injury.injury_id,
-                        "complication": complication,
+                        "complication_before": complication_before,
+                        "complication_after": complication_after,
                         "severity_before": severity_before,
                         "severity_after": severity_after,
+                        "hp_per_shijin_before": hp_per_shijin_before,
+                        "hp_per_shijin_after": hp_per_shijin_after,
+                        "stat_penalties_after": updated_effects.get("stat_penalties", {}),
                         "worsening_interval_shijin": interval,
                         "last_worsened_at_shijin": tick,
                     },
