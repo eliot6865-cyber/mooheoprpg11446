@@ -271,6 +271,40 @@ try {
   assert.equal(uiRestored.playerName, result.playerName, "Real UI did not restore the local player");
   assert.equal(uiRestored.worldTick, result.worldTick, "Real UI changed the saved world tick during startup");
 
+  const dashboardView = await page.evaluate(async () => {
+    const view = await window.localGameEngine.readPlayerView();
+    const content = document.querySelector("#player-data-content");
+    return {
+      location: view.character_sheet?.identity?.location,
+      hp: view.character_sheet?.cultivation?.hp,
+      maxHp: view.character_sheet?.cultivation?.max_hp,
+      sceneTitle: content.querySelector(".game-scene-title")?.textContent,
+      playerName: content.querySelector(".game-character-name")?.textContent,
+      resourceCards: content.querySelectorAll(".game-resource").length,
+      statCards: content.querySelectorAll(".game-stat").length,
+      actionCards: content.querySelectorAll(".game-shortcut").length,
+      hpBarWidth: content.querySelector(".game-resource-hp .game-resource-fill")?.style.width,
+      gridDisplay: getComputedStyle(content).display
+    };
+  });
+  const expectedLocation = typeof dashboardView.location === "string"
+    ? dashboardView.location
+    : dashboardView.location?.label || dashboardView.location?.location_name || dashboardView.location?.location_id || "위치 정보 없음";
+  assert.equal(dashboardView.sceneTitle, expectedLocation, "Gameplay scene did not show the canonical player location");
+  assert.equal(dashboardView.playerName, uiRestored.playerName, "Gameplay dashboard did not show the restored character");
+  assert.equal(dashboardView.resourceCards, 2, "Gameplay dashboard did not render HP and MP resource cards");
+  assert.equal(dashboardView.statCards, 5, "Gameplay dashboard did not render the five canonical core stats");
+  assert.equal(dashboardView.actionCards, 6, "Gameplay dashboard did not render its six panel navigation actions");
+  assert.equal(dashboardView.gridDisplay, "grid", "Gameplay dashboard layout stylesheet was not applied");
+  if (Number.isFinite(dashboardView.hp) && Number.isFinite(dashboardView.maxHp) && dashboardView.maxHp > 0) {
+    assert.equal(dashboardView.hpBarWidth, Math.max(0, Math.min(100, dashboardView.hp / dashboardView.maxHp * 100)) + "%",
+      "HP bar did not reflect the canonical current/max HP values");
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobileColumns = await page.locator("#player-data-content").evaluate(element => getComputedStyle(element).gridTemplateColumns.split(" ").length);
+  assert.equal(mobileColumns, 1, "Gameplay dashboard did not collapse to one column on a mobile viewport");
+  await page.setViewportSize({ width: 1280, height: 900 });
+
   // Verify that menu labels always open their own canonical panels, regardless of grouped DOM order.
   await page.locator("#panel-navigation").getByRole("button", { name: "지도·이동", exact: true }).click();
   await page.waitForFunction(() => document.querySelector("#panel-title")?.textContent === "지도·이동");
