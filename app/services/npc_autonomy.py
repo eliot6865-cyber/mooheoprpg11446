@@ -2526,8 +2526,18 @@ def generate_npc_hostility_encounters(
             or target_id in active
         ):
             continue
-        hostility = _relationship_score(relationship.hostility, 0)
-        grudge = _relationship_score(relationship.grudge, 0)
+        hostility = (
+            relationship.hostility
+            if isinstance(relationship.hostility, int)
+            and not isinstance(relationship.hostility, bool)
+            and 0 <= relationship.hostility <= 100 else 0
+        )
+        grudge = (
+            relationship.grudge
+            if isinstance(relationship.grudge, int)
+            and not isinstance(relationship.grudge, bool)
+            and 0 <= relationship.grudge <= 100 else 0
+        )
         if (
             hostility < NPC_HOSTILITY_COMBAT_THRESHOLD
             and grudge < NPC_GRUDGE_COMBAT_THRESHOLD
