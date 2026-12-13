@@ -75,18 +75,33 @@ def apply_meridian_dantian_xp(
     ):
         if updated.realm_stage is None:
             raise ValueError("known cultivation substage is required to recalculate maximum MP")
+        active_meditation_id = data.get("active_meditation_method_id")
+        active_meditation = next(
+            (
+                art for art in updated.martial_arts
+                if art.martial_art_id == active_meditation_id
+            ),
+            None,
+        )
+        specific_meditation_max_mp = (
+            active_meditation.meditation_max_mp_override
+            if active_meditation is not None else None
+        )
         old_standard_max_mp = calculate_max_mp(
             character.meridians_dantian.get("meridian_capacity"),
             character.meridians_dantian.get("dantian_capacity"),
             updated.realm,
             updated.realm_stage,
+            specific_meditation_max_mp,
         )
-        # Preserve an explicitly configured meditation-specific maximum MP.
-        if character.max_mp == old_standard_max_mp:
+        # A selected method owns its max-MP rule; otherwise preserve legacy
+        # explicit overrides and recalculate only standard-formula characters.
+        if active_meditation is not None or character.max_mp == old_standard_max_mp:
             updated = apply_calculated_max_mp(
                 updated,
                 meridian_capacity=data["meridian_capacity"],
                 dantian_capacity=data["dantian_capacity"],
+                specific_meditation_max_mp=specific_meditation_max_mp,
             )
     return updated
 
