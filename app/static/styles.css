@@ -212,3 +212,24 @@ body {
   .workspace:not(.menu-collapsed) { grid-template-columns: minmax(0,1fr); }
   .workspace:not(.menu-collapsed) .sidebar { min-height: auto; max-height: 42vh; overflow-y: auto; border-right: 0; border-bottom: 1px solid var(--border); }
 }
+
+/* Readable player-facing panel renderer */
+.readable-panel { display:block; width:100%; max-width:none; padding:0; border:0; background:transparent; }
+.readable-section { width:100%; }
+.readable-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr)); gap:12px; }
+.readable-field { min-width:0; padding:14px 16px; border:1px solid var(--border); border-radius:10px; background:var(--surface); }
+.readable-label { display:block; margin-bottom:8px; color:var(--muted); font-size:12px; }
+.readable-value { display:block; color:var(--text); font-size:14px; line-height:1.65; overflow-wrap:anywhere; white-space:pre-wrap; }
+.readable-nested { margin-top:8px; }
+.readable-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:12px; }
+.readable-item { min-width:0; padding:16px; border:1px solid var(--border); border-radius:12px; background:var(--surface); }
+.readable-item h4 { margin:0 0 12px; color:#f0d6a8; font-size:15px; }
+.readable-empty { margin:0; padding:14px; color:var(--muted); font-size:13px; }
+.readable-panel .readable-fields .readable-fields { grid-template-columns:1fr; }
+#game-sidebar[hidden] { display:none !important; }
+@media(max-width:760px) {
+  .topbar { flex-wrap:wrap; }
+  .menu-toggle { order:0; }
+  .readable-fields,.readable-list { grid-template-columns:1fr; }
+  .readable-item { padding:14px; }
+}
