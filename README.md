@@ -11,7 +11,7 @@
 - 세계 시계는 플레이어의 명시적 행동으로만 진행한다. 유휴 상태, 페이지 종료 및 오프라인 중에는 진행하지 않는다.
 - 세이브 가져오기는 파일 형식·체크섬·정본 버전/해시·내부 상태를 검증한 뒤 적용한다. 실패한 파일은 현재 세션을 덮어쓰지 않는다.
 - 정적 배포 산출물은 `dist/`에 생성한다. 정적 호스트는 게임 파일만 전달하며 플레이 상태를 서버에 저장하지 않는다.
-- 최신 CI: run [49077556095](https://github.com/eliot6865-cyber/mooheop-mimic-beta/actions/runs/49077556095), commit `a67cc21`: **1,214 passed / 0 failed**. Python 테스트, Pyodide 엔진, Chromium Worker/IndexedDB/실제 UI, 세이브 내보내기·가져오기, 변조 파일 거부, 오프라인 시간 정지, 정적 사이트 루트·하위 경로, 375/390/430px Chromium viewport, Docker build 및 컨테이너 `/health` smoke test가 통과했다.
+- 최신 검증 기준 커밋: [`4fdf04e`](https://github.com/eliot6865-cyber/mooheoprpg11446/commit/4fdf04ec067a4e63da7fd582f8ce14562318a96a). 해당 커밋의 Tests workflow와 무료 Pages 빌드 workflow가 모두 성공했다. 테스트 세부 수치는 해당 Actions 실행 결과를 기준으로 확인한다.
 - 모바일 viewport 검증은 Chromium 에뮬레이션이며 실제 iPhone Safari 검증이 아니다. 서로 다른 물리 기기 사이의 실제 파일 이동도 아직 확인하지 않았다.
 - `playable_beta=false`를 유지한다. 실제 기기 검증과 최종 플레이 점검이 남아 있다.
 

@@ -22,7 +22,7 @@ async function reservePort() {
 const port = await reservePort();
 const fixtureName = "__local_worker_smoke__.html";
 const fixturePath = path.resolve("dist/static", fixtureName);
-const projectSubpath = path.resolve("dist/mooheop-mimic-beta");
+const projectSubpath = path.resolve("dist/mooheoprpg11446");
 const appSourceText = await readFile(path.resolve("app/static/app.js"), "utf8");
 const workerSourceText = await readFile(path.resolve("app/static/engine-worker.js"), "utf8");
 // Public Wikimedia Commons image lookup is an explicitly approved, optional client-side asset source; internal game state remains local-only.
@@ -343,7 +343,7 @@ try {
   subpathPage.on("request", request => {
     if (/\/api\/v1\/|\/auth\/kakao\//.test(request.url())) localApiRequests.push(request.url());
   });
-  await subpathPage.goto(`${baseUrl}/mooheop-mimic-beta/`, { waitUntil: "domcontentloaded" });
+  await subpathPage.goto(`${baseUrl}/mooheoprpg11446/`, { waitUntil: "domcontentloaded" });
   await subpathPage.waitForFunction(() => Boolean(window.localEngineReady && window.localGameEngine));
   await subpathPage.locator("#resume-existing-game").waitFor({ state: "visible", timeout: 60_000 });
   await subpathPage.locator("#resume-existing-game").click();
