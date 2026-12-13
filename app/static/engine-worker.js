@@ -53,6 +53,7 @@ async function initializeRuntime() {
     pyodide.runPython('import sys; sys.path.insert(0, "/home/pyodide")');
     pyodide.runPython(`
 import json
+import secrets
 from app.domain.models import GameState, SaveRecord
 from app.services.session import GameSession
 from app.services.player_character_creation_actions import PlayerCharacterCreationActions
@@ -110,6 +111,34 @@ def _local_dispatch(raw_request):
         return _local_snapshot()
     if action == "read_player_view":
         return _local_session.read_player_view()
+    if action == "preview_character_rolls":
+        return preview_character_rolls(SimpleNamespace(**request["payload"]))
+    if action == "random_character_roll_preview":
+        background_id = request.get("background_id")
+        background = STARTING_BACKGROUNDS.get(background_id) if background_id else None
+        if background_id and background is None:
+            raise ValueError("unknown starting background")
+        weapon_type = request.get("weapon_type")
+        if not isinstance(weapon_type, str) or not weapon_type.strip():
+            raise ValueError("weapon_type cannot be blank")
+        if background is not None and weapon_type != background.weapon_type:
+            raise ValueError("weapon_type does not match the selected background")
+        rolls = {
+            "talent_roll": secrets.randbelow(100) + 1,
+            **{field: secrets.randbelow(100) + 1 for field in ("STR", "AGI", "STA", "DUR", "SENSE")},
+            "weapon_affinity_roll": secrets.randbelow(100) + 1,
+            "constitution_roll": secrets.randbelow(1000) + 1,
+            "yin_yang_roll": secrets.randbelow(100) + 1,
+        }
+        payload = SimpleNamespace(
+            talent_roll=rolls["talent_roll"],
+            core_stat_rolls={field: rolls[field] for field in ("STR", "AGI", "STA", "DUR", "SENSE")},
+            weapon_type=weapon_type, background_id=background_id,
+            weapon_affinity_roll=rolls["weapon_affinity_roll"],
+            constitution_roll=rolls["constitution_roll"], yin_yang_roll=rolls["yin_yang_roll"],
+        )
+        return preview_character_rolls(payload)
+
     if action == "preview_character_creation_draft":
         state = _local_session.snapshot()
         draft = state.character_creation_draft
