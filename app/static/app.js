@@ -781,6 +781,7 @@
         const queries = [...new Set([
           itemImageQuery(item),
           /목봉|봉|곤|staff/i.test(label + type) ? "wooden staff martial arts weapon historical China" : "",
+          /목봉|봉|곤|staff/i.test(label + type) ? "Shaolin staff martial arts museum historical weapon" : "",
           /검|도|sword|blade/i.test(label + type) ? "Chinese antique sword jian dao museum collection" : "",
           /창|spear|qiang/i.test(label + type) ? "Chinese ancient spear weapon museum collection" : "",
           /책|비급|서책|scroll|manual/i.test(label + type) ? "Chinese antique martial arts manual woodblock book" : "",
@@ -803,7 +804,7 @@
                 && info?.descriptionurl?.startsWith("https://commons.wikimedia.org/")
                 && Math.max(Number(info.width || 0),Number(info.height || 0)) >= 700;
             }).sort((x,y) => scoreItemImage(y,item)-scoreItemImage(x,item));
-            if (!candidates.length || scoreItemImage(candidates[0],item) < 20) continue;
+            if (!candidates.length || scoreItemImage(candidates[0],item) < 0) continue;
             const best=candidates[0], info=best.imageinfo[0];
             photo={
               src:info.thumburl,page:info.descriptionurl,
