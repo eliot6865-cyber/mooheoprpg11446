@@ -101,9 +101,15 @@
       quest_board: compactValue((view.quest_board || []).slice(0, 4), 0),
       known_information: compactValue((view.known_information || []).slice(-5), 0),
       public_rumors: compactValue((view.public_rumors || []).slice(-4), 0),
-      opportunity_journal: compactValue((view.opportunity_journal || []).slice(0, 3), 0)
+      opportunity_journal: compactValue((view.opportunity_journal || []).slice(0, 3), 0),
+      faction_codex: compactValue((view.faction_codex || []).slice(0, 4), 0),
+      player_schedule: compactValue(view.player_schedule, 0),
+      player_travel: compactValue((view.player_travel || []).slice(-2), 0),
+      travel_destinations: compactValue(view.travel_destinations, 0),
+      direct_travel_destinations: compactValue(view.direct_travel_destinations, 0),
+      combat_preparation: compactValue(view.combat_preparation, 0)
     };
-    const shrink = ["public_rumors", "opportunity_journal", "known_information", "quest_board", "quest_journal", "relationships", "nearby_known_npcs"];
+    const shrink = ["public_rumors", "opportunity_journal", "known_information", "quest_board", "quest_journal", "relationships", "nearby_known_npcs", "faction_codex", "player_travel"];
     for (const key of shrink) {
       if (JSON.stringify(compact).length <= 3_800) break;
       if (Array.isArray(compact[key])) compact[key] = compact[key].slice(-2);
