@@ -770,35 +770,73 @@
   async function attachItemImage(container, item) {
     const identity = String(item?.item_id || item?.id || item?.uuid || item?.name || item?.title || "");
     const key = itemImagePrefix + encodeURIComponent(identity);
+    const label = String(item?.name || item?.title || item?.display_name || "무협 물품");
     try {
       let photo = itemImageCache.get(key) || readItemImage(item);
       if (!photo) {
-        const params = new URLSearchParams({
-          action:"query", generator:"search",
-          gsrsearch:itemImageQuery(item) + " -anime -game -modern -cosplay -toy",
-          gsrnamespace:"6", gsrlimit:"50", prop:"imageinfo",
-          iiprop:"url|extmetadata|size", iiurlwidth:"1400", format:"json", origin:"*"
-        });
-        const response = await fetch("https://commons.wikimedia.org/w/api.php?" + params.toString(), {headers:{"Accept":"application/json"}});
-        if (!response.ok) throw new Error("image search unavailable");
-        const data = await response.json();
-        const candidates = Object.values(data.query?.pages || {}).filter(page => {
-          const info = page.imageinfo?.[0];
-          return info?.thumburl?.startsWith("https://upload.wikimedia.org/") && info?.descriptionurl?.startsWith("https://commons.wikimedia.org/") && Math.max(Number(info.width || 0),Number(info.height || 0)) >= 400;
-        }).sort((x,y) => scoreItemImage(y,item)-scoreItemImage(x,item));
-        if (!candidates.length || scoreItemImage(candidates[0],item) < 20) throw new Error("no suitable historical artwork");
-        const best=candidates[0], info=best.imageinfo[0];
-        photo={src:info.thumburl,page:info.descriptionurl,title:(best.title||"").replace(/^File:/,""),license:(info.extmetadata?.LicenseShortName?.value||"출처 페이지에서 확인").replace(/<[^>]*>/g,"")};
+        const type = String(item?.type || item?.category || item?.item_type || "");
+        const queries = [...new Set([
+          itemImageQuery(item),
+          /목봉|봉|곤|staff/i.test(label + type) ? "wooden staff martial arts weapon historical China" : "",
+          /검|도|sword|blade/i.test(label + type) ? "Chinese antique sword jian dao museum collection" : "",
+          /창|spear|qiang/i.test(label + type) ? "Chinese ancient spear weapon museum collection" : "",
+          /책|비급|서책|scroll|manual/i.test(label + type) ? "Chinese antique martial arts manual woodblock book" : "",
+          "traditional Chinese historical " + (type || "martial arts object") + " " + label
+        ].filter(Boolean))];
+        for (const query of queries) {
+          try {
+            const params = new URLSearchParams({
+              action:"query", generator:"search",
+              gsrsearch:query + " -anime -game -modern -cosplay -toy",
+              gsrnamespace:"6", gsrlimit:"50", prop:"imageinfo",
+              iiprop:"url|extmetadata|size", iiurlwidth:"1400", format:"json", origin:"*"
+            });
+            const response = await fetch("https://commons.wikimedia.org/w/api.php?" + params.toString(), {headers:{"Accept":"application/json"}});
+            if (!response.ok) continue;
+            const data = await response.json();
+            const candidates = Object.values(data.query?.pages || {}).filter(page => {
+              const info = page.imageinfo?.[0];
+              return info?.thumburl?.startsWith("https://upload.wikimedia.org/")
+                && info?.descriptionurl?.startsWith("https://commons.wikimedia.org/")
+                && Math.max(Number(info.width || 0),Number(info.height || 0)) >= 700;
+            }).sort((x,y) => scoreItemImage(y,item)-scoreItemImage(x,item));
+            if (!candidates.length || scoreItemImage(candidates[0],item) < 20) continue;
+            const best=candidates[0], info=best.imageinfo[0];
+            photo={
+              src:info.thumburl,page:info.descriptionurl,
+              title:(best.title||"").replace(/^File:/,""),
+              license:(info.extmetadata?.LicenseShortName?.value||"출처 페이지에서 확인").replace(/<[^>]*>/g,"")
+            };
+            break;
+          } catch { /* Try the next historical search phrase. */ }
+        }
+        if (!photo) throw new Error("historical image not found");
         itemImageCache.set(key,photo);
         try { localStorage.setItem(key,JSON.stringify(photo)); } catch {}
       } else itemImageCache.set(key,photo);
       if (!container.isConnected) return;
       const image=document.createElement("img");
-      image.src=photo.src; image.alt=String(item?.name||item?.title||"무협 물품"); image.loading="lazy"; image.referrerPolicy="no-referrer";
-      image.onerror=()=>container.remove();
-      const credit=document.createElement("a"); credit.href=photo.page; credit.target="_blank"; credit.rel="noopener noreferrer"; credit.textContent="고전 자료 · "+(photo.title||"이미지 출처");
+      image.src=photo.src; image.alt=label; image.loading="lazy"; image.referrerPolicy="no-referrer";
+      image.onerror=()=>{
+        container.classList.add("image-unavailable");
+        container.replaceChildren();
+        const caption=document.createElement("span");
+        caption.textContent=label;
+        container.append(caption);
+      };
+      const credit=document.createElement("a");
+      credit.href=photo.page; credit.target="_blank"; credit.rel="noopener noreferrer";
+      credit.textContent="고전 자료 · "+(photo.title||"이미지 출처");
       container.replaceChildren(image,credit);
-    } catch { if (container.isConnected) container.remove(); }
+    } catch {
+      if (container.isConnected) {
+        container.classList.add("image-unavailable");
+        container.replaceChildren();
+        const caption=document.createElement("span");
+        caption.textContent=label;
+        container.append(caption);
+      }
+    }
   }
 
   const sceneImageCache = new Map();
