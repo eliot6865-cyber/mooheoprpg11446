@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { rm, writeFile } from "node:fs/promises";
+import { readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import net from "node:net";
@@ -71,6 +71,26 @@ const fixture = `<!doctype html>
     }
     if (!playerReadModel.dashboard || !playerReadModel.inventory || !playerReadModel.economy) {
       throw new Error("Local read model omitted required panel data");
+    }
+    const appSource = await readFile(path.resolve("app/static/app.js"), "utf8");
+    const panelMapMatch = appSource.match(/const playerPanelData = \\{([\\s\\S]*?)\\n  \\};/);
+    if (!panelMapMatch) throw new Error("Existing 29-panel read binding map was not found");
+    const panelBindings = [...panelMapMatch[1].matchAll(/^\\s*(\\d+): \\["([^"]+)",/gm)]
+      .map(match => ({ index: Number(match[1]), path: match[2] }));
+    if (panelBindings.length !== 27) {
+      throw new Error("Expected 27 data-bound panels plus dedicated save/help panels");
+    }
+    const unresolvedPanelBindings = panelBindings.filter(({ path: bindingPath }) => {
+      let value = playerReadModel;
+      for (const key of bindingPath.split(".")) {
+        if (value === null || value === undefined || !Object.prototype.hasOwnProperty.call(value, key)) return true;
+        value = value[key];
+      }
+      return false;
+    });
+    if (unresolvedPanelBindings.length) {
+      throw new Error("Existing panels reference missing local read data: " +
+        unresolvedPanelBindings.map(item => item.index + ":" + item.path).join(", "));
     }
     const saveText = await engine.exportSave();
     const imported = await engine.importSave(saveText);
