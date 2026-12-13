@@ -1181,3 +1181,117 @@ def attempt_status_recovery(
 
 
 __all__ = ["start_combat_encounter", "resolve_attack_action", "attempt_status_recovery"]
+
+def resolve_status_recovery_action(
+    state: GameState,
+    *,
+    encounter_id: str,
+    character_id: str,
+    condition_id: str,
+    d100_roll: int,
+    event_id: str,
+    occurred_at: str,
+    current_shijin: int,
+) -> GameState:
+    """Spend one AP to attempt canonical recovery of one active status condition."""
+    if isinstance(current_shijin, bool) or not isinstance(current_shijin, int) or current_shijin != state.world_tick_shijin:
+        raise ValueError("status recovery time must match the current world clock")
+    from app.domain.calendar import format_world_datetime
+    if occurred_at != format_world_datetime(current_shijin):
+        raise ValueError("status recovery timestamp must match the canonical world clock")
+    if any(event.event_id == event_id for event in state.events):
+        raise ValueError("status recovery event ID already exists")
+
+    encounter = next((item for item in state.combat_encounters if item.encounter_id == encounter_id), None)
+    if encounter is None or encounter.status != "진행중" or encounter.current_actor_id != character_id:
+        raise ValueError("status recovery requires the character's active combat turn")
+    if character_id not in encounter.participant_ids:
+        raise ValueError("status recovery actor must participate in this encounter")
+    character = next((item for item in _characters(state) if item.character_id == character_id), None)
+    if character is None or character.hp is None or character.hp <= 0 or _has_incapacitating_injury(character):
+        raise ValueError("an incapacitated or defeated character cannot recover a status condition")
+
+    conditions = list(character.status_conditions)
+    condition_index = next(
+        (
+            index for index, raw in enumerate(conditions)
+            if (raw.get("condition_id") if isinstance(raw, dict) else getattr(raw, "condition_id", None)) == condition_id
+        ),
+        None,
+    )
+    if condition_index is None:
+        raise ValueError("unknown active status condition")
+    condition = StatusConditionRecord.model_validate(conditions[condition_index])
+    resolution = resolve_status_recovery_attempt(
+        current_ap=encounter.ap_remaining[character_id],
+        failed_attempts=condition.failed_recovery_attempts,
+        d100_roll=d100_roll,
+    )
+    if resolution.succeeded:
+        conditions.pop(condition_index)
+    else:
+        conditions[condition_index] = condition.model_copy(update={
+            "failed_recovery_attempts": resolution.failed_attempts,
+        }).model_dump()
+
+    updated_character = character.model_copy(update={"status_conditions": conditions})
+    player, npcs = _replace_character(state, updated_character)
+    ap_remaining = dict(encounter.ap_remaining)
+    ap_remaining[character_id] = resolution.remaining_ap
+    living_ids = {
+        item.character_id for item in ([player] if player is not None else []) + npcs
+        if item.hp is not None and item.hp > 0
+    }
+    next_round, next_actor, ap_remaining = _next_turn(
+        encounter, ap_remaining, living_ids, _incapacitated_character_ids(
+            GameState.model_validate({
+                **state.model_dump(),
+                "player": player.model_dump() if player is not None else None,
+                "npcs": [item.model_dump() for item in npcs],
+            })
+        ),
+    )
+    updated_encounter = encounter.model_copy(update={
+        "ap_remaining": ap_remaining,
+        "round_number": next_round,
+        "current_actor_id": next_actor,
+    })
+    event = EventRecord(
+        event_id=event_id,
+        occurred_at=occurred_at,
+        location=encounter.location_id,
+        cause=f"{character.name}의 {condition.name} 상태 회복 시도",
+        related_entities=[encounter_id, character_id, condition_id],
+        actor_id=character_id,
+        event_type="상태 회복",
+        conditions={
+            "condition_id": condition_id,
+            "d100_roll": d100_roll,
+            "success_chance_percent": resolution.success_chance_percent,
+            "succeeded": resolution.succeeded,
+            "failed_attempts_before": condition.failed_recovery_attempts,
+            "failed_attempts_after": resolution.failed_attempts,
+            "ap_spent": 1,
+        },
+        result=(
+            f"{condition.name} 상태 회복 성공"
+            if resolution.succeeded else f"{condition.name} 상태 회복 실패"
+        ),
+    )
+    updated = GameState.model_validate({
+        **state.model_dump(),
+        "player": player.model_dump() if player is not None else None,
+        "npcs": [item.model_dump() for item in npcs],
+        "combat_encounters": [
+            updated_encounter.model_dump() if item.encounter_id == encounter_id else item.model_dump()
+            for item in state.combat_encounters
+        ],
+        "events": [*state.events, event.model_dump()],
+    })
+    return _advance_combat_round_statuses(
+        updated,
+        previous_encounter=encounter,
+        updated_encounter=updated_encounter,
+        occurred_at=occurred_at,
+    )
+
