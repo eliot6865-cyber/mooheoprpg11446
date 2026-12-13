@@ -7,6 +7,7 @@ invented by these services.
 """
 import heapq
 import hashlib
+import secrets
 from decimal import Decimal
 
 from app.domain.calendar import format_world_datetime
@@ -1021,6 +1022,45 @@ def _opportunity_is_open(state: GameState, npc, opportunity) -> bool:
     )
 
 
+
+_NPC_TRAINING_BASE_XP = {
+    "범부": 6,
+    "수재": 7,
+    "천재": 8,
+    "절세천재": 9,
+    "무학의 기재": 10,
+}
+
+
+def _npc_training_art(npc: CharacterRecord):
+    if npc.talent not in _NPC_TRAINING_BASE_XP:
+        return None
+    eligible = [
+        art for art in npc.martial_arts
+        if art.overall_mastery_stars is not None
+        and art.overall_mastery_xp is not None
+        and art.overall_mastery_stars < 10
+    ]
+    if not eligible:
+        return None
+    return min(
+        eligible,
+        key=lambda art: (
+            art.overall_mastery_stars,
+            art.overall_mastery_xp,
+            art.martial_art_id,
+        ),
+    )
+
+
+def _npc_has_incapacitating_injury(npc: CharacterRecord) -> bool:
+    return any(
+        (injury.get("incapacitated") if isinstance(injury, dict) else getattr(injury, "incapacitated", False)) is True
+        and (injury.get("status") if isinstance(injury, dict) else getattr(injury, "status", None)) != "회복"
+        for injury in npc.injuries
+    )
+
+
 def _schedule_precondition_is_met(
     state: GameState,
     schedule: NpcScheduleRecord,
@@ -1030,6 +1070,16 @@ def _schedule_precondition_is_met(
 ) -> bool:
     """Use explicit scenario facts when supplied, otherwise derive core facts per NPC."""
     condition = key or schedule.precondition_key
+    if condition == "npc_can_train":
+        if condition in world_preconditions and world_preconditions[condition] is not True:
+            return False
+        npc = next((item for item in state.npcs if item.character_id == schedule.npc_id), None)
+        if npc is None or _npc_is_unable_to_act(state, npc) or _npc_has_incapacitating_injury(npc):
+            return False
+        return not any(
+            travel.npc_id == npc.character_id and travel.status == "이동중"
+            for travel in state.npc_travels
+        )
     if condition == "marriage_ready":
         return _npc_marriage_is_eligible(state, schedule.npc_id, schedule.target_id)
     if condition in world_preconditions:
@@ -1850,6 +1900,62 @@ def generate_npc_quest_goals(state: GameState, *, current_shijin: int) -> GameSt
 
 
 
+
+def generate_npc_training_goals(state: GameState, *, current_shijin: int) -> GameState:
+    """Create one low-priority training goal per NPC and completed combat encounter."""
+    _require_current_tick(state, current_shijin, "NPC training goal generation")
+    existing_goal_ids = {goal.goal_id for goal in state.npc_goals}
+    seen_encounters: set[tuple[str, str]] = set()
+    updated = state
+    for event in reversed(state.events):
+        conditions = event.conditions if isinstance(event.conditions, dict) else {}
+        encounter_id = conditions.get("encounter_id")
+        if (
+            event.event_type != "NPC 성장"
+            or not isinstance(encounter_id, str)
+            or not encounter_id.strip()
+            or not isinstance(conditions.get("combat_action_id"), str)
+        ):
+            continue
+        for npc in sorted(updated.npcs, key=lambda item: item.character_id):
+            key = (npc.character_id, encounter_id)
+            if key in seen_encounters or npc.character_id not in event.related_entities:
+                continue
+            seen_encounters.add(key)
+            goal_id = f"npc-training:{npc.character_id}:{encounter_id}"
+            if goal_id in existing_goal_ids:
+                continue
+            if (
+                _npc_is_unable_to_act(updated, npc)
+                or _npc_has_incapacitating_injury(npc)
+                or any(
+                    travel.npc_id == npc.character_id and travel.status == "이동중"
+                    for travel in updated.npc_travels
+                )
+            ):
+                continue
+            art = _npc_training_art(npc)
+            if art is None:
+                continue
+            updated = create_npc_goal(
+                updated,
+                goal_id=goal_id,
+                npc_id=npc.character_id,
+                goal_type="실전 수련",
+                description=f"{art.name}의 실전 경험을 바탕으로 숙련을 다듬는다",
+                priority=35,
+                urgency=20,
+                action_type="train",
+                target_id=art.martial_art_id,
+                precondition_key="npc_can_train",
+                source_event_id=event.event_id,
+                current_shijin=current_shijin,
+                due_at_shijin=current_shijin + 1,
+            )
+            existing_goal_ids.add(goal_id)
+    return updated
+
+
 def plan_npc_goal_schedules(state: GameState, *, current_shijin: int) -> GameState:
     """Plan the highest-scoring active goal for each NPC without replacing pending actions."""
     if isinstance(current_shijin, bool) or not isinstance(current_shijin, int) or current_shijin != state.world_tick_shijin:
@@ -2481,7 +2587,74 @@ def execute_npc_schedule(
     new_events = []
     result_text = ""
 
-    if schedule.action_type == "travel":
+    if schedule.action_type == "train":
+        art = next(
+            (item for item in npc.martial_arts if item.martial_art_id == schedule.target_id),
+            None,
+        )
+        base_xp = _NPC_TRAINING_BASE_XP.get(npc.talent)
+        if (
+            art is None
+            or base_xp is None
+            or art.overall_mastery_stars is None
+            or art.overall_mastery_xp is None
+            or art.overall_mastery_stars >= 10
+        ):
+            new_events.append(EventRecord(
+                event_id=schedule.event_id,
+                occurred_at=occurred_at,
+                location=_location_id(npc.location),
+                cause="NPC 자율 수련 일정 실행",
+                related_entities=[npc.character_id, schedule.target_id],
+                event_type="NPC 수련",
+                result="수련 중단: 성장 트랙 상한 또는 자료 불완전",
+            ))
+            result_text = "수련 중단"
+        else:
+            roll = secrets.randbelow(100) + 1
+            gained_xp = (
+                0 if roll <= 5 else
+                base_xp if roll <= 85 else
+                base_xp + base_xp // 2 if roll <= 97 else
+                base_xp * 2
+            )
+            updated_npc = npc
+            if gained_xp:
+                from app.services.character_progression import apply_martial_art_mastery_xp
+
+                updated_npc = apply_martial_art_mastery_xp(
+                    npc,
+                    martial_art_id=art.martial_art_id,
+                    gained_xp=gained_xp,
+                )
+                updated_state = _replace_state(
+                    state,
+                    npcs=[
+                        updated_npc.model_dump() if item.character_id == npc.character_id else item.model_dump()
+                        for item in state.npcs
+                    ],
+                )
+            new_events.append(EventRecord(
+                event_id=schedule.event_id,
+                occurred_at=occurred_at,
+                location=_location_id(npc.location),
+                cause="NPC 자율 수련",
+                related_entities=[npc.character_id, art.martial_art_id],
+                event_type="NPC 수련",
+                conditions={
+                    "goal_id": schedule.goal_id,
+                    "training_type": "martial_art",
+                    "target_id": art.martial_art_id,
+                    "elapsed_shijin": 1,
+                    "talent": npc.talent,
+                    "base_xp_per_shijin": base_xp,
+                    "quality_roll": roll,
+                    "awarded_xp": gained_xp,
+                },
+                result=f"{art.name} 1시진 수련 · {gained_xp} XP",
+            ))
+            result_text = "무공 수련"
+    elif schedule.action_type == "travel":
         if any(
             encounter.status == "진행중" and schedule.npc_id in encounter.participant_ids
             for encounter in state.combat_encounters
@@ -3303,6 +3476,9 @@ def advance_world_time(
             current_shijin=updated.world_tick_shijin,
             occurred_at=timestamp,
         )
+        updated = generate_npc_training_goals(
+            updated, current_shijin=updated.world_tick_shijin,
+        )
         updated = plan_npc_goal_schedules(updated, current_shijin=updated.world_tick_shijin)
         updated = advance_character_ages(updated, current_shijin=tick, occurred_at=timestamp)
         preconditions = world_preconditions_by_tick.get(tick, {})
@@ -3358,5 +3534,6 @@ __all__ = [
     "generate_npc_message_goals",
     "generate_npc_marriage_goals",
     "generate_npc_marriage_consent_decisions",
+    "generate_npc_training_goals",
     "plan_npc_goal_schedules",
 ]
