@@ -2,7 +2,7 @@
 
 import pytest
 
-from app.domain.models import CharacterRecord, GameState, ItemRecord
+from app.domain.models import CharacterRecord, EventRecord, GameState, ItemRecord
 from app.services.player_injury_actions import PlayerInjuryActions
 from app.services.session import GameSession
 
@@ -145,8 +145,21 @@ def session_with_treatment_item(*, holder="player", owner="player", location="cl
         holder_id=holder,
         current_location=location,
         effect=effect if effect is not None else {"treatment_conditions": ["지혈 처치"]},
+        acquisition_event_id="hemostatic-herb:acquired",
     )
-    session.apply(lambda state: state.model_copy(update={"items": [item]}), expected_world_tick=0)
+    acquisition = EventRecord(
+        event_id="hemostatic-herb:acquired",
+        occurred_at="900-01-01T23:00",
+        location="clinic",
+        cause="약재 획득",
+        related_entities=["player", "hemostatic-herb"],
+        actor_id="player",
+        event_type="물품 획득",
+        result="지혈 약재 획득",
+    )
+    session.apply(lambda state: state.model_copy(update={
+        "items": [item], "events": [*state.events, acquisition],
+    }), expected_world_tick=0)
     return session
 
 
