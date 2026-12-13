@@ -929,8 +929,7 @@
     } catch (error) { playerOpportunityResult.textContent = "발견 실패: " + error.message; }
     finally { submit.disabled = false; }
   });
-  async function submitPlayerTravel(path, payload, resultMessage) {
-    const action = path.endsWith("/start") ? "travel_start" : "travel_stop";
+  async function submitPlayerTravel(action, payload, resultMessage) {
     const result = await window.localGameEngine.runAction(action, payload);
     playerReadModel = result.player;
     playerTravelResult.textContent = resultMessage;
@@ -943,7 +942,7 @@
     submit.disabled = true;
     playerTravelResult.textContent = "정본 경로와 소지 중량을 확인하고 이동을 시작합니다...";
     try {
-      await submitPlayerTravel("/api/v1/player/actions/travel/start", {
+      await submitPlayerTravel("travel_start", {
         destination_location_id: String(new FormData(playerTravelForm).get("destination_location_id")).trim(),
         quest_id: String(new FormData(playerTravelForm).get("quest_id") || "").trim() || null,
         expected_world_tick: playerReadModel.dashboard.world_clock.tick
@@ -960,7 +959,7 @@
     playerTravelStop.disabled = true;
     playerTravelResult.textContent = "현재 위치에서 이동을 중단합니다...";
     try {
-      await submitPlayerTravel("/api/v1/player/actions/travel/stop", {
+      await submitPlayerTravel("travel_stop", {
         expected_world_tick: playerReadModel.dashboard.world_clock.tick
       }, "현재 위치에서 이동을 중단했습니다.");
     } catch (error) {
