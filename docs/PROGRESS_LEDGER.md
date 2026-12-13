@@ -1021,3 +1021,12 @@
 - 검증: GitHub Actions run 49065836406, commit 9e6af27588f30e8449c598d5783a0683f5689f62: **1,198 passed / 0 failed**; browser JavaScript syntax, Docker build, container startup 및 /health smoke test 통과.
 - 4단계 능력치·성장·자원 **90→91%**. 단계별 **100/95/95/91/99/99/96/76/90/67**, 동일 가중 전체 **90.8%**. 6단계는 NPC 성격 기반 장기 목표·자율 수련 일정이 남아 있어 99% 유지한다.
 - 미완료 외부 경계: 0원 영속 호스팅 확정, 사용자의 호스팅/도메인 선택, 실제 TLS·볼륨·백업/복원·외부 health 운영 검증. playable_beta=false, PR #1 Draft + Open 유지.
+
+
+## 2026-12-13 NPC 자율 실전 수련 목표·일정
+
+- NPC 성장 사건의 전투 ID/행동 ID를 근거로 전투 종료 후 NPC별 자율 수련 목표를 한 번 생성한다. 기존 보유 무공 중 숙련도가 가장 낮은 명시적 성장 트랙을 선택하고, 재능/별점/XP가 불완전하거나 10성 상한이면 목표를 생성하지 않는다.
+- 수련 일정은 다음 시진부터 실행하며 전투·이동·명시적 전투 불능 부상 중에는 보류한다. 플레이어 수련과 동일한 재능별 기본 XP와 D100 품질 구간을 재사용하고, 서버가 산출한 XP만 NPC 무공 전체 숙련에 반영한다. 결과·주사위·XP는 NPC 수련 사건과 일정 실행 원장에 기록한다.
+- 검증: GitHub Actions run 49066231625, commit c53807db13031db80710c0c058194f577318678d: **1,199 passed / 0 failed**; browser JavaScript syntax, Docker build, container startup 및 /health smoke test 통과.
+- 4단계 능력치·성장·자원 **91→92%**. 단계별 **100/95/95/92/99/99/96/76/90/67**, 동일 가중 전체 **90.9%**. 6단계는 성격 기반 장기 목표·수련 외 장기 목표가 남아 있어 99% 유지한다.
+- 외부 무료 영속 호스팅과 실제 운영 검증은 여전히 사용자 선택/외부 환경에 종속된다. playable_beta=false, PR #1 Draft + Open 유지.
