@@ -128,8 +128,8 @@ def create_initial_campaign(
     core_stat_rolls: dict[str, int],
     weapon_affinity_roll: int,
     constitution_roll: int,
-    weapon_affinity_rolls: dict[str, int] | None = None,
     yin_yang_roll: int,
+    weapon_affinity_rolls: dict[str, int] | None = None,
 ) -> GameState:
     """Create a complete, validated starting player state at 900-01-01 자시.
 
