@@ -399,3 +399,39 @@
 - 동양풍 요괴·영수 샘플은 세계관 적합도가 높아 우선 검토하되 무료 샘플 8종만 확보 가능 후보로 기록한다.
 - 유료 본편은 다운로드/구매하지 않는다. 무료 데모나 무료 샘플에 포함된 범위만 검토한다.
 - 이 배치의 모든 후보는 실제 다운로드 파일과 동봉 LICENSE/README 확인 전까지 '권리 1차 안내 확인, 최종 적용 보류' 상태다.
+
+
+## 수집 방향 세분화 — 중국 무협·선협 우선 (2026-12-14)
+
+사용자의 추가 지시에 따라 이후 후보 선별 우선순위를 다음과 같이 강화한다.
+
+1. **중국 무협/강호**: 한푸·명대/송대풍 복식, 문파·표국·객잔·주루·시장·관아·수상도시·산문·무림맹, 중국식 검·도·창·봉·암기, 경공·검술·권법·장법·보법.
+2. **중국 선협/동양 판타지**: 도관·선문·영산·비경·영초·단약·부적·법보·영수·요괴·수련자. 단, 서양 마법사/기사/엘프/드워프/중세 성채·룬/마나 중심 디자인은 제외.
+3. **스타일**: 현대 2D 디지털 페인팅·웹툰풍·게임 원화풍. 실사 사진·수묵화·픽셀아트·벡터 UI·3D 모델은 별도 분류하며, 사용자의 주력 현대 일러스트 수량에는 합산하지 않는다.
+4. **AI 허용**: 외부에서 이미 공개된 AI 생성/AI 보조 자료도 수집 가능. 어시스턴트가 직접 생성하지 않는다.
+5. **권리·비용**: 무료 획득 가능하고 상업적 게임 이용이 허용되는 자료를 우선. 유료 자료는 구매하지 않고 무료 샘플만. 무료라고 해서 자동으로 상업 이용 가능한 것으로 간주하지 않는다.
+
+## 중국 무협·선협 직접 적합 후보 — 4차 수집분
+
+| 분류 | 작품/팩 | 출처 | 수량 | 제작 방식·화풍 | 가격·권리·판정 |
+|---|---|---|---:|---|---|
+| 무기 | Wuxia Weapons Icons | https://orhstudio.itch.io/wuxia-weapon-icons-complete | 18종 무기 × 12 재질 단계 = 216 아이콘 | AI 생성 그래픽, 중국 무협 무기 테마. 다만 64/128px 픽셀아트 | CC0/Public Domain, 무료 다운로드, 상업 이용·수정 자유. **무협 테마는 매우 적합하지만 픽셀아트이므로 현대 디지털 페인팅 주력 수량에서 분리** |
+| 캐릭터·몬스터 | WUXIA & XIANXIA: 384 Chinese Fantasy 16-Bit Pixel Art Characters & Monsters | https://hoantdz.itch.io/wuxia-xianxia-384-pixel-art-pack | 본편 384 스프라이트, 무료 샘플 ZIP 64 스프라이트 | 생성형 AI 후처리/정규화. 명나라풍 금의위·동창/서창 환관·육문 포두·신기영·목우/기계 병기·도자기 병마용 등 중국 역사·무협 모티프 | 상업/비상업 게임 사용 및 수정 허용, 완성 게임 내 포함 허용, 독립 이미지/팩 재판매 금지. 샘플 ZIP 무료 다운로드 가능. **중국풍 적합도 높으나 16-bit 픽셀아트이므로 주력 일러스트 수량에서 분리** |
+| 배경·장소 | VN Backgrounds: River Villa (Xianxia Wuxia) | https://itch.io/game-assets/free/tag-wuxia/tag-xianxia | 개별 페이지에서 파일 수 확인 필요 | 중국풍 강가 별장/수변 건축, 2D 배경 | 무료 Wuxia/Xianxia 태그 검색에서 확인. 개별 페이지와 라이선스 확인 전 보류 |
+| 배경·장소 | VN Backgrounds: Chinese Gardens (Xianxia Wuxia) | https://itch.io/game-assets/free/tag-wuxia/tag-xianxia | 낮/밤 등 변형 존재, 고유 배경 수 미확인 | 중국식 정원, 2D 비주얼노벨 배경 | 무료 태그 검색에서 확인. 원본 작품 페이지·상업 이용 조건 확인 전 보류 |
+| 배경·장소 | VN Backgrounds: Maple Inn (Xianxia Wuxia) | https://itch.io/game-assets/free/tag-wuxia/tag-xianxia | 고유 배경 수 미확인 | 중국풍 객잔/단풍 여관, 2D 배경 | 강호 생활 공간에 직접 적합. 원본 페이지·상업 이용 조건 확인 전 보류 |
+| 배경·장소 | VN Backgrounds: Chinese Courtyards & Interiors | https://itch.io/game-assets/free/tag-wuxia/tag-xianxia | 고유 배경 수 미확인 | 중국 전통 중정·실내 공간, 2D 배경 | 중국풍 장소에 직접 적합. 원본 페이지·상업 이용 조건 확인 전 보류 |
+| 캐릭터 | VN Character: Murong Yi (Xianxia) | https://itch.io/game-assets/free/tag-wuxia/tag-xianxia | 캐릭터 1명, 파일 변형 수 미확인 | 중국 선협 캐릭터, 2D PNG 비주얼노벨 스프라이트 | 무료 Wuxia/Xianxia 태그 검색에서 확인. 원본 페이지 및 상업 이용 조건 확인 전 보류 |
+| 캐릭터 | VN Character: Dynasty Scholar-Official with Hat | https://itch.io/game-assets/free/tag-wuxia/tag-xianxia | 캐릭터 1명, 파일 변형 수 미확인 | 중국 왕조 문관/관료 복식·관모, 2D PNG | 무료, 고대 중국 관료 캐릭터로 세계관 적합. 원본 페이지 및 라이선스 확인 전 보류 |
+| 캐릭터 | VN Character: SAM Wuxia Xianxia Hero | https://itch.io/game-assets/free/tag-wuxia/tag-xianxia | 캐릭터 1명, 파일 변형 수 미확인 | 중국 무협/선협 남성 영웅, 2D PNG | 무료 Wuxia/Xianxia 태그 검색에서 확인. 원본 페이지 및 라이선스 확인 전 보류 |
+| 배경·식생 | Free Xianxia Vegetation Pack (Godot Ready) | https://itch.io/game-assets/free/tag-wuxia/tag-xianxia | 개별 수량 미확인 | AI 생성 중국 선협용 나무·바위, 2D 투명 배경 스프라이트 | 무료 검색 목록에서 확인. 중국 선협 식생 후보이나 픽셀/스프라이트 여부와 상업 라이선스 확인 전 보류 |
+| 아이템·식생 | Cultivation Flora & Seeds: Wuxia Asset Pack | https://itch.io/game-assets/free/tag-wuxia/tag-xianxia | 개별 수량 미확인 | 수련용 영초·씨앗·식물·재료, 투명 PNG | 중국 수련/약초 소재에 직접 적합. AI 여부·가격·라이선스 개별 확인 전 보류 |
+| 무기 | 64 Chinese Fantasy Swords | https://itch.io/game-assets/free/tag-wuxia/tag-xianxia | 64종 | 중국풍 검 아이콘, 투명 배경. AI 여부 미확인 | 무협 무기 소재 적합도 높음. 무료 검색 목록에서 확인됐으나 개별 원본 페이지와 상업 라이선스 확인 전 보류 |
+| 배경·장소 | Xuanhuan Mood Art — 24 Eastern Fantasy Illustrations | https://willYEE.itch.io/ | 24장, 1920×1080 | AI 생성/AI 보조 여부와 수묵화 여부는 개별 상세 페이지 재확인 필요. 동양 판타지 장면 | CC0로 소개되지만, 앞선 탐색에서 AI-generated로 분류된 기록이 있어 제작 방식/원본 접근을 재검증한다. 사용자의 비수묵화 선호에 맞는지 확인 전 보류. 무협 직접 적합 장면만 선별 |
+ 
+### 4차 수집분 검증 메모
+
+- itch.io의 Wuxia/Xianxia 무료 태그 검색에서 확인한 결과 목록은 탐색 색인이다. 검색 목록 자체를 이미지 파일이나 라이선스 증거로 세지 않는다.
+- 중국풍 배경·캐릭터 후보는 개별 원본 페이지로 들어가 파일 수, 제작 방식, AI 고지, 무료 다운로드, 상업 이용, 수정 및 게임 내 배포 허용 여부를 검증한 뒤에만 확보 수량으로 전환한다.
+- 픽셀아트 무기/캐릭터는 테마 참고용으로 보관하되 현대 디지털 페인팅/웹툰풍 일러스트 목표와 합산하지 않는다.
+- 서양 판타지풍 일반 배경·기사·엘프·룬·마법봉 중심 자료는 이후 탐색 결과에서 우선 제외한다.
