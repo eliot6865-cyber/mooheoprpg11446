@@ -114,7 +114,18 @@
                 <option value="STA">체력 STA</option>
                 <option value="DUR">내구 DUR</option>
                 <option value="SENSE">감각 SENSE</option>
-                <option value="weapon_affinity_roll">무기 적성</option>
+                <option value="weapon_affinity_roll__검">무기 적성 · 검</option>
+                <option value="weapon_affinity_roll__도">무기 적성 · 도</option>
+                <option value="weapon_affinity_roll__창">무기 적성 · 창</option>
+                <option value="weapon_affinity_roll__극·월아">무기 적성 · 극·월아</option>
+                <option value="weapon_affinity_roll__봉">무기 적성 · 봉</option>
+                <option value="weapon_affinity_roll__쌍검">무기 적성 · 쌍검</option>
+                <option value="weapon_affinity_roll__비수·단도">무기 적성 · 비수·단도</option>
+                <option value="weapon_affinity_roll__암기">무기 적성 · 암기</option>
+                <option value="weapon_affinity_roll__활·궁">무기 적성 · 활·궁</option>
+                <option value="weapon_affinity_roll__편·연병기">무기 적성 · 편·연병기</option>
+                <option value="weapon_affinity_roll__부채·철선">무기 적성 · 부채·철선</option>
+                <option value="weapon_affinity_roll__선장·석장">무기 적성 · 선장·석장</option>
                 <option value="constitution_roll">체질 D1000</option>
                 <option value="yin_yang_roll">음양 성향</option>
               </select>
@@ -129,7 +140,7 @@
         </div>
         <div class="preview-card">
           <h3>캐릭터 능력치 판정 미리보기</h3>
-          <p>직접 굴린 결과를 입력하거나 브라우저 로컬 엔진의 보안 난수로 판정합니다. 재능·능력치·무기 적성·음양은 D100, 체질 희귀도는 D1000입니다. 아직 캐릭터 생성·저장은 진행하지 않습니다.</p>
+          <p>직접 굴린 결과를 입력하거나 브라우저 로컬 엔진의 보안 난수로 판정합니다. 재능·능력치·12개 무기 계통별 적성·음양은 각각 독립 D100, 체질 희귀도는 D1000입니다. 미리보기는 저장되지 않습니다.</p>
           <form id="character-roll-preview-form">
             <div class="roll-grid">
               <label>재능 D100 <input name="talent_roll" type="number" min="1" max="100" required value="50"></label>
@@ -138,8 +149,18 @@
               <label>STA 체력 <input name="STA" type="number" min="1" max="100" required value="50"></label>
               <label>DUR 내구 <input name="DUR" type="number" min="1" max="100" required value="50"></label>
               <label>SENSE 감각 <input name="SENSE" type="number" min="1" max="100" required value="50"></label>
-              <label>무기 종류 <input name="weapon_type" type="text" required maxlength="40" placeholder="예: 검"></label>
-              <label>무기 적성 D100 <input name="weapon_affinity_roll" type="number" min="1" max="100" required value="50"></label>
+              <label>검 적성 D100 <input name="weapon_affinity_roll__검" type="number" min="1" max="100" required value="50"></label>
+              <label>도 적성 D100 <input name="weapon_affinity_roll__도" type="number" min="1" max="100" required value="50"></label>
+              <label>창 적성 D100 <input name="weapon_affinity_roll__창" type="number" min="1" max="100" required value="50"></label>
+              <label>극·월아 적성 D100 <input name="weapon_affinity_roll__극·월아" type="number" min="1" max="100" required value="50"></label>
+              <label>봉 적성 D100 <input name="weapon_affinity_roll__봉" type="number" min="1" max="100" required value="50"></label>
+              <label>쌍검 적성 D100 <input name="weapon_affinity_roll__쌍검" type="number" min="1" max="100" required value="50"></label>
+              <label>비수·단도 적성 D100 <input name="weapon_affinity_roll__비수·단도" type="number" min="1" max="100" required value="50"></label>
+              <label>암기 적성 D100 <input name="weapon_affinity_roll__암기" type="number" min="1" max="100" required value="50"></label>
+              <label>활·궁 적성 D100 <input name="weapon_affinity_roll__활·궁" type="number" min="1" max="100" required value="50"></label>
+              <label>편·연병기 적성 D100 <input name="weapon_affinity_roll__편·연병기" type="number" min="1" max="100" required value="50"></label>
+              <label>부채·철선 적성 D100 <input name="weapon_affinity_roll__부채·철선" type="number" min="1" max="100" required value="50"></label>
+              <label>선장·석장 적성 D100 <input name="weapon_affinity_roll__선장·석장" type="number" min="1" max="100" required value="50"></label>
               <label>체질 희귀도 D1000 <input name="constitution_roll" type="number" min="1" max="1000" required value="500"></label>
               <label>음양 성향 D100 <input name="yin_yang_roll" type="number" min="1" max="100" required value="50"></label>
             </div>
