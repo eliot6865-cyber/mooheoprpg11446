@@ -4886,3 +4886,105 @@ def test_information_network_does_not_detect_unrecorded_or_internal_transfers_as
         transmitted, current_shijin=0, occurred_at="시각",
     )
     assert not any(event.event_type == "NPC 정보 유출 탐지" for event in updated.events)
+
+
+
+def test_hostile_network_distorts_confirmed_public_statement_only_by_omitting_contrast_clause():
+    sender = CharacterRecord(
+        character_id="distortion-sender", name="정보 조직원",
+        faction={"faction_id": "hyunmyeong_cult"}, location="place-a", hp=100,
+    )
+    recipient = CharacterRecord(
+        character_id="distortion-recipient", name="적대 세력 인물",
+        faction={"faction_id": "murim_alliance"}, location="place-a", hp=100,
+    )
+    source_event = EventRecord(
+        event_id="distortion-source-event", occurred_at="시각",
+        related_entities=["subject"], event_type="공개 사건",
+        information_visibility="공개",
+    )
+    relation_event = EventRecord(
+        event_id="distortion-relation-event", occurred_at="시각",
+        related_entities=[sender.character_id, recipient.character_id],
+        event_type="관계 변화", information_visibility="공개",
+    )
+    source_summary = "무림맹이 산적을 토벌했다. 그러나 민간인 피해가 발생했다."
+    info = InformationRecord(
+        information_id="distortion-source-info", subject_id="subject",
+        source_event_id=source_event.event_id, confidence="확인",
+        visibility="공개", summary=source_summary, known_by=[sender.character_id],
+    )
+    state = GameState(
+        npcs=[sender, recipient],
+        relationships=[RelationshipRecord(
+            subject_id=sender.character_id, target_id=recipient.character_id,
+            hostility=85, grudge=0, cause_event_id=relation_event.event_id,
+        )],
+        events=[source_event, relation_event], information=[info], world_tick_shijin=0,
+    )
+    planned = generate_npc_faction_information_plans(
+        state, current_shijin=0, occurred_at="시각",
+    )
+    plan = planned.information_transmission_plans[0]
+    assert plan.mode == "왜곡"
+    assert plan.transmitted_summary == "무림맹이 산적을 토벌했다."
+    assert info.summary == source_summary
+
+    with_goals = generate_npc_information_goals(planned, current_shijin=0)
+    scheduled = plan_npc_goal_schedules(with_goals, current_shijin=0)
+    result = execute_npc_schedule(
+        scheduled,
+        schedule_id=scheduled.npc_schedules[0].schedule_id,
+        current_shijin=0,
+        occurred_at="시각",
+        world_preconditions={},
+    )
+    transmission = result.information_transmissions[0]
+    distorted = next(
+        item for item in result.information
+        if item.information_id == transmission.resulting_information_id
+    )
+    assert transmission.mode == "왜곡"
+    assert distorted.confidence == "미검증"
+    assert distorted.summary == "무림맹이 산적을 토벌했다."
+    assert distorted.visibility == "공개"
+    assert info.summary == source_summary
+
+
+def test_estimated_public_information_is_rumored_not_deliberately_distorted():
+    sender = CharacterRecord(
+        character_id="estimated-sender", name="정보 조직원",
+        faction={"faction_id": "seven_star_merchant"}, location="place-a", hp=100,
+    )
+    recipient = CharacterRecord(
+        character_id="estimated-recipient", name="다른 세력 인물",
+        faction={"faction_id": "murim_alliance"}, location="place-a", hp=100,
+    )
+    source_event = EventRecord(
+        event_id="estimated-source-event", occurred_at="시각",
+        event_type="공개 사건", information_visibility="공개",
+    )
+    relation_event = EventRecord(
+        event_id="estimated-relation-event", occurred_at="시각",
+        related_entities=[sender.character_id, recipient.character_id],
+        event_type="관계 변화",
+    )
+    info = InformationRecord(
+        information_id="estimated-source-info", subject_id="subject",
+        source_event_id=source_event.event_id, confidence="추정",
+        visibility="공개", summary="사건이 일어났지만 세부 사항은 확인되지 않았다.",
+        known_by=[sender.character_id],
+    )
+    state = GameState(
+        npcs=[sender, recipient],
+        relationships=[RelationshipRecord(
+            subject_id=sender.character_id, target_id=recipient.character_id,
+            hostility=80, grudge=0, cause_event_id=relation_event.event_id,
+        )],
+        events=[source_event, relation_event], information=[info], world_tick_shijin=0,
+    )
+    updated = generate_npc_faction_information_plans(
+        state, current_shijin=0, occurred_at="시각",
+    )
+    assert len(updated.information_transmission_plans) == 1
+    assert updated.information_transmission_plans[0].mode == "소문"
