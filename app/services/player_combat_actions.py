@@ -255,26 +255,24 @@ class PlayerCombatActions:
     def take_npc_turn(self, *, encounter_id: str, expected_world_tick: int | None = None) -> GameState:
         """Run one autonomous NPC turn against a living opposing participant.
 
-        Player-targeted hits pause for explicit player defense; NPC-targeted
-        hits resolve their own evasion, damage, status, and injury path. Tactical
-        groups share initiative only; every member retains an individual ledger.
+        When the player is a participant, incoming attacks still pause for an
+        explicit response. NPC-only encounters use the same attack, evasion,
+        damage, status, and injury path without requiring the player to join.
+        Tactical groups share initiative only; every member retains an individual ledger.
         """
         def transition(state: GameState) -> GameState:
-            if state.player is None:
-                raise ValueError("player character has not been created")
-            if any(item.status == "이동중" for item in state.player_travels):
-                raise ValueError("player cannot start combat while traveling")
+            player_id = player_id if state.player is not None else None
             encounter = next((item for item in state.combat_encounters if item.encounter_id == encounter_id), None)
             if encounter is None or encounter.status != "진행중":
                 raise ValueError("active combat encounter not found")
+            if player_id is not None and player_id in encounter.participant_ids and any(
+                item.status == "이동중" for item in state.player_travels
+            ):
+                raise ValueError("player cannot start combat while traveling")
             if encounter.pending_attack is not None:
                 raise ValueError("an incoming attack is already awaiting the player's response")
             actor_id = encounter.current_actor_id
-            if actor_id == state.player.character_id:
-                raise ValueError("it is the player's turn")
-            if state.player.character_id not in encounter.participant_ids:
-                raise ValueError("the active player must participate in the encounter")
-            if actor_id == state.player.character_id:
+            if player_id is not None and actor_id == player_id:
                 raise ValueError("it is the player's turn")
 
             group = next((item for item in encounter.combat_groups if actor_id in item.participant_ids), None)
@@ -328,8 +326,8 @@ class PlayerCombatActions:
                 # an eligible target; otherwise resolve NPC-vs-NPC actions
                 # directly against the first living opponent in turn order.
                 target_id = (
-                    state.player.character_id
-                    if state.player.character_id in living_opponents
+                    player_id
+                    if player_id in living_opponents
                     else living_opponents[0]
                 )
                 target_character = current_characters[target_id]
@@ -391,7 +389,7 @@ class PlayerCombatActions:
                     processed_any = True
                     continue
 
-                if target_id == state.player.character_id:
+                if target_id == player_id:
                     pending = PendingCombatAttackRecord(
                         action_id=action_id, actor_id=current_actor_id,
                         target_id=target_id,
