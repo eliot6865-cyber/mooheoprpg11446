@@ -73,6 +73,28 @@ def test_injury_treatment_api_records_conditions_then_starts_treatment(monkeypat
     assert started.json()["treatment_started"] is True
     assert session.snapshot().player.injuries[0]["status"] == "치료중"
 
+    too_early = client.post(
+        "/api/v1/player/actions/injuries/complete-treatment",
+        json={"injury_id": "injury-1", "expected_world_tick": 0},
+    )
+    assert too_early.status_code == 422
+    assert "minimum treatment duration" in too_early.json()["detail"]
+
+    session.apply(
+        lambda state: GameState.model_validate({
+            **state.model_dump(),
+            "world_tick_shijin": 6,
+        }),
+        expected_world_tick=0,
+    )
+    completed = client.post(
+        "/api/v1/player/actions/injuries/complete-treatment",
+        json={"injury_id": "injury-1", "expected_world_tick": 6},
+    )
+    assert completed.status_code == 200
+    assert completed.json()["treatment_completed"] is True
+    assert session.snapshot().player.injuries[0]["status"] == "회복"
+
 
 def test_injury_treatment_api_rejects_extra_fields_and_blank_values():
     extra = client.post(
