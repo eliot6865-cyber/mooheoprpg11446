@@ -2320,6 +2320,7 @@ def execute_npc_schedule(
                 cause="NPC 정보 전달 일정 실행",
                 related_entities=[schedule.npc_id, plan.plan_id],
                 event_type="NPC 정보 전달 실행",
+                actor_id=schedule.npc_id,
                 result=plan.mode,
             )
         )
