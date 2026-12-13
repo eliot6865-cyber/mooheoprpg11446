@@ -299,6 +299,7 @@ export default {
       const response = await env.AI.run(MODEL, {
         messages,
         tools: [responseToolFor(body)],
+        tool_choice: "required",
         max_tokens: MAX_OUTPUT_TOKENS,
         temperature: 0.72
       });
