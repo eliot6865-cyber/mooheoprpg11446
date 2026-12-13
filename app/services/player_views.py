@@ -675,7 +675,7 @@ def get_player_character_sheet(state: GameState) -> dict[str, Any]:
             "origin": deepcopy(player.origin),
             "occupation": deepcopy(player.occupation),
             "faction": deepcopy(player.faction),
-            "location": deepcopy(player.location),
+            "location": _player_location_for_view(player.location),
             "life_status": deepcopy(player.life_status),
             "personality": deepcopy(player.personality),
             "goals": deepcopy(player.goals),
@@ -706,6 +706,16 @@ def get_player_character_sheet(state: GameState) -> dict[str, Any]:
             "status_conditions": deepcopy(player.status_conditions),
         },
     }
+
+
+def _player_location_for_view(location: Any) -> Any:
+    """Expose a canonical location ID for legacy region/place-shaped saves."""
+    projected = deepcopy(location)
+    if isinstance(projected, dict) and not isinstance(projected.get("location_id"), str):
+        place = projected.get("place")
+        if isinstance(place, str):
+            projected["location_id"] = place
+    return projected
 
 
 def _location_id_for_view(location: Any) -> str | None:
