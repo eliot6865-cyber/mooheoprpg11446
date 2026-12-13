@@ -296,3 +296,93 @@ def test_world_clock_applies_last_effect_tick_before_status_expiry():
     assert updated.player.status_conditions == []
     assert [event.event_type for event in updated.events] == ["상태 이상 효과", "상태 이상 만료"]
     assert updated.player.life_status is None
+
+
+
+def test_combat_injury_bleeding_applies_per_shijin_and_stops_after_recovery():
+    from app.services.injury_adjudication import adjudicate_combat_injury
+
+    character = CharacterRecord(
+        character_id="player",
+        name="주인공",
+        hp=10,
+        max_hp=100,
+    )
+    injured, injury_event = adjudicate_combat_injury(
+        character,
+        damage=30,
+        critical=False,
+        injury_roll=1,
+        body_part_roll=50,
+        action_id="bleeding-hit",
+        combat_event_id="bleeding-combat",
+        occurred_at=format_world_datetime(0),
+        occurred_at_shijin=0,
+        location="양주",
+        attacker_id="attacker",
+        attacker_name="공격자",
+    )
+    assert injured.injuries[0]["effects"]["complication"] == "출혈"
+    assert injured.injuries[0]["effects"]["hp_per_shijin"] == -1
+    state = GameState(player=injured, events=[injury_event], world_tick_shijin=0)
+
+    advanced = advance_world_time_on_canonical_calendar(
+        state,
+        elapsed_shijin=2,
+        world_preconditions_by_tick={},
+    )
+    assert advanced.player.hp == 8
+    assert len([event for event in advanced.events if event.event_type == "부상 효과"]) == 2
+
+    recovered_player = advanced.player.model_copy(update={
+        "injuries": [
+            {**advanced.player.injuries[0], "status": "회복"},
+        ],
+    })
+    recovered_state = GameState.model_validate({
+        **advanced.model_dump(),
+        "player": recovered_player.model_dump(),
+    })
+    after_recovery = advance_world_time_on_canonical_calendar(
+        recovered_state,
+        elapsed_shijin=2,
+        world_preconditions_by_tick={},
+    )
+    assert after_recovery.player.hp == 8
+    assert len([event for event in after_recovery.events if event.event_type == "부상 효과"]) == 2
+
+
+def test_critical_organ_damage_can_reduce_hp_to_zero_without_declaring_death():
+    from app.services.injury_adjudication import adjudicate_combat_injury
+
+    character = CharacterRecord(
+        character_id="player",
+        name="주인공",
+        hp=1,
+        max_hp=100,
+    )
+    injured, event = adjudicate_combat_injury(
+        character,
+        damage=60,
+        critical=True,
+        injury_roll=1,
+        body_part_roll=20,
+        action_id="organ-hit",
+        combat_event_id="organ-combat",
+        occurred_at=format_world_datetime(0),
+        occurred_at_shijin=0,
+        location="양주",
+        attacker_id="attacker",
+        attacker_name="공격자",
+    )
+    assert injured.injuries[0]["effects"]["complication"] == "장기 손상"
+    assert injured.injuries[0]["effects"]["hp_per_shijin"] == -3
+    state = GameState(player=injured, events=[event], world_tick_shijin=0)
+    advanced = advance_world_time_on_canonical_calendar(
+        state,
+        elapsed_shijin=1,
+        world_preconditions_by_tick={},
+    )
+    assert advanced.player.hp == 0
+    assert advanced.player.life_status is None
+    assert advanced.player.injuries[0]["status"] == "진행중"
