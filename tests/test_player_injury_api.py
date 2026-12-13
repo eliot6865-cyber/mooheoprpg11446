@@ -2,7 +2,7 @@
 
 from fastapi.testclient import TestClient
 
-from app.domain.models import CharacterRecord, GameState
+from app.domain.models import CharacterRecord, GameState, ItemRecord
 from app.main import app
 from app.services.session import GameSession
 
@@ -106,3 +106,67 @@ def test_injury_treatment_api_rejects_extra_fields_and_blank_values():
     )
     assert extra.status_code == 422
     assert blank.status_code == 422
+
+
+
+def test_treatment_item_api_consumes_only_declared_item_and_records_condition(monkeypatch):
+    session = treatment_session()
+    item = ItemRecord(
+        item_id="herb-1",
+        category="약재",
+        name="지혈 약재",
+        quantity=2,
+        weight=1,
+        owner_id="player",
+        holder_id="player",
+        current_location="clinic",
+        effect={"treatment_conditions": ["지혈 처치"]},
+    )
+    session.apply(lambda state: state.model_copy(update={"items": [item]}), expected_world_tick=0)
+    monkeypatch.setattr("app.main.get_authenticated_game_session", lambda request: session)
+
+    response = client.post(
+        "/api/v1/player/actions/injuries/use-treatment-item",
+        json={
+            "injury_id": "injury-1",
+            "condition": "지혈 처치",
+            "item_id": "herb-1",
+            "expected_world_tick": 0,
+        },
+    )
+    assert response.status_code == 200
+    assert response.json()["item_consumed"] is True
+    state = session.snapshot()
+    assert state.items[0].quantity == 1
+    assert state.player.injuries[0]["satisfied_treatment_conditions"] == ["지혈 처치"]
+    assert state.events[-1].conditions["item_id"] == "herb-1"
+
+
+def test_treatment_item_api_rejects_unlisted_item_effect_without_consumption(monkeypatch):
+    session = treatment_session()
+    item = ItemRecord(
+        item_id="wrong-herb",
+        category="약재",
+        name="일반 약초",
+        quantity=1,
+        weight=1,
+        owner_id="player",
+        holder_id="player",
+        current_location="clinic",
+        effect={"treatment_conditions": ["내상 진찰"]},
+    )
+    session.apply(lambda state: state.model_copy(update={"items": [item]}), expected_world_tick=0)
+    monkeypatch.setattr("app.main.get_authenticated_game_session", lambda request: session)
+
+    response = client.post(
+        "/api/v1/player/actions/injuries/use-treatment-item",
+        json={
+            "injury_id": "injury-1",
+            "condition": "지혈 처치",
+            "item_id": "wrong-herb",
+            "expected_world_tick": 0,
+        },
+    )
+    assert response.status_code == 422
+    assert session.snapshot().items[0].quantity == 1
+    assert session.snapshot().player.injuries[0]["satisfied_treatment_conditions"] == []
