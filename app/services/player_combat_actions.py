@@ -322,13 +322,19 @@ class PlayerCombatActions:
                 ]
                 if not living_opponents:
                     return working_state
-                # Keep the player's explicit-response flow when the player is
-                # an eligible target; otherwise resolve NPC-vs-NPC actions
-                # directly against the first living opponent in turn order.
+                # Preserve the player's explicit-response flow. In NPC-only
+                # encounters, focus the weakest living opponent; ties are stable
+                # by character ID so world simulation is reproducible.
                 target_id = (
                     player_id
                     if player_id in living_opponents
-                    else living_opponents[0]
+                    else min(
+                        living_opponents,
+                        key=lambda participant_id: (
+                            current_characters[participant_id].hp,
+                            participant_id,
+                        ),
+                    )
                 )
                 target_character = current_characters[target_id]
                 candidates = []
