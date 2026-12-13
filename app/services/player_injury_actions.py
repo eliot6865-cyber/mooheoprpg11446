@@ -234,6 +234,18 @@ class PlayerInjuryActions:
             if not doctors:
                 raise ValueError("no available medical NPC is present at the player's location")
             doctor = sorted(doctors, key=lambda npc: npc.character_id)[0]
+            complication = injury.effects.get("complication")
+            removes_complications = effect.get("removes_complications", [])
+            if not isinstance(removes_complications, list) or any(
+                not isinstance(value, str) or value not in {"출혈", "내상", "장기 손상"}
+                for value in removes_complications
+            ) or len(removes_complications) != len(set(removes_complications)):
+                raise ValueError("treatment item complication metadata is invalid")
+            if removes_complications and complication not in removes_complications:
+                raise ValueError("treatment item does not explicitly treat this injury complication")
+            updated_effects = dict(injury.effects)
+            if complication in removes_complications:
+                updated_effects["complication"] = None
             hp_restore = effect.get("hp_restore", 0)
             mp_restore = effect.get("mp_restore", 0)
             for label, amount in (("hp_restore", hp_restore), ("mp_restore", mp_restore)):
@@ -267,6 +279,7 @@ class PlayerInjuryActions:
                     "treatment_condition": condition,
                     "hp_restored": actual_hp_restore,
                     "mp_restored": actual_mp_restore,
+                    "complication_removed": complication if complication in removes_complications else None,
                 },
                 result=f"{doctor.name}이 {item.name}을 1개 사용하여 {condition} 시행",
                 witnesses=[player_id],
@@ -280,6 +293,7 @@ class PlayerInjuryActions:
             updated_injuries = list(player.injuries)
             updated_injuries[injury_index] = injury.model_copy(update={
                 "satisfied_treatment_conditions": [*injury.satisfied_treatment_conditions, condition],
+                "effects": updated_effects,
             }).model_dump()
             updated_player = healed_player.model_copy(update={"injuries": updated_injuries})
             return GameState.model_validate({
