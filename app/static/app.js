@@ -1471,6 +1471,9 @@
       figure.className = "game-context-image";
       const img = document.createElement("img");
       img.src = photo.src; img.alt = panels[index][0]+" 관련 무협 장면 이미지"; img.loading = "lazy"; img.referrerPolicy = "no-referrer";
+      // A catalogue thumbnail can expire or disappear after its metadata was cached.
+      // Remove the optional figure rather than leaving a broken-image placeholder in the game UI.
+      img.onerror = () => figure.remove();
       const caption = document.createElement("figcaption");
       const link = document.createElement("a"); link.href = photo.page; link.target = "_blank"; link.rel = "noopener noreferrer"; link.textContent = "이미지 출처: "+photo.title;
       caption.append(link);
