@@ -81,8 +81,18 @@
     }
     return localAI.turn(payload);
   }
+  async function prepare() {
+    if (remoteConfigured()) return { provider: "cloudflare", ready: true };
+    if (!localAI || !localAI.isSupported() || typeof localAI.prepare !== "function") {
+      const unavailable = new Error("이 브라우저에서는 WebGPU를 사용할 수 없어 기기 내 AI 모델을 다운로드할 수 없습니다. 지원되는 브라우저에서 다시 시도하거나 Cloudflare 무료 AI 연결을 설정해야 합니다.");
+      unavailable.code = "LOCAL_AI_UNAVAILABLE";
+      throw unavailable;
+    }
+    return localAI.prepare();
+  }
   window.WuxiaGmAI = Object.freeze({
     isConfigured: isConfigured,
+    prepare: prepare,
     remoteConfigured: remoteConfigured,
     onLocalProgress: onLocalProgress,
     turn: turn
