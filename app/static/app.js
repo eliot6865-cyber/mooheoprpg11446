@@ -1529,7 +1529,7 @@
       STR: "근력", AGI: "민첩", STA: "체력", DUR: "내구", SENSE: "감각"
     };
     const lines = [
-      isDraft ? "캐릭터 생성 초안 · 계정 세션 저장됨" : "캐릭터 생성 미리보기 · 저장되지 않음",
+      isDraft ? "캐릭터 생성 초안 · 이 기기 저장소 저장됨" : "캐릭터 생성 미리보기 · 저장되지 않음",
       `재능: ${result.talent.grade} (D100 ${result.talent.roll})`,
       `심법 동시 보유 한도: ${result.talent.simultaneous_meditation_method_limit}개`,
       "",
@@ -1595,10 +1595,10 @@
     lines.push("", "아직 확정되지 않은 생성 항목");
     result.unresolved_creation_fields.forEach((field) => lines.push(`- ${field}`));
     if (result.roll_source === "server_secure_random") {
-      lines.push("", "주사위 출처: 서버 보안 난수");
+      lines.push("", "주사위 출처: 브라우저 로컬 보안 난수");
     }
     if (isDraft) {
-      lines.push("", `재굴림 사용: ${(characterCreationDraft?.rerolled_fields || []).length}/2`, "확정 전까지 이 초안의 주사위 결과가 계정 세션에 유지됩니다.");
+      lines.push("", `재굴림 사용: ${(characterCreationDraft?.rerolled_fields || []).length}/2`, "확정 전까지 이 초안의 주사위 결과가 브라우저 저장소에 유지됩니다.");
     } else {
       lines.push("", "이 결과는 판정 참고용이며 캐릭터나 캠페인에 반영되지 않았습니다.");
     }
