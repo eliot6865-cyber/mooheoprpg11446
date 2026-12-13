@@ -39,7 +39,7 @@ def test_character_roll_preview_form_is_connected_to_read_only_api():
     assert 'name="talent_roll"' in response.text
     assert 'name="weapon_affinity_roll"' in response.text
     script = client.get("/static/app.js")
-    assert 'fetch("/api/v1/character/roll-preview"' in script.text
+    assert "window.localGameEngine.previewCharacterRolls(payload)" in script.text
     assert "preview_only" in client.post(
         "/api/v1/character/roll-preview",
         json={
@@ -57,7 +57,7 @@ def test_market_panel_shows_reference_quote_form_and_uses_quote_api():
     assert 'id="market-quote-form"' in response.text
     script = client.get("/static/app.js").text
     assert 'marketTool.hidden = index !== 18' in script
-    assert 'fetch("/api/v1/economy/market-quote"' in script
+    assert "window.localGameEngine.marketQuote(payload)" in script
 
 
 def test_market_panel_exposes_barter_value_comparison():
@@ -65,7 +65,7 @@ def test_market_panel_exposes_barter_value_comparison():
     assert 'id="barter-compare-form"' in response.text
     assert 'name="offered_values"' in response.text
     script = client.get("/static/app.js").text
-    assert 'fetch("/api/v1/economy/barter-compare"' in script
+    assert "window.localGameEngine.barterCompare(" in script
 
 
 def test_ui_connects_kakao_account_and_authenticated_player_read_model():
@@ -75,10 +75,10 @@ def test_ui_connects_kakao_account_and_authenticated_player_read_model():
     assert 'id="kakao-logout"' in page.text
     assert 'id="account-status"' in page.text
     assert 'id="player-data-panel"' in page.text
-    assert 'fetch("/api/v1/auth/me"' in script.text
-    assert 'fetch("/api/v1/player/view"' in script.text
+    assert "window.localEngineReady" in script.text
+    assert "window.localGameEngine.readPlayerView()" in script.text
     assert "renderPlayerPanel" in script.text
-    assert "playerReadModel = await playerResponse.json()" in script.text
+    assert "playerReadModel = await engine.readPlayerView()" in script.text
 
 
 def test_ui_exposes_server_loaded_starting_background_selector():
@@ -86,7 +86,7 @@ def test_ui_exposes_server_loaded_starting_background_selector():
     script = client.get("/static/app.js")
     assert 'id="starting-background"' in page.text
     assert 'id="starting-background-details"' in page.text
-    assert 'fetch("/api/v1/campaign/blueprint"' in script.text
+    assert "initialized.starting_backgrounds" in script.text
     assert "renderStartingBackground" in script.text
     assert "starting_backgrounds" in script.text
 
@@ -119,8 +119,8 @@ def test_player_console_has_manual_refresh_and_canonical_time_actions():
     script = client.get("/static/app.js")
     assert 'id="refresh-player-view"' in page.text
     assert 'id="advance-world-time"' in page.text
-    assert 'fetch("/api/v1/player/view"' in script.text
-    assert 'fetch("/api/v1/player/actions/advance-time"' in script.text
+    assert "window.localGameEngine.readPlayerView()" in script.text
+    assert "window.localGameEngine.advanceTime(1, expectedWorldTick)" in script.text
     assert "플레이 상태를 새로 불러왔습니다." in script.text
 
 
@@ -163,15 +163,15 @@ def test_save_panel_lists_metadata_and_offers_only_verified_restore_or_rollback(
     page = client.get("/ui")
     script = client.get("/static/app.js").text
     assert page.status_code == 200
-    assert '16: ["save_records", "계정별 저장본과 검증 상태"]' in script
-    assert 'fetch("/api/v1/player/saves"' in script
-    assert '["restore", "검증본 활성화"]' in script
-    assert '["rollback", "이 저장본으로 롤백"]' in script
-    assert '/api/v1/player/saves/' in script
-    assert '["검증 통과", "롤백 완료"].includes(save.validation_result)' in script
-    assert "검증본 활성화" in script
-    assert "이 저장본으로 롤백" in script
-    assert "result.activation_available" in script
+    assert '16: ["save_records", "이 기기의 로컬 저장본과 검증 상태"]' in script
+    assert "window.localGameEngine.exportSave()" in script
+    assert "window.localGameEngine.importSave(await file.text())" in script
+    assert "세이브 파일 가져오기" in script
+    assert 'accept = "application/json,.json"' in script
+    assert "외부 검증 상태: 미검증" in script
+    assert "체크섬은 손상 여부 확인용입니다." in script
+    assert "다른 기기에서 가져올 수 있습니다." in script
+    assert "localGameEngine.importSave" in script
 
 def test_help_panel_opens_existing_combat_growth_martial_arts_and_map_panels():
     page = client.get("/ui")
@@ -238,7 +238,7 @@ def test_training_panel_exposes_target_and_duration_but_not_client_xp():
     assert 'id="training-controls"' in html
     assert 'id="training-form"' in html
     assert 'name="elapsed_shijin"' in html
-    assert "/api/v1/player/actions/train" in script
+    assert 'runAction("train"' in script
     assert "gained_xp" not in html
 
 def test_character_creation_ui_exposes_saved_draft_reroll_and_confirm_controls():
@@ -249,19 +249,19 @@ def test_character_creation_ui_exposes_saved_draft_reroll_and_confirm_controls()
     assert 'id="character-reroll-field"' in page.text
     assert 'id="character-reroll-button"' in page.text
     assert 'id="character-confirm-button"' in page.text
-    assert "/api/v1/character-creation/draft/reroll" in script.text
-    assert "/api/v1/character-creation/confirm" in script.text
+    assert "window.localGameEngine.reroll(" in script.text
+    assert "window.localGameEngine.confirm(" in script.text
 
 
 def test_character_draft_ui_restores_saved_form_and_exposes_server_rerolls():
     page = client.get("/ui")
     script = client.get("/static/app.js")
     assert page.status_code == 200
-    assert "서버 주사위로 생성 초안 저장" in page.text
+    assert "로컬 주사위로 생성 초안 저장" in page.text
     assert "선택 항목 재굴림" in page.text
     assert "이 결과로 캐릭터 확정" in page.text
-    assert "/api/v1/character-creation/draft" in script.text
-    assert "저장된 캐릭터 생성 초안 불러옴" in script.text
+    assert "window.localGameEngine.createDraft(" in script.text
+    assert "로컬 저장된 캐릭터 생성 초안 복원됨" in script.text
 
 
 def test_correspondence_panel_displays_only_player_known_information_and_message_history():
@@ -306,9 +306,9 @@ def test_player_death_ui_offers_end_or_latest_predeath_verified_rollback():
     assert 'id="player-death-controls"' in page.text
     assert 'id="player-death-end"' in page.text
     assert 'id="player-death-restore"' in page.text
-    assert 'save.player_deceased !== true' in script.text
-    assert '"/api/v1/player/saves"' in script.text
-    assert '/rollback' in script.text
+    assert "window.localGameEngine.importSave(await file.text())" in script.text
+    assert "세이브 파일의 형식·체크섬·정본 버전을 확인하고 있습니다" in script.text
+    assert "이전 세이브 파일 가져오기" in script.text
     assert 'playerReadModel?.player_death?.is_dead' in script.text
 
 def test_player_death_disables_world_progress_and_all_quest_action_controls():
@@ -334,7 +334,7 @@ def test_inventory_panel_gifts_only_currently_owned_and_held_item_stacks():
     assert 'inventoryTransferControls.hidden = index !== 5' in script.text
     assert 'item.owner_id === playerId' in script.text
     assert 'item.holder_id === playerId' in script.text
-    assert 'fetch("/api/v1/player/actions/transfer-item"' in script.text
+    assert 'runAction("transfer_item"' in script.text
     assert 'expected_world_tick: expectedWorldTick' in script.text
 
 
@@ -345,4 +345,4 @@ def test_travel_panel_offers_direct_route_choices_without_fabricating_map_coordi
     assert 'id="player-travel-destination"' in page.text
     assert "direct_travel_destinations" in script.text
     assert "populatePlayerTravelDestinationOptions" in script.text
-    assert "서버가 최단 경로와 소지 중량을 검증합니다." in script.text
+    assert "로컬 정본 엔진이 최단 경로와 소지 중량을 검증합니다." in script.text
