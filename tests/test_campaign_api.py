@@ -1162,7 +1162,8 @@ def test_authenticated_meditation_api_applies_selected_method_profile(monkeypatc
         },
     )
     assert response.status_code == 200
-    character = response.json()["player"]["dashboard"]["character"]
-    assert character["max_mp"] == 120
-    assert character["mp"] == 30
-    assert character["meridians_dantian"]["active_meditation_method_id"] == "taixu-heart"
+    assert response.json()["recovered"] is True
+    character = session.snapshot().player
+    assert character.max_mp == 120
+    assert character.mp == 30
+    assert character.meridians_dantian["active_meditation_method_id"] == "taixu-heart"
