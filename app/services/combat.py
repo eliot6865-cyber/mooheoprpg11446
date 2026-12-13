@@ -708,6 +708,7 @@ def resolve_attack_action(
     defense_succeeded: bool | None = None,
     defense_martial_art_id: str | None = None,
     defense_technique_id: str | None = None,
+    forced_next_actor_id: str | None = None,
 ) -> GameState:
     if isinstance(current_shijin, bool) or not isinstance(current_shijin, int) or current_shijin != state.world_tick_shijin:
         raise ValueError("combat action time must match the current world clock")
@@ -939,9 +940,14 @@ def resolve_attack_action(
         winner_side_id = _side_for(encounter, actor_id)
         status = "종료"
     else:
-        next_round, next_actor, ap_remaining = _next_turn(
-            encounter, ap_remaining, living_ids, _incapacitated_character_ids(intermediate)
-        )
+        if forced_next_actor_id is not None:
+            if forced_next_actor_id not in encounter.participant_ids or forced_next_actor_id == actor_id:
+                raise ValueError("forced reaction successor must be another combat participant")
+            next_round, next_actor = encounter.round_number, forced_next_actor_id
+        else:
+            next_round, next_actor, ap_remaining = _next_turn(
+                encounter, ap_remaining, living_ids, _incapacitated_character_ids(intermediate)
+            )
         winner_id = None
         winner_side_id = None
         status = "진행중"
