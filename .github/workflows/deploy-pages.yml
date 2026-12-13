@@ -58,7 +58,6 @@ jobs:
       - name: Enable and configure GitHub Pages
         uses: actions/configure-pages@v5
         with:
-          enablement: true
 
       - name: Deploy beta site
         id: deployment
