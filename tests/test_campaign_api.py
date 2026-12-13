@@ -230,7 +230,7 @@ def test_barter_compare_api_rejects_empty_nonpositive_and_boolean_values():
 def test_random_character_roll_preview_uses_server_d100_and_never_commits(monkeypatch):
     import app.main as main
 
-    generated = iter([99, 0, 24, 49, 74, 99, 59, 34, 79])
+    generated = iter([99, 0, 24, 49, 74, 99, 59, *([0] * 11), 34, 79])
     monkeypatch.setattr(main.secrets, "randbelow", lambda upper: next(generated))
     response = client.post(
         "/api/v1/character/roll-preview/random",
@@ -247,6 +247,9 @@ def test_random_character_roll_preview_uses_server_d100_and_never_commits(monkey
         "STR": 1, "AGI": 25, "STA": 50, "DUR": 75, "SENSE": 100,
     }
     assert payload["weapon_affinity"]["roll"] == 60
+    assert len(payload["weapon_affinities"]) == 12
+    assert payload["weapon_affinities"][0]["weapon_type"] == "검"
+    assert payload["weapon_affinities"][0]["roll"] == 60
     assert payload["constitution_rarity"] == {
         "roll": 35, "rarity": "일반", "subtype": "평맥체",
         "attribute": "중성", "mechanical_effect": "기존 무공 음양 속성 상성 계산에 적용",

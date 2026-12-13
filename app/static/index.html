@@ -164,6 +164,7 @@
               <label>체질 희귀도 D1000 <input name="constitution_roll" type="number" min="1" max="1000" required value="500"></label>
               <label>음양 성향 D100 <input name="yin_yang_roll" type="number" min="1" max="100" required value="50"></label>
             </div>
+            <input type="hidden" name="weapon_affinity_roll" value="50">
             <div class="preview-actions"><button type="button" id="random-character-roll" class="preview-submit">로컬 판정 굴리기</button><button type="submit" class="preview-submit">입력값 판정 미리보기</button></div>
           </form>
           <pre id="character-roll-preview-result" class="preview-result" aria-live="polite">결과가 여기에 표시됩니다. 미리보기는 저장되지 않습니다.</pre>

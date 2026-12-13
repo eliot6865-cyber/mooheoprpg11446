@@ -7,7 +7,7 @@ import app.main as main
 
 def test_random_character_preview_uses_only_supported_rolls_and_never_commits(monkeypatch):
     """Server rolls confirmed fields while preserving unresolved raw values."""
-    rolls = iter([0, 54, 55, 84, 85, 95, 96, 998, 99])
+    rolls = iter([0, 54, 55, 84, 85, 95, 96, *([0] * 11), 998, 99])
     monkeypatch.setattr(main.secrets, "randbelow", lambda upper: next(rolls))
 
     response = TestClient(main.app).post(
@@ -38,6 +38,9 @@ def test_random_character_preview_uses_only_supported_rolls_and_never_commits(mo
     }
     assert result["weapon_affinity"]["roll"] == 97
     assert result["weapon_affinity"]["grade"] == "천부적"
+    assert len(result["weapon_affinities"]) == 12
+    assert result["weapon_affinities"][0]["weapon_type"] == "검"
+    assert result["weapon_affinities"][0]["roll"] == 97
     assert result["constitution_rarity"] == {
         "roll": 999, "rarity": "전설", "subtype": "음양조화체",
         "attribute": "중성", "mechanical_effect": "기존 무공 음양 속성 상성 계산에 적용",

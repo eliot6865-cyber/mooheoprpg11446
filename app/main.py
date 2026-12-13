@@ -140,18 +140,18 @@ class RandomCharacterRollPreviewRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    weapon_type: str | None = Field(default=None, min_length=1, max_length=40)
+    weapon_type: str = Field(min_length=1, max_length=40)
     background_id: str | None = Field(default=None, min_length=1, max_length=64)
 
     @model_validator(mode="after")
     def validate_weapon_type(self):
-        if self.weapon_type is not None and not self.weapon_type.strip():
+        if not self.weapon_type.strip():
             raise ValueError("weapon_type cannot be blank")
         if self.background_id is not None:
             background = STARTING_BACKGROUNDS.get(self.background_id)
             if background is None:
                 raise ValueError("unknown starting background")
-            if self.weapon_type is not None and self.weapon_type != background.weapon_type:
+            if self.weapon_type != background.weapon_type:
                 raise ValueError("weapon_type does not match the selected background")
         return self
 
@@ -1499,9 +1499,9 @@ def preview_random_character_rolls(payload: RandomCharacterRollPreviewRequest) -
             stat: secrets.randbelow(100) + 1
             for stat in ("STR", "AGI", "STA", "DUR", "SENSE")
         },
-        weapon_type=(payload.weapon_type or (STARTING_BACKGROUNDS[payload.background_id].weapon_type if payload.background_id else "검")),
+        weapon_type=payload.weapon_type,
         weapon_affinity_roll=(weapon_rolls := {kind: secrets.randbelow(100) + 1 for kind in WEAPON_AFFINITY_TYPES})[
-            payload.weapon_type or (STARTING_BACKGROUNDS[payload.background_id].weapon_type if payload.background_id else "검")
+            payload.weapon_type
         ],
         weapon_affinity_rolls=weapon_rolls,
         constitution_roll=secrets.randbelow(1000) + 1,
