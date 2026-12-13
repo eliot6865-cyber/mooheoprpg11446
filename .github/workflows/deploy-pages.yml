@@ -1,3 +1,4 @@
+# Redeploy the approved beta branch without changing gameplay scope.
 # Deployment workflow is also registered on the default branch so GitHub Actions can discover it.
 name: Deploy free GitHub Pages beta
 
