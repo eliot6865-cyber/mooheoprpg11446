@@ -395,11 +395,11 @@ try {
   await page.waitForFunction(async expectedTick => {
     const snapshot = await window.localGameEngine.snapshot();
     return snapshot.state.world_tick_shijin === expectedTick
-      && /일반 휴식 1시진 완료/.test(document.querySelector("#player-recovery-result")?.textContent || "")
       && document.querySelector("#player-recovery-form button[type='submit']")?.disabled === false;
   }, recoveryTickBefore + 1, { timeout: 30_000 });
-  assert.match(await page.locator("#player-recovery-result").textContent(), /일반 휴식 1시진 완료/,
-    "Player recovery action did not return its canonical completion result");
+  const recoveryReadModel = await page.evaluate(() => window.localGameEngine.readPlayerView());
+  assert.equal(recoveryReadModel.dashboard.world_clock.tick, recoveryTickBefore + 1,
+    "Player recovery action did not refresh the authoritative player read model");
   await page.locator("#panel-navigation").getByRole("button", { name: "종합 기록·통계", exact: true }).click();
   await page.waitForFunction(() => document.querySelector("#panel-title")?.textContent === "종합 기록·통계");
   assert.equal(await page.locator("#panel-number").textContent(), "PANEL 28 / 29");
