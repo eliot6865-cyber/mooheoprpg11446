@@ -1,6 +1,7 @@
 import pytest
 
 from app.domain.models import CharacterRecord, EventRecord, GameState
+from app.domain.calendar import format_world_datetime
 from app.services.combat import start_combat_encounter
 from app.services.injuries import begin_injury_treatment, complete_injury_treatment
 
@@ -101,12 +102,18 @@ def test_injury_treatment_records_evidence_without_automatic_hp_or_mp_healing():
     assert updated.events[-1].conditions["phase"] == "시작"
 
 
-def test_completed_treatment_marks_injury_recovered_and_lifts_explicit_incapacitation():
+def test_completed_treatment_marks_injury_recovered_after_minimum_duration():
     state = begin(with_treatment_evidence(treatment_state()))
+    completion_tick = 7
+    state = GameState.model_validate({
+        **state.model_dump(),
+        "world_tick_shijin": completion_tick,
+    })
+    completed_at = format_world_datetime(completion_tick)
     updated = complete_injury_treatment(
         state, character_id="player", injury_id="injury-1",
-        event_id="treatment-complete", occurred_at="서기 900년 1월 2일 축시",
-        current_shijin=1,
+        event_id="treatment-complete", occurred_at=completed_at,
+        current_shijin=completion_tick,
     )
     injury = updated.player.injuries[0]
     assert injury["status"] == "회복"
@@ -116,7 +123,7 @@ def test_completed_treatment_marks_injury_recovered_and_lifts_explicit_incapacit
     combat = start_combat_encounter(
         updated, encounter_id="after-treatment", participant_ids=["player", "npc"],
         turn_order=["player", "npc"], location_id="clinic",
-        occurred_at="서기 900년 1월 2일 축시", current_shijin=1,
+        occurred_at=completed_at, current_shijin=completion_tick,
     )
     assert combat.combat_encounters[0].status == "진행중"
 
@@ -197,3 +204,34 @@ def test_treatment_completion_rejects_unlinked_or_incomplete_start_evidence(
             event_id="treatment-complete", occurred_at="서기 900년 1월 2일 축시",
             current_shijin=1,
         )
+
+
+@pytest.mark.parametrize(
+    ("severity", "duration"),
+    [("경미", 1), ("중상", 6), ("중증", 18), ("위중", 36)],
+)
+def test_injury_treatment_cannot_complete_before_severity_duration(severity, duration):
+    state = begin(with_treatment_evidence(treatment_state(severity=severity)))
+    early_tick = 1 + duration - 1
+    early_state = GameState.model_validate({
+        **state.model_dump(),
+        "world_tick_shijin": early_tick,
+    })
+    with pytest.raises(ValueError, match="minimum treatment duration"):
+        complete_injury_treatment(
+            early_state, character_id="player", injury_id="injury-1",
+            event_id="too-early", occurred_at=format_world_datetime(early_tick),
+            current_shijin=early_tick,
+        )
+
+    completion_tick = 1 + duration
+    ready_state = GameState.model_validate({
+        **state.model_dump(),
+        "world_tick_shijin": completion_tick,
+    })
+    completed = complete_injury_treatment(
+        ready_state, character_id="player", injury_id="injury-1",
+        event_id="on-time", occurred_at=format_world_datetime(completion_tick),
+        current_shijin=completion_tick,
+    )
+    assert completed.player.injuries[0]["status"] == "회복"
