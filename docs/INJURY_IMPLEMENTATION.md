@@ -97,3 +97,12 @@
 - HP/MP 회복, 출혈·내상·장기 손상 후유증의 자동 제거는 발생하지 않는다. 정본에 없는 약재 효능이나 수치 회복을 임의로 붙이지 않는다.
 - 인증 API `/api/v1/player/actions/injuries/complete-treatment` 및 신체 상태 패널의 완료 판정 UI를 연결했다. 시간 미충족 시 남은 시진을 오류 응답으로 표시한다.
 - 검증: GitHub Actions run 49057802488 / commit 5c4e01aa882296ddc561685c0358bb6a5f48e8ff: 1,130 passed / 0 failed; browser JS syntax, Docker build, container startup and /health smoke test passed.
+
+
+## 치료 약재·도구의 인벤토리 소비 연동 (2026-12-13)
+
+- 물품 `effect.treatment_conditions`에 명시된 조건만 치료 물품으로 수행할 수 있다. 보유자와 소유권, 현재 장소, 부상 상태, 미충족 조건, 현지 의료 NPC의 생존·행동 가능 상태를 서버가 검증한다.
+- 사용 1회당 수량 1개를 소비한다. 마지막 1개면 물품 레코드를 제거한다. 원래 획득 사건은 보존하며, 의료 NPC·환자·부상·물품 ID를 연결한 공개 치료 사건을 추가하고 부상 조건 충족을 같은 GameState 전이로 저장한다.
+- 인증 API `/api/v1/player/actions/injuries/use-treatment-item` 및 부상 패널의 보유 약재 선택/사용 UI를 연결했다. 잘못된 효능, 타인 보유, 다른 장소, 조건 불일치, 중복 조건, 오래된 세계 시계는 거부하며 부분 소비가 발생하지 않는다.
+- 물품 효능 메타데이터는 지원 가능한 치료 조건만 표시한다. HP/MP 회복량이나 내상·출혈·장기 손상 제거 효과를 자동으로 부여하지 않는다. 실제 회복 효과는 해당 물품의 효과 데이터에 명시되고 별도 검증된 경우에만 적용해야 한다.
+- 검증: GitHub Actions run 49058774265 / commit 3596f9619e8eaac39ec05cfa046ebb346eb0f98c: **1,140 passed / 0 failed**; browser JavaScript syntax, Docker build, container startup and `/health` smoke test passed.
