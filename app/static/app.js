@@ -11,9 +11,11 @@
   const gmAiSession = window.__WUXIA_GM_AI_SESSION || (window.__WUXIA_GM_AI_SESSION = {
     history: [],
     transcript: [],
+    summary: "",
     pendingTurn: null,
     pendingCommand: null
   });
+  if (typeof gmAiSession.summary !== "string") gmAiSession.summary = "";
 
   const panels = [
     ["기본 상태", "날짜·시각·연호·황제·계절·날씨·위치·경지·기혈·내력·화폐·상태·목표."],
@@ -337,80 +339,15 @@
     bridge.setAttribute("aria-label", "ChatGPT GM 연동");
     const heading = document.createElement("h3");
     heading.textContent = "ChatGPT GM 연동";
-    const instructions = document.createElement("p");
-    instructions.textContent = "현재 플레이어에게 공개된 상태만 내보냅니다. 컨텍스트를 ChatGPT에 전달해 행동을 선언하고, ChatGPT가 반환한 명령 JSON을 아래에 붙여 넣으세요. 실제 판정과 저장은 이 기기의 로컬 엔진이 수행합니다.";
-    const exportButton = document.createElement("button");
-    exportButton.type = "button";
-    exportButton.className = "preview-submit";
-    exportButton.textContent = "현재 게임 상태로 GM 컨텍스트 생성";
-    const contextArea = document.createElement("textarea");
-    contextArea.rows = 8;
-    contextArea.readOnly = true;
-    contextArea.setAttribute("aria-label", "ChatGPT에 전달할 GM 컨텍스트");
-    contextArea.placeholder = "GM 컨텍스트가 여기에 생성됩니다.";
-    const commandLabel = document.createElement("label");
-    commandLabel.textContent = "ChatGPT가 반환한 행동 명령 JSON";
     const commandArea = document.createElement("textarea");
     commandArea.rows = 7;
-    commandArea.setAttribute("aria-label", "ChatGPT 행동 명령 JSON");
-    commandArea.placeholder = '{"format":"wuxia-rpg-gm-command","format_version":1,...}';
+    commandArea.hidden = true;
+    commandArea.setAttribute("aria-label", "AI GM 행동 명령 데이터");
     const executeButton = document.createElement("button");
     executeButton.type = "button";
-    executeButton.className = "preview-submit";
-    executeButton.textContent = "명령 검증 후 게임에 적용";
+    executeButton.hidden = true;
     const resultArea = document.createElement("pre");
-    resultArea.className = "preview-result";
-    resultArea.setAttribute("role", "status");
-    resultArea.textContent = "아직 GM 명령을 실행하지 않았습니다.";
-    exportButton.addEventListener("click", async () => {
-      exportButton.disabled = true;
-      resultArea.textContent = "플레이어 공개 상태를 읽고 있습니다...";
-      try {
-        if (!playerReadModel) playerReadModel = await window.localGameEngine.readPlayerView();
-        const metadata = window.localGameEngine.metadata || {};
-        const context = {
-          format: "wuxia-rpg-gm-context",
-          format_version: 1,
-          rule_version: metadata.rule_version,
-          world_version: metadata.world_version,
-          rules_hash: metadata.rules_hash,
-          expected_world_tick: playerReadModel.dashboard.world_clock.tick,
-          ...(pendingManualPlayerInput ? {
-            player_input: pendingManualPlayerInput,
-            recent_conversation: gmAiSession.history.slice(-8)
-          } : {}),
-          player_visible_state: playerReadModel,
-          command_contract: {
-            format: "wuxia-rpg-gm-command",
-            format_version: 1,
-            required_fields: ["format", "format_version", "rule_version", "world_version", "rules_hash", "expected_world_tick", "action", "payload"],
-            action_payload_schemas: Object.fromEntries(Object.entries(payloadSchemas).map(([action, schema]) => [action, {
-              required: schema.required,
-              optional: schema.optional || [],
-              positive_integers: schema.positiveIntegers || [],
-              string_arrays: schema.stringArrays || []
-            }])),
-            gm_narration_field: "gm_narration",
-            execution_rules: [
-              "플레이어 선언 하나당 기존 엔진 행동 하나만 제안한다.",
-              "행동 대상이나 필수 선택지가 불명확하면 임의로 정하지 말고 먼저 한 가지 핵심 확인 질문을 한다.",
-              "엔진 판정 전 성공·실패·주사위 결과·보상·시간 경과를 확정하지 않는다.",
-              "지원 행동이 없으면 명령을 만들지 말고 가능한 기존 행동을 설명한다.",
-              "payload에는 현재 컨텍스트에 없는 대상 ID를 만들지 않는다.",
-              "출력은 설명용 gm_narration과 함께 위 명령 형식의 JSON으로 구성한다."
-            ]
-          },
-          player_instruction: "너는 이 게임의 GM이다. 정본과 기존 게임 규칙을 따르고, player_visible_state에 포함된 정보만 플레이어가 확인한 사실로 취급한다. 행동 성공이나 주사위 결과를 임의로 확정하지 말고 command_contract에 정의된 기존 엔진 행동만 구조화 명령으로 제안한다. 숨겨진 정보는 추측해 사실처럼 말하지 않는다."
-        };
-        contextArea.value = JSON.stringify(context, null, 2);
-        pendingManualPlayerInput = "";
-        resultArea.textContent = "GM 컨텍스트를 만들었습니다. 전체 내용을 복사해 ChatGPT 대화에 전달하세요.";
-      } catch (error) {
-        resultArea.textContent = "컨텍스트 생성 실패: " + error.message;
-      } finally {
-        exportButton.disabled = false;
-      }
-    });
+    resultArea.hidden = true;
     const payloadSchemas = {
       recover: { required: ["activity", "elapsed_shijin"], positiveIntegers: ["elapsed_shijin"] },
       accept_quest: { required: ["quest_id"] },
@@ -505,9 +442,18 @@
     aiStatus.className = "pending-footnote";
     aiStatus.setAttribute("role", "status");
     const aiConfigured = Boolean(window.WuxiaGmAI && window.WuxiaGmAI.isConfigured());
-    aiStatus.textContent = aiConfigured
-      ? "무료 AI GM 연결 주소가 설정되어 있습니다."
-      : "AI GM 서버 배포 후 연결 주소를 설정하면 사용할 수 있습니다. 현재 수동 GM 연동은 아래에서 계속 사용할 수 있습니다.";
+    const aiRemoteConfigured = Boolean(window.WuxiaGmAI && window.WuxiaGmAI.remoteConfigured());
+    aiStatus.textContent = aiRemoteConfigured
+      ? "Cloudflare 무료 AI를 우선 사용하며, 한도 초과 시 기기 내 AI로 자동 전환합니다."
+      : aiConfigured
+        ? "기기 내 AI를 사용할 수 있습니다. 첫 실행 시 모델을 다운로드한 뒤 이 기기에 캐시합니다."
+        : "이 브라우저에서 AI 서술을 사용할 수 없습니다. WebGPU 지원 브라우저가 필요합니다.";
+    let localFallbackActive = false;
+    if (window.WuxiaGmAI && typeof window.WuxiaGmAI.onLocalProgress === "function") {
+      window.WuxiaGmAI.onLocalProgress(function (message) {
+        if (localFallbackActive && message) aiStatus.textContent = message;
+      });
+    }
     aiInput.disabled = !aiConfigured;
     aiSendButton.disabled = !aiConfigured;
     if (pendingAiTurn && gmAiSession.pendingCommand) {
@@ -544,8 +490,8 @@
       renderAiLine(item.speaker, item.content);
     }
     function pushAiHistory(role, content) {
-      aiHistory.push({ role, content: String(content || "").slice(0, 1500) });
-      while (aiHistory.length > 8) aiHistory.shift();
+      aiHistory.push({ role, content: String(content || "").slice(0, 700) });
+      while (aiHistory.length > 4) aiHistory.shift();
     }
     function buildAiPublicState(view) {
       const compact = {
@@ -613,7 +559,7 @@
       if (!playerInput || pendingAiTurn) return;
       aiSendButton.disabled = true;
       aiStatus.textContent = "플레이어 공개 상태를 확인하고 AI GM에게 전달하고 있습니다...";
-      const priorAiHistory = aiHistory.slice(-8);
+      const priorAiHistory = aiHistory.slice(-4).map(function (item) { return { role: item.role, content: String(item.content || "").slice(0, 700) }; });
       appendAiLine("나", playerInput);
       pushAiHistory("user", playerInput);
       aiInput.value = "";
@@ -622,12 +568,14 @@
         const response = await window.WuxiaGmAI.turn({
           mode: "turn",
           player_input: playerInput,
+          continuity_summary: gmAiSession.summary,
           conversation_history: priorAiHistory,
           player_visible_state: buildAiPublicState(playerReadModel),
           engine_metadata: buildAiEngineMetadata(playerReadModel),
           command_contract: buildAiCommandContract()
         });
-        appendAiLine("AI GM", response.narration);
+        if (typeof response.continuity_summary === "string") gmAiSession.summary = response.continuity_summary.slice(0, 800);
+        appendAiLine(response.provider === "device" ? "AI GM · 기기 내" : "AI GM", response.narration);
         pushAiHistory("assistant", response.narration);
         if (response.kind === "action") {
           const command = {
@@ -657,14 +605,8 @@
             : "대화 응답입니다. 게임 시간이나 상태는 변경되지 않았습니다.";
         }
       } catch (error) {
-        if (error.code === "AI_DAILY_QUOTA_EXCEEDED") {
-          pendingManualPlayerInput = playerInput;
-          manualDetails.open = true;
-          aiStatus.textContent = "무료 AI 하루 한도가 소진되어 ChatGPT 수동 GM으로 전환합니다. 아래 컨텍스트를 복사하면 방금 입력한 행동과 최근 대화도 함께 포함됩니다.";
-          exportButton.click();
-        } else {
-          aiStatus.textContent = "AI GM 요청 실패: " + error.message;
-        }
+        aiStatus.textContent = "AI GM 요청 실패: " + error.message;
+        appendAiLine("안내", error.message);
       } finally {
         aiSendButton.disabled = !aiConfigured || Boolean(pendingAiTurn);
       }
@@ -746,13 +688,15 @@
             const resolution = await window.WuxiaGmAI.turn({
               mode: "resolution",
               player_input: "앞서 선언한 행동의 실제 엔진 판정 결과를 서술하세요.",
-              conversation_history: aiHistory.slice(-8),
+              continuity_summary: gmAiSession.summary,
+              conversation_history: aiHistory.slice(-4),
               player_visible_state: buildAiPublicState(playerReadModel),
               engine_metadata: buildAiEngineMetadata(playerReadModel),
               command_contract: buildAiCommandContract(),
               engine_result: handback.engine_result
             });
-            appendAiLine("AI GM", resolution.narration);
+            if (typeof resolution.continuity_summary === "string") gmAiSession.summary = resolution.continuity_summary.slice(0, 800);
+            appendAiLine(resolution.provider === "device" ? "AI GM · 기기 내" : "AI GM", resolution.narration);
             pushAiHistory("assistant", resolution.narration);
             aiStatus.textContent = "엔진 판정 결과를 확인해 상황을 이어서 서술했습니다.";
           } catch (error) {
@@ -765,7 +709,7 @@
           aiCancelButton.disabled = false;
           aiSendButton.disabled = !aiConfigured;
         } else {
-          resultArea.textContent = "엔진 적용 완료. 결과는 공개 상태만 포함하며 수동 GM에 전달할 수 있습니다.";
+          resultArea.textContent = "엔진 적용 완료. 공개 상태가 갱신되었습니다.";
         }
       } catch (error) {
         resultArea.textContent = "GM 명령 거부/실패: " + error.message + "\n게임 상태는 엔진의 검증을 통과한 경우에만 변경됩니다.";
@@ -786,7 +730,7 @@
         executeButton.disabled = false;
       }
     });
-    bridge.append(heading, instructions, aiPanel, manualDetails);
+    bridge.append(heading, aiPanel);
     helpPanelLinks.append(bridge);
   }
 
