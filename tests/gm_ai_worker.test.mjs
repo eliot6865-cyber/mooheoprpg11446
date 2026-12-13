@@ -178,6 +178,23 @@ test("resolution mode never permits a second action", async () => {
   assert.equal(response.status, 502);
 });
 
+test("daily Workers AI quota exhaustion returns a dedicated manual-fallback code", async () => {
+  const mock = envWith(() => { throw new Error("3036: You have used up your daily free allocation of 10,000 neurons."); });
+  const response = await worker.fetch(request("/api/gm/turn", validBody), mock.env);
+  assert.equal(response.status, 429);
+  const result = await response.json();
+  assert.equal(result.code, "AI_DAILY_QUOTA_EXCEEDED");
+  assert.match(result.error, /ChatGPT 수동 GM/);
+});
+
+test("temporary AI capacity errors do not masquerade as daily quota exhaustion", async () => {
+  const mock = envWith(() => { throw new Error("3040: Capacity temporarily exceeded."); });
+  const response = await worker.fetch(request("/api/gm/turn", validBody), mock.env);
+  assert.equal(response.status, 503);
+  const result = await response.json();
+  assert.equal(result.code, "AI_CAPACITY_BUSY");
+});
+
 test("preflight exposes only the configured game origin", async () => {
   const mock = envWith(() => ({}));
   const response = await worker.fetch(request("/api/gm/turn", undefined, origin, "OPTIONS"), mock.env);
