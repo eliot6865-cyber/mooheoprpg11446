@@ -82,6 +82,7 @@ const fixture = `<!doctype html>
 <body>
 <script type="module">
   import { LocalGameEngine } from "./local-engine.mjs";
+  import { encodeLocalSave } from "./local-save.mjs";
   const report = (status, details = {}) => {
     window.__workerSmoke = { status, ...details };
     document.body.dataset.status = status;
@@ -179,9 +180,25 @@ const fixture = `<!doctype html>
     try { await engine.importSave(JSON.stringify(tampered)); }
     catch (_error) { tamperRejected = true; }
     if (!tamperRejected) throw new Error("Tampered save was accepted");
+    const incompatibleRecord = JSON.parse(saveText).record;
+    const incompatibleMetadata = {
+      ...engine.metadata,
+      rules_hash: "sha256:" + "b".repeat(64),
+    };
+    incompatibleRecord.rules_hash = incompatibleMetadata.rules_hash;
+    const incompatibleSave = await encodeLocalSave(incompatibleRecord, incompatibleMetadata);
+    let canonicalMismatchRejected = false;
+    try { await engine.importSave(incompatibleSave); }
+    catch (error) {
+      canonicalMismatchRejected = /different canonical rules or world data/.test(error.message);
+    }
+    if (!canonicalMismatchRejected) throw new Error("Save from different canonical rules was not rejected with the expected reason");
     const beforeRestart = await engine.snapshot();
     if (beforeRestart.state.player?.name !== "브라우저 Worker 검증인") {
       throw new Error("Rejected import changed the active session");
+    }
+    if (await engine.saveStore.load() !== saveText) {
+      throw new Error("Rejected canonical-version import overwrote the existing local save");
     }
     stage = "final_save_resume_initialize";
     engine.terminate();
