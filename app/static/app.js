@@ -448,7 +448,7 @@
     aiCancelButton.textContent = "행동 제안 취소";
     aiCancelButton.hidden = true;
     const aiStatus = document.createElement("p");
-    aiStatus.className = "pending-footnote";
+    aiStatus.className = "pending-footnote gm-ai-status";
     aiStatus.setAttribute("role", "status");
     let pendingAiTurn = gmAiSession.pendingTurn;
     const aiConfigured = Boolean(window.WuxiaGmAI && window.WuxiaGmAI.isConfigured());
@@ -2140,7 +2140,20 @@
         menuToggle.textContent = "☰ 메뉴 열기";
       }
       const gmPanel = document.querySelector('[aria-label="자유 서술 및 NPC 대화 AI GM"]');
-      if (gmPanel) gmPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (gmPanel) {
+        gmPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+        const status = gmPanel.querySelector(".gm-ai-status");
+        if (status && window.WuxiaGmAI && typeof window.WuxiaGmAI.prepare === "function") {
+          status.textContent = "AI GM 연결을 확인하고 모델 준비를 시작합니다...";
+          window.WuxiaGmAI.prepare().then(result => {
+            status.textContent = result.provider === "cloudflare"
+              ? "Cloudflare 무료 AI 연결이 준비되었습니다. 별도 모델 다운로드는 필요하지 않습니다."
+              : "기기 내 AI 모델 다운로드 및 준비가 완료되었습니다. 이제 AI GM에게 말할 수 있습니다.";
+          }).catch(error => {
+            status.textContent = "AI GM 준비 실패: " + error.message;
+          });
+        }
+      }
     });
   }
 
