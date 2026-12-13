@@ -296,3 +296,22 @@
 - Torpil Studio의 인물 팩은 수작업·CC0 원본이라는 설명과 규모는 유의미하지만 유료이므로 프로젝트의 무지출 조건에 따라 구매·다운로드하지 않는다. 공개된 미리보기만 스타일 참고용으로 취급한다.
 - AI 보조 고지가 있는 Songshan Theme Pack 및 Xuanhuan Mood Art는 현대 동양 판타지풍이라도 기존 AI 이미지 금지 지시 때문에 제외한다. 유료이기도 한 자료는 무지출 조건으로 구매하지 않는다.
 - 357개 무기 팩, 50개 무기 팩 등 AI 보조 고지가 있는 최근 상품도 그림체가 적합해 보여도 제외한다.
+
+
+## 현대 2D 디지털 일러스트 후보 — 3차 수집분 (수작업 콘셉트 아트·초상화)
+
+| 임시 분류 | 작품/팩 | 출처 | 확인된 권리 상태 | 제작 방식·적합도·처리 |
+|---|---|---|---|---|
+| 남성 NPC 참고 | Fantasy Librarian Portrait (pennomi) | https://opengameart.org/content/fantasy-librarian-portrait | CC0 / Public Domain | 작가 설명상 GIMP와 Wacom 태블릿으로 직접 그린 1000×1500 디지털 페인팅. 단독 남성 판타지 초상. 서양 마법사풍 복식이라 M-11/M-12와 직접 일치하지 않지만 선화·채색 완성도 참고. AI 제작 여부는 원문에서 별도 언급되지 않아 미확인 |
+| 남성 NPC 참고 | Native Male — Concept Art (Zeldyn) | https://opengameart.org/content/native-male-concept-art | CC0 | 909.8 KB JPEG 단독 남성 캐릭터 콘셉트. 현대 디지털 컨셉 일러스트. 동양 무협 복식과 다르며 작가의 AI 미사용 여부 미확인. 참고 후보 |
+| 남성 NPC 참고 | Elf Male (Benalene) | https://opengameart.org/content/elf-male | CC0 | 단독 남성 캐릭터 콘셉트 PNG. 캐릭터 비율·실루엣 참고용. 서양 판타지 캐릭터이며 사용자 선호의 세련된 동양 무복과 차이가 큼. 제작 방식/AI 여부 미확인 |
+| 장소·환경 콘셉트 | Concept Art Studies Bundle 1 (Eon Cire, 13 studies) | https://opengameart.org/content/concept-art-studies-bundle-1 | CC0 | 작가가 직접 만든 13개 콘셉트 아트 스터디라고 명시. 섬 도시, 거리, 사원, 산악 신전, 숲 등. 현대 디지털 콘셉트 아트 자료로 배경 구도·색채 참고 가치 있음. 동양 무협풍 여부는 각 원본 이미지별 확인 필요 |
+| 인물·초상 자료원 | CC0 Portraits collection (Technopeasant curated list) | https://opengameart.org/content/cc0-portraits | 개별 링크마다 CC0 등 권리 별도 확인 | 단일 작품이 아닌 CC0 초상화 모음집/링크 목록. '30 Painted Portraits', 'Human male portrait', 'npc women02', 'Warrior Female — Concept Art' 등 개별 후보를 발굴하는 색인으로만 기록. 목록 전체를 1개 또는 수백 개 자산으로 계산하지 않음 |
+| 배경·환경 자료원 | CC0 Backgrounds collection (Technopeasant curated list) | https://opengameart.org/content/cc0-backgrounds | 개별 링크마다 권리 별도 확인 | 단일 작품이 아닌 배경 에셋 링크 모음. 회화형 배경·마을·도시·사원 후보를 추가 발굴하는 검색 색인. 픽셀·벡터·3D·사진 등은 개별적으로 걸러냄 |
+
+### 3차 수집분 메모
+
+- 이 묶음은 실제 사람이 태블릿/GIMP 등으로 제작한 현대 디지털 그림의 원본 페이지를 우선했다. 다만 오래된 자료는 생성형 AI 미사용 여부가 명시되지 않은 경우가 많으므로 AI 여부를 '미확인'으로 유지하고, 사용자의 AI 이미지 금지 조건에 맞춰 실제 적용 전에 추가 검증한다.
+- Concept Art Studies Bundle 1은 13개 스터디를 포함하지만, 개별 이미지가 실제 게임에 적합한지·중복인지 확인하기 전까지 13개 완성 배경 자산으로 확정하지 않는다.
+- CC0 Portraits 및 CC0 Backgrounds는 검색 색인일 뿐 실제 작품 후보 수로 세지 않는다. 각 연결 작품을 열어 제작 방식·AI 여부·라이선스·해상도를 하나씩 확인한다.
+- 현대 일러스트의 수량을 확보하기 어렵다는 이유로 사진·수묵화·역사화로 대체하지 않는다. 후보가 적으면 적은 대로 정확하게 보고한다.
