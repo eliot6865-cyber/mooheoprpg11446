@@ -86,12 +86,11 @@ ChatGPT가 제안하는 명령은 다음과 같은 개념적 형식으로 제한
 ## 구현 기록
 
 - 2026-12-13: 도움말 패널에 플레이어 공개 read model 기반 GM 컨텍스트 생성, JSON 명령 붙여넣기, 정본 버전/해시·세계 시각·기존 action allowlist 확인 후 로컬 엔진 실행, 실행 결과와 갱신된 공개 상태를 ChatGPT에 돌려주는 수동 핸드오프 UI를 추가했다. GM 컨텍스트에 26개 행동의 필수/선택 payload 필드 스키마와 판정 전 서술 금지 규칙을 포함해, 별도 대화에서도 명령 형식을 알 수 있게 했다. 이 UI는 자동 ChatGPT 연결이 아니며, 브라우저에서 사용자가 직접 복사·붙여넣기해야 한다.
-- 2026-12-13: 브라우저 종단 테스트에서 GM 컨텍스트 생성, 전체 GameState 미노출, 명령 allowlist 및 payload 검증, 잘못된 명령 거부 시 상태 불변을 통과했다. 전체 테스트 및 배포 컨테이너 검증도 통과한 실행 기록은 CI 완료 후 갱신한다.
+- 2026-12-13: GitHub Actions test run `49091814296` (commit `c2e70e9c074569e1c414baf50883a8a11cc883a1`)에서 브라우저 Worker/IndexedDB, GM 컨텍스트 생성, 전체 GameState 미노출, 명령 allowlist 및 payload 검증, 잘못된 명령 거부 시 상태 불변, 정적 사이트 빌드, Pyodide, 배포 컨테이너 smoke 및 전체 테스트가 모두 통과했다.
+- 2026-12-13: GitHub Pages deployment run `49091966532` (commit `f584a97c15a8de37ee3ca810597d74d1b1f36fcc`)의 build 및 deploy job이 모두 성공했다. 기존 `github-pages` 환경의 브랜치 제한으로 보이는 배포 전 단계 거부를 피하기 위해 별도 `beta-pages` 환경으로 분리했다. 공개 사이트 URL은 `https://eliot6865-cyber.github.io/mooheoprpg11446/`이다. 배포 성공은 확인했으나 iPhone Safari 실기기 검증은 아직 수행하지 않았다.
 
 ## 미완료 사항
 
-- 2026-12-13: 행동별 payload schema 검증을 추가했다. 26개 GM 행동 스키마가 Worker의 26개 플레이어 행동과 정확히 일치하며, 알 수 없는 필드와 잘못된 수량 타입을 거부한다. 브라우저 종단 테스트에서 GM 컨텍스트 생성, 전체 GameState 미노출, 미허용 action·추가 필드·잘못된 숫자 타입 거부 및 상태 불변을 검증하도록 확장했다. CI 결과 대기 중.
-- 공개 read model의 민감 정보 경계 감사.
-- Worker action allowlist 및 JSON schema 검증.
-- 브라우저 종단 테스트와 iOS Safari 실기기 테스트.
-- 공식 ChatGPT 자동 연결 방식의 무료 제공 범위 검증.
+- 2026-12-13: 행동별 payload schema 검증 완료. 26개 GM 행동 스키마가 Worker의 26개 플레이어 행동과 정확히 일치하며, 알 수 없는 필드와 잘못된 수량 타입을 거부한다. 브라우저 종단 테스트 통과.
+- 공개 read model의 민감 정보 경계는 기존 `player_views.py`와 `test_player_views.py`를 대조해 확인했다. 비공개 정보, 타 NPC의 내부 관계·일정, 미발견 기연의 위치/보상 등이 player read model에 그대로 포함되지 않도록 전용 projection과 회귀 테스트가 존재한다. 단, 실제 iPhone Safari에서 전달 흐름을 검증하는 단계는 남아 있다.
+- 공식 ChatGPT 자동 연결은 현재 Free 플랜에서 사용 가능한 비밀키 없는 경로를 확인하지 못했으므로, 비용 0원 제약을 유지하며 수동 핸드오프를 사용한다.
