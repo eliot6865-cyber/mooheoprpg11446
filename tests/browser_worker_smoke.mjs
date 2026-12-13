@@ -342,6 +342,8 @@ try {
   });
   await subpathPage.goto(`${baseUrl}/mooheop-mimic-beta/`, { waitUntil: "domcontentloaded" });
   await subpathPage.waitForFunction(() => Boolean(window.localEngineReady && window.localGameEngine));
+  await subpathPage.locator("#resume-existing-game").waitFor({ state: "visible", timeout: 60_000 });
+  await subpathPage.locator("#resume-existing-game").click();
   await subpathPage.waitForFunction(() => {
     const panel = document.querySelector("#player-data-panel");
     return panel && !panel.hidden;
@@ -380,6 +382,8 @@ try {
   });
   await page.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => Boolean(window.localEngineReady && window.localGameEngine));
+  await page.locator("#resume-existing-game").waitFor({ state: "visible", timeout: 60_000 });
+  await page.locator("#resume-existing-game").click();
   await page.waitForFunction(() => {
     const panel = document.querySelector("#player-data-panel");
     return Boolean(window.localEngineError) || (panel && !panel.hidden);
