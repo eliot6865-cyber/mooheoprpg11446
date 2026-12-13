@@ -638,7 +638,7 @@
 
     const scene = make("section", "game-scene", "");
     const sceneTop = make("div", "game-scene-topline", "");
-    sceneTop.append(make("span", "game-scene-kicker", "江湖 · 강호 여정"));
+    sceneTop.append(make("span", "game-scene-kicker", "강호의 세계"));
     sceneTop.append(make("span", "game-scene-clock", dashboard.world_clock?.datetime || "시각 정보 없음"));
     scene.append(sceneTop);
     scene.append(make("h3", "game-scene-title", location));
