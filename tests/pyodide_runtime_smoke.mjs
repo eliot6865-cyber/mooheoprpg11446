@@ -39,18 +39,40 @@ import json
 import sys
 from app.domain.models import GameState
 from app.services.session import GameSession
+from app.services.player_character_creation_actions import PlayerCharacterCreationActions
 
 initial = GameState()
 session = GameSession(initial)
 before = session.snapshot()
 after = session.advance_time(1, expected_world_tick=before.world_tick_shijin)
+assert after.world_tick_shijin == before.world_tick_shijin + 1
+
+# Exercise the existing canonical first-campaign workflow in WebAssembly.
+creation = PlayerCharacterCreationActions(session)
+draft_state = creation.create_draft(
+    background_id="wandering_martial_artist",
+    name="WASM 검증인",
+    age=20,
+    gender="남성",
+    expected_world_tick=after.world_tick_shijin,
+)
+draft = draft_state.character_creation_draft
+assert draft is not None
+confirmed = creation.confirm(expected_world_tick=draft_state.world_tick_shijin)
+assert confirmed.player is not None
+assert confirmed.world_state.get("initial_world_seed")
+player_view = session.read_player_view()
+assert player_view["character_sheet"]["identity"]["name"] == "WASM 검증인"
 
 json.dumps({
     "python": sys.version.split()[0],
     "platform": sys.platform,
     "before_tick": before.world_tick_shijin,
     "after_tick": after.world_tick_shijin,
-    "state_type": type(after).__name__,
+    "state_type": type(confirmed).__name__,
+    "player_created": confirmed.player is not None,
+    "npc_count": len(confirmed.npcs),
+    "player_view": player_view["character_sheet"]["identity"]["name"],
 })
 `);
 
