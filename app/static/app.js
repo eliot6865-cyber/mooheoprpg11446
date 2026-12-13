@@ -2149,9 +2149,15 @@
       const initialized = await waitForLocalEngine();
       const start = initialized.start;
       connection.textContent = "브라우저 로컬 엔진 연결";
-      pendingTitle.textContent = "로컬 캠페인 시작 준비";
-      pendingText.textContent = "정본 시작 시점은 " + start.gregorian.replace("T", " ") + " (" + start.shijin + "), " + start.dynasty + " " + start.emperor + " · " + start.reign + "입니다. 게임 상태와 저장은 이 기기에서 처리됩니다.";
-      pendingFootnote.textContent = "플레이 중에만 세계 시간이 진행됩니다. 같은 기기는 브라우저 저장을 사용하고, 다른 기기로 옮길 때는 세이브 파일을 사용합니다. 서버 계정이나 클라우드 동기화는 사용하지 않습니다.";
+      if (initialized.saveRecovery?.archived) {
+        pendingTitle.textContent = "기존 저장본을 안전하게 보관했습니다";
+        pendingText.textContent = "이전 저장본은 정본 규칙·세계 데이터 버전이 달라 자동으로 불러오지 않았습니다. 기존 기록은 이 기기의 보관 영역에 남겨 두었고, 현재 정본으로 새 시작 상태를 준비했습니다. 캐릭터 생성부터 진행해 주세요.";
+        pendingFootnote.textContent = "기존 저장본은 삭제하지 않았습니다. 새 캠페인을 시작하기 전에 저장본 내보내기로 별도 백업하는 것도 권장합니다.";
+      } else {
+        pendingTitle.textContent = "로컬 캠페인 시작 준비";
+        pendingText.textContent = "정본 시작 시점은 " + start.gregorian.replace("T", " ") + " (" + start.shijin + "), " + start.dynasty + " " + start.emperor + " · " + start.reign + "입니다. 게임 상태와 저장은 이 기기에서 처리됩니다.";
+        pendingFootnote.textContent = "플레이 중에만 세계 시간이 진행됩니다. 같은 기기는 브라우저 저장을 사용하고, 다른 기기로 옮길 때는 세이브 파일을 사용합니다. 서버 계정이나 클라우드 동기화는 사용하지 않습니다.";
+      }
     } catch (error) {
       connection.textContent = "로컬 게임 엔진 초기화 실패";
       pendingTitle.textContent = "게임 엔진을 시작하지 못했습니다.";
