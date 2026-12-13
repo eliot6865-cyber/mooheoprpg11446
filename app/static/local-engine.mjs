@@ -52,9 +52,25 @@ export class LocalGameEngine {
     await this.saveStore.open();
     const storedSave = resumeExisting ? await this.saveStore.load() : null;
     if (storedSave) {
-      const record = await decodeLocalSave(storedSave, this.metadata);
-      const snapshot = await this.request({ action: "import_save", record });
-      return { ...result, snapshot, resumed: true };
+      try {
+        const record = await decodeLocalSave(storedSave, this.metadata);
+        const snapshot = await this.request({ action: "import_save", record });
+        return { ...result, snapshot, resumed: true };
+      } catch (error) {
+        if (!/different canonical rules or world data/.test(error.message)) throw error;
+        // Keep the incompatible save intact in the archive before replacing the active slot.
+        const archivedKey = await this.saveStore.archive(storedSave);
+        await this.persistCurrentState();
+        return {
+          ...result,
+          resumed: false,
+          saveRecovery: {
+            archived: true,
+            archivedKey,
+            reason: "canonical-version-mismatch",
+          },
+        };
+      }
     }
     await this.persistCurrentState();
     return { ...result, resumed: false };
