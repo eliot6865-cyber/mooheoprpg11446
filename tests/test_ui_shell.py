@@ -124,6 +124,19 @@ def test_player_console_has_manual_refresh_and_canonical_time_actions():
     assert "플레이 상태를 새로 불러왔습니다." in script.text
 
 
+def test_additional_codex_and_personal_schedule_panels_use_safe_existing_read_models():
+    script = client.get("/static/app.js").text
+    assert '4: ["inventory"' in script
+    assert '7: ["character_sheet.martial_arts"' in script
+    assert '8: ["inventory"' in script
+    assert '9: ["travel_destinations"' in script
+    assert '15: ["messages"' in script
+    assert '21: ["player_schedule"' in script
+    assert '24: ["opportunity_journal"' in script
+    assert "장비 슬롯/장착 상태는 별도 정본 필드가 없어 추정하지 않습니다." in script
+    assert "NPC의 비공개 일정이나 내부 목표는 노출하지 않습니다." in script
+
+
 def test_player_panel_data_uses_only_matching_canonical_panels():
     script = client.get("/static/app.js").text
     assert '25: ["opportunity_journal"' in script
