@@ -285,6 +285,33 @@ try {
   assert.equal(ready, true, "Static test server did not start");
   browser = await browserType.launch({ headless: true });
   const browserContext = await browser.newContext({ acceptDownloads: true });
+  // Supply deterministic openly licensed portrait results so the browser test
+  // verifies the real rendering/cache path without depending on external search uptime.
+  await browserContext.route("https://api.openverse.org/v1/images/**", async route => {
+    const requestUrl = new URL(route.request().url());
+    const query = requestUrl.searchParams.get("q") || "";
+    if (!/portrait/i.test(query)) return route.continue();
+    const kind = /adult woman|\bfemale\b|\bwoman\b/i.test(query) ? "female"
+      : /elderly martial arts master/i.test(query) ? "elder"
+      : "male";
+    const title = kind === "female"
+      ? "Chinese wuxia webtoon elegant adult woman portrait manhua illustration"
+      : kind === "elder"
+        ? "Chinese wuxia manhua elderly martial arts master portrait hand drawn illustration"
+        : "Chinese wuxia webtoon calm mature adult male portrait manhua illustration";
+    await route.fulfill({ json: { results: [{
+      title, thumbnail: `https://assets.example.test/${kind}-portrait.png`,
+      foreign_landing_url: `https://images.example.test/source/${kind}`,
+      detail_url: `https://images.example.test/detail/${kind}`,
+      license: "by", license_version: "4.0",
+      license_url: "https://creativecommons.org/licenses/by/4.0/",
+      creator: "Browser smoke fixture", width: 1024, height: 1024, mature: false, tags: []
+    }] } });
+  });
+  await browserContext.route("https://assets.example.test/**", route => route.fulfill({
+    status: 200, contentType: "image/png",
+    body: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lWQAAAAASUVORK5CYII=", "base64")
+  }));
   let page = await browserContext.newPage();
   const pageErrors = [];
   const localApiRequests = [];
@@ -507,6 +534,17 @@ try {
   const expectedCodexEntries = await page.evaluate(async () => (await window.localGameEngine.readPlayerView()).character_codex?.length || 0);
   assert.equal(codexPortraitContainers, expectedCodexEntries,
     "Character codex entries did not receive portrait image containers");
+  await page.waitForFunction((expected) => {
+    const cards = [...document.querySelectorAll(".readable-item-art[aria-label='인물 초상화']")];
+    return cards.length === expected && cards.every(card => card.querySelector("img")
+      && card.querySelector("a[href^='https://images.example.test/source/']"));
+  }, expectedCodexEntries, { timeout: 30_000 });
+  const firstPortraitSet = await page.locator(".readable-item-art[aria-label='인물 초상화'] img").evaluateAll(images => images.map(image => image.src));
+  await page.locator("#panel-navigation").getByRole("button", { name: "종합 기록·통계", exact: true }).click();
+  await page.locator("#panel-navigation").getByRole("button", { name: "인물 도감", exact: true }).click();
+  await page.waitForFunction((expected) => [...document.querySelectorAll(".readable-item-art[aria-label='인물 초상화'] img")].length === expected, expectedCodexEntries);
+  const restoredPortraitSet = await page.locator(".readable-item-art[aria-label='인물 초상화'] img").evaluateAll(images => images.map(image => image.src));
+  assert.deepEqual(restoredPortraitSet, firstPortraitSet, "NPC portrait selection changed after navigating away from and back to the codex");
 
   // Verify the automatic cloud/local GM panel without downloading a model in CI.
   await page.locator("#panel-navigation").getByRole("button", { name: "도움말·게임 안내", exact: true }).click();
