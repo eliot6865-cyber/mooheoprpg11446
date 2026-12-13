@@ -1041,3 +1041,71 @@ def test_npc_retreat_requires_low_hp_and_an_existing_route(hp, include_route):
     assert result.npc_travels == []
     assert result.combat_encounters[0].status == "진행중"
     assert not any(event.event_type == "전투 결과" and event.result == "도주" for event in result.events)
+
+
+def test_last_capable_npc_in_group_retreats_after_allies_are_incapacitated():
+    from decimal import Decimal
+    from app.domain.models import GameState
+    from app.domain.npc_models import TravelRouteRecord, TravelSegmentRecord
+    from app.services.combat import start_combat_encounter
+
+    base = npc_attack_session().snapshot()
+    npc = base.npcs[0].model_copy(update={"hp": 20, "max_hp": 100})
+    ally = npc.model_copy(update={
+        "character_id": "fallen-ally",
+        "name": "전투 불능 아군",
+        "hp": 100,
+    })
+    state = base.model_copy(update={
+        "npcs": [npc, ally],
+        "combat_encounters": [],
+        "events": [],
+    })
+    state = start_combat_encounter(
+        state,
+        encounter_id="npc-group-retreat",
+        participant_ids=["npc", "fallen-ally", "player"],
+        turn_order=["npc", "fallen-ally", "player"],
+        side_by_participant={
+            "npc": "allies",
+            "fallen-ally": "allies",
+            "player": "opponents",
+        },
+        location_id="yard",
+        occurred_at="서기 900년 1월 2일 축시",
+        current_shijin=7,
+    )
+    fallen_ally = state.npcs[1].model_copy(update={"hp": 0})
+    route = TravelRouteRecord(
+        route_id="group-retreat-route",
+        origin_location_id="yard",
+        destination_location_id="safe-haven",
+        segments=[TravelSegmentRecord(
+            origin_location_id="yard",
+            destination_location_id="safe-haven",
+            distance_li=Decimal("20"),
+            travel_time_shijin=2,
+            travel_mode="도보",
+        )],
+    )
+    state = GameState.model_validate({
+        **state.model_dump(),
+        "npcs": [state.npcs[0].model_dump(), fallen_ally.model_dump()],
+        "travel_routes": [route.model_dump()],
+    })
+
+    result = PlayerCombatActions(GameSession(state)).take_npc_turn(
+        encounter_id="npc-group-retreat",
+        expected_world_tick=7,
+    )
+
+    encounter = result.combat_encounters[0]
+    assert encounter.status == "종료"
+    assert encounter.winner_side_id == "opponents"
+    assert result.combat_actions == []
+    assert result.npc_travels[-1].npc_id == "npc"
+    retreat_event = next(
+        event for event in result.events
+        if event.event_type == "전투 결과" and event.result == "도주"
+    )
+    assert retreat_event.conditions["retreat_threshold_percent"] == 20
