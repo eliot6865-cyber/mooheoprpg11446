@@ -764,7 +764,7 @@ def test_authenticated_item_gift_requires_player_ownership_and_same_location(mon
 def test_item_gift_rejects_non_colocated_recipient_and_nonowned_item(monkeypatch):
     from fastapi.testclient import TestClient
     import app.main as main_module
-    from app.domain.models import CharacterRecord, GameState, ItemRecord
+    from app.domain.models import CharacterRecord, EventRecord, GameState, ItemRecord
     from app.services.account_runtime import AccountSessionRegistry
     from app.services import kakao_auth
 
