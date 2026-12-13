@@ -74,6 +74,13 @@
   const familyCreateControls = document.getElementById("family-create-controls");
   const familyCreateForm = document.getElementById("family-create-form");
   const familyCreateResult = document.getElementById("family-create-result");
+  const injuryControls = document.getElementById("injury-controls");
+  const injuryConditionForm = document.getElementById("injury-condition-form");
+  const injuryBeginTreatmentForm = document.getElementById("injury-begin-treatment-form");
+  const injuryTreatmentTarget = document.getElementById("injury-treatment-target");
+  const injuryTreatmentCondition = document.getElementById("injury-treatment-condition");
+  const injuryBeginTarget = document.getElementById("injury-begin-target");
+  const injuryActionResult = document.getElementById("injury-action-result");
   const combatControls = document.getElementById("combat-controls");
   const trainingControls = document.getElementById("training-controls");
   const playerDeathControls = document.getElementById("player-death-controls");
@@ -241,6 +248,57 @@
     }
   }
 
+  function populateInjuryTreatmentOptions() {
+    if (!injuryTreatmentTarget || !injuryTreatmentCondition || !injuryBeginTarget) return;
+    const injuries = playerReadModel?.character_sheet?.condition?.injuries || [];
+    const active = injuries.filter((injury) => injury && injury.injury_id && injury.status === "진행중");
+    const previousTarget = injuryTreatmentTarget.value;
+    const previousBegin = injuryBeginTarget.value;
+    const makeOption = (value, label) => {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = label;
+      return option;
+    };
+    injuryTreatmentTarget.replaceChildren(makeOption("", "진행 중인 부상 선택"));
+    injuryBeginTarget.replaceChildren(makeOption("", "진행 중인 부상 선택"));
+    active.forEach((injury) => {
+      const label = `${injury.name || injury.injury_id} · ${injury.severity || "심각도 미상"}`;
+      injuryTreatmentTarget.append(makeOption(injury.injury_id, label));
+      const satisfied = new Set(injury.satisfied_treatment_conditions || []);
+      const prerequisites = injury.treatment_conditions || [];
+      const allSatisfied = prerequisites.length > 0 && prerequisites.every((item) => satisfied.has(item));
+      if (allSatisfied) injuryBeginTarget.append(makeOption(injury.injury_id, label));
+    });
+    if (active.some((injury) => injury.injury_id === previousTarget)) {
+      injuryTreatmentTarget.value = previousTarget;
+    }
+    if ([...injuryBeginTarget.options].some((option) => option.value === previousBegin)) {
+      injuryBeginTarget.value = previousBegin;
+    }
+    populateSelectedInjuryConditions();
+  }
+
+  function populateSelectedInjuryConditions() {
+    if (!injuryTreatmentCondition || !injuryTreatmentTarget) return;
+    const injury = (playerReadModel?.character_sheet?.condition?.injuries || [])
+      .find((item) => item?.injury_id === injuryTreatmentTarget.value);
+    const satisfied = new Set(injury?.satisfied_treatment_conditions || []);
+    const conditions = (injury?.treatment_conditions || []).filter((item) => !satisfied.has(item));
+    injuryTreatmentCondition.replaceChildren();
+    const placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = conditions.length ? "수행할 치료 조건 선택" : "남은 치료 조건 없음";
+    injuryTreatmentCondition.append(placeholder);
+    conditions.forEach((condition) => {
+      const option = document.createElement("option");
+      option.value = condition;
+      option.textContent = condition;
+      injuryTreatmentCondition.append(option);
+    });
+    injuryTreatmentCondition.disabled = conditions.length === 0;
+  }
+
   function renderPlayerPanel(index) {
     if (!playerReadModel && index !== 16 && index !== 28) return;
     const entry = playerPanelData[index];
@@ -255,11 +313,13 @@
       [helpPanelControls, combatControls, trainingControls, playerRecoveryControls,
         playerTravelControls, playerOpportunityControls, questAcceptControls,
         questCompleteControls, questClaimControls, informationShareControls,
-        currencyGiftControls, familyCreateControls].forEach(node => { if (node) node.hidden = true; });
+        currencyGiftControls, familyCreateControls, injuryControls].forEach(node => { if (node) node.hidden = true; });
       playerDataPanel.hidden = false;
       return;
     }
     playerDataTitle.textContent = panels[index][0];
+    injuryControls.hidden = index !== 2;
+    if (index === 2) populateInjuryTreatmentOptions();
     playerRecoveryControls.hidden = index !== 21;
     playerTravelControls.hidden = index !== 19;
     playerOpportunityControls.hidden = index !== 25;
@@ -541,6 +601,69 @@
       campaignCreateResult.textContent = `캐릭터 생성 실패: ${error.message}`;
     } finally {
       campaignCreateSubmit.disabled = Boolean(characterCreationDraft);
+    }
+  });
+
+  injuryTreatmentTarget.addEventListener("change", populateSelectedInjuryConditions);
+
+  injuryConditionForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!injuryConditionForm.reportValidity() || !playerReadModel) return;
+    const injuryId = injuryTreatmentTarget.value;
+    const condition = injuryTreatmentCondition.value;
+    const expectedWorldTick = playerReadModel.dashboard.world_clock.tick;
+    injuryActionResult.textContent = "현지 의원의 치료 조건 수행 여부를 확인하는 중...";
+    const submit = injuryConditionForm.querySelector("button[type='submit']");
+    submit.disabled = true;
+    try {
+      const response = await fetch("/api/v1/player/actions/injuries/record-treatment-condition", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({
+          injury_id: injuryId,
+          condition,
+          expected_world_tick: expectedWorldTick
+        })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(typeof result.detail === "string" ? result.detail : JSON.stringify(result.detail));
+      playerReadModel = result.player;
+      populateInjuryTreatmentOptions();
+      renderPlayerPanel(currentPanelIndex);
+      injuryActionResult.textContent = `치료 조건 기록 완료: ${condition}. 부상은 아직 치료 중이 아닙니다.`;
+    } catch (error) {
+      injuryActionResult.textContent = `치료 조건 기록 실패: ${error.message}`;
+    } finally {
+      submit.disabled = false;
+    }
+  });
+
+  injuryBeginTreatmentForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!injuryBeginTreatmentForm.reportValidity() || !playerReadModel) return;
+    const injuryId = injuryBeginTarget.value;
+    const expectedWorldTick = playerReadModel.dashboard.world_clock.tick;
+    injuryActionResult.textContent = "치료 선결 조건의 서버 사건 증거를 확인하는 중...";
+    const submit = injuryBeginTreatmentForm.querySelector("button[type='submit']");
+    submit.disabled = true;
+    try {
+      const response = await fetch("/api/v1/player/actions/injuries/begin-treatment", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ injury_id: injuryId, expected_world_tick: expectedWorldTick })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(typeof result.detail === "string" ? result.detail : JSON.stringify(result.detail));
+      playerReadModel = result.player;
+      populateInjuryTreatmentOptions();
+      renderPlayerPanel(currentPanelIndex);
+      injuryActionResult.textContent = "치료가 시작되었습니다. 실제 회복량과 기간은 별도 정본 판정이 필요합니다.";
+    } catch (error) {
+      injuryActionResult.textContent = `치료 시작 실패: ${error.message}`;
+    } finally {
+      submit.disabled = false;
     }
   });
 
