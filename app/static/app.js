@@ -362,7 +362,8 @@
         if (command.format !== "wuxia-rpg-gm-command" || command.format_version !== 1) {
           throw new Error("지원하지 않는 GM 명령 형식입니다.");
         }
-        if (command.rule_version !== metadata.rule_version || command.world_version !== metadata.world_version) {
+        if (command.rule_version !== metadata.rule_version || command.world_version !== metadata.world_version
+            || command.rules_hash !== metadata.rules_hash) {
           throw new Error("정본 또는 세계 버전이 현재 게임과 다릅니다. 새 컨텍스트를 생성하세요.");
         }
         if (!Number.isInteger(command.expected_world_tick) || command.expected_world_tick !== currentTick) {
@@ -384,7 +385,6 @@
           expected_world_tick: currentTick
         });
         playerReadModel = await window.localGameEngine.readPlayerView();
-        renderPlayerPanel(currentPanelIndex);
         const handback = {
           format: "wuxia-rpg-gm-result",
           format_version: 1,
