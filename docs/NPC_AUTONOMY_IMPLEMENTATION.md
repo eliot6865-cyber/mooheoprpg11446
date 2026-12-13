@@ -396,3 +396,11 @@
 - 플레이어가 해당 전투의 유효한 상대라면 기존 플레이어 명시 응답 흐름을 그대로 우선한다. NPC-only 전투에만 취약 대상 우선 선택을 적용한다.
 - 테스트는 NPC-only 다인 전투에서 낮은 HP 상대를 실제 공격 대상으로 선택하는지 검증한다.
 - 검증: GitHub Actions run `49061091104`: **1,156 passed / 0 failed**; JS syntax, Docker build, container startup and `/health` smoke test 통과.
+
+
+## NPC 자율 전투의 후퇴 판정 (2026-12-13)
+
+- NPC가 단독 전투 중이고 현재 HP가 최대 HP의 20% 이하이며 현재 위치에서 출발하는 기존 이동 경로가 있으면 해당 NPC의 차례에 후퇴한다. incapacitated NPC는 후퇴하지 않는다.
+- 후보 경로 중 이동 시간이 가장 짧은 경로를 택하고, 동률은 route_id 사전순으로 결정한다. 전투 기록은 종료/상대 측 승리로 갱신하고 `전투 결과` 사건에 도주·HP·임계값·경로·목적지를 기록한 뒤 기존 `start_npc_travel`을 호출한다.
+- 다수 인원이 남은 아군 측, 이동 경로 부재, HP가 임계값 초과인 경우에는 자동 후퇴하지 않고 기존 전투 행동을 계속한다. 포로·항복·구금 상태 데이터와 처리는 아직 없어 항복은 구현하지 않는다.
+- 검증: GitHub Actions run `49062103165`: **1,159 passed / 0 failed**; JavaScript syntax, Docker build, container startup and `/health` smoke test 통과.
