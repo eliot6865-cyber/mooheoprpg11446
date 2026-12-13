@@ -114,6 +114,10 @@
       if (JSON.stringify(compact).length <= 3_800) break;
       if (Array.isArray(compact[key])) compact[key] = compact[key].slice(-2);
     }
+    for (const key of ["public_rumors", "opportunity_journal", "known_information", "quest_board", "quest_journal", "relationships", "faction_codex", "player_schedule", "player_travel", "travel_destinations", "direct_travel_destinations", "combat_preparation"]) {
+      if (JSON.stringify(compact).length <= 3_800) break;
+      delete compact[key];
+    }
     return compact;
   }
   function compactCommandContract(contract) {
@@ -144,6 +148,15 @@
       command_contract: compactCommandContract(payload.command_contract)
     };
     if (payload.mode === "resolution") userContent.engine_result = payload.engine_result;
+    const removableStateFields = ["public_rumors", "opportunity_journal", "known_information", "quest_board", "quest_journal", "relationships", "faction_codex", "player_schedule", "player_travel", "travel_destinations", "direct_travel_destinations", "combat_preparation"];
+    for (const key of removableStateFields) {
+      if (JSON.stringify(userContent).length <= 5_600) break;
+      delete userContent.player_visible_state[key];
+    }
+    while (JSON.stringify(userContent).length > 5_600 && userContent.conversation_history.length > 1) userContent.conversation_history.shift();
+    if (JSON.stringify(userContent).length > 5_600) userContent.continuity_summary = userContent.continuity_summary.slice(-250);
+    if (JSON.stringify(userContent).length > 5_600) userContent.player_input = userContent.player_input.slice(0, 700);
+    if (JSON.stringify(userContent).length > 5_600) throw new Error("기기 내 AI에 전달할 공개 문맥이 너무 큽니다. 최신 장면을 줄여 다시 시도해 주세요.");
     const result = await instance.chat.completions.create({
       messages: [{ role: "system", content: systemPrompt }, { role: "user", content: JSON.stringify(userContent) }],
       response_format: { type: "json_object" },
