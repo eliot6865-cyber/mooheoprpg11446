@@ -1324,13 +1324,20 @@
         const faction=String(person?.sect||person?.faction||person?.clan||person?.organization||"");
         const weapon=String(person?.weapon||person?.preferred_weapon||person?.weapon_type||"");
         const female=/여|female|woman/i.test(gender);
+        const age=Number(person?.age||person?.age_years||person?.years_old||0);
+        const elder=age>=60||/원로|장문인|노승|노고수|태상|elder|senior master|abbot/i.test(role);
+        const styleQuery=elder
+          ? "Chinese wuxia manhua elderly martial arts master portrait hand drawn mature face varied hair and beard plain background"
+          : female
+            ? "Chinese wuxia webtoon elegant adult woman portrait refined purple blue hanfu delicate ornaments hand drawn clean line art plain background"
+            : "Chinese wuxia webtoon calm mature adult male portrait refined blue white teal hanfu hand drawn clean line art plain background";
         const queries=[
+          styleQuery+" "+name,
           "Chinese wuxia manhua webtoon game character portrait hand drawn illustration "+name+" single character plain background",
           "Chinese martial arts webtoon comic character design "+name+" portrait illustration",
           "Chinese wuxia RPG 2D game concept art hand painted character portrait "+name,
           [faction,role,weapon,female?"female":"male","Chinese historical martial arts character illustration"].filter(Boolean).join(" "),
-          [role,weapon,female?"Chinese woman":"Chinese man","traditional Chinese martial arts painting"].filter(Boolean).join(" "),
-          female?"Chinese female warrior traditional costume portrait painting":"Chinese male warrior traditional costume portrait painting"
+          [role,weapon,female?"Chinese woman":"Chinese man","traditional Chinese martial arts illustration"].filter(Boolean).join(" ")
         ];
         photo=await findOpenverseIllustration(queries.map(q=>q+" wuxia character illustration manhua game concept art"),page=>scoreCharacterImage(page,person),35);
         if (!photo) photo=await findCommonsIllustration(queries,page=>scoreCharacterImage(page,person),20);
