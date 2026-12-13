@@ -810,6 +810,22 @@
             break;
           } catch { /* Try the next historical search phrase. */ }
         }
+        if (!photo && /목봉|봉|곤|staff/i.test(label + type)) {
+          photo = {
+            src:"https://static.wixstatic.com/media/100ca7_074fb6e0f1974b2fa44f8288bc92bf87~mv2.jpg/v1/fill/w_980%2Ch_903%2Cal_c%2Cq_85%2Cusm_0.66_1.00_0.01%2Cenc_avif%2Cquality_auto/100ca7_074fb6e0f1974b2fa44f8288bc92bf87~mv2.jpg",
+            page:"https://www.shaolinwushu.com/post/shaolin-staff-weapons",
+            title:"소림 승려의 전통 봉 무기 사진",
+            license:"원문 출처 참조"
+          };
+        }
+        if (!photo && /검|도|sword|blade|jian/i.test(label + type)) {
+          photo = {
+            src:"https://upload.wikimedia.org/wikipedia/commons/6/61/Han_Bronze_Jian_%28Sword%29_%2811867372145%29.jpg",
+            page:"https://commons.wikimedia.org/wiki/File:Han_Bronze_Jian_(Sword)_(11867372145).jpg",
+            title:"한대 청동 검",
+            license:"Wikimedia Commons 출처 참조"
+          };
+        }
         if (!photo) throw new Error("historical image not found");
         itemImageCache.set(key,photo);
         try { localStorage.setItem(key,JSON.stringify(photo)); } catch {}
