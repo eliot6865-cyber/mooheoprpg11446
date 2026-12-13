@@ -412,3 +412,131 @@ def test_canonical_world_clock_automatically_expires_overdue_quest_participation
     assert updated.events[-1].event_type == "퀘스트 참여 결과"
     assert updated.events[-1].result == "기한 만료"
     assert updated.events[-1].occurred_at == "서기 900년 1월 2일 축시"
+
+def test_untreated_complication_worsens_by_severity_interval_and_records_each_transition():
+    state = GameState(
+        player=CharacterRecord(
+            character_id="player",
+            name="주인공",
+            hp=100,
+            max_hp=100,
+            injuries=[{
+                "injury_id": "bleeding-torso",
+                "name": "출혈성 몸통 부상",
+                "severity": "경미",
+                "body_part": "몸통",
+                "effects": {"complication": "출혈"},
+                "status": "진행중",
+                "occurred_at_shijin": 0,
+            }],
+        ),
+        world_tick_shijin=0,
+    )
+    before_first_worsening = advance_world_time_on_canonical_calendar(
+        state, elapsed_shijin=11, world_preconditions_by_tick={},
+    )
+    assert before_first_worsening.player.injuries[0]["severity"] == "경미"
+    assert before_first_worsening.player.injuries[0]["last_worsened_at_shijin"] is None
+    first = advance_world_time_on_canonical_calendar(
+        before_first_worsening, elapsed_shijin=1, world_preconditions_by_tick={},
+    )
+    assert first.player.injuries[0]["severity"] == "중상"
+    assert first.player.injuries[0]["last_worsened_at_shijin"] == 12
+    assert first.player.injuries[0]["incapacitated"] is False
+    second = advance_world_time_on_canonical_calendar(
+        first, elapsed_shijin=8, world_preconditions_by_tick={},
+    )
+    assert second.player.injuries[0]["severity"] == "중증"
+    assert second.player.injuries[0]["last_worsened_at_shijin"] == 20
+    assert second.player.injuries[0]["incapacitated"] is True
+    worsening_events = [event for event in second.events if event.event_type == "부상 악화"]
+    assert len(worsening_events) == 2
+    assert worsening_events[0].conditions["severity_after"] == "중상"
+    assert worsening_events[1].conditions["severity_after"] == "중증"
+
+
+def test_internal_and_organ_complications_use_slower_worsening_intervals():
+    internal = GameState(
+        player=CharacterRecord(
+            character_id="player", name="주인공", hp=100, max_hp=100,
+            injuries=[{
+                "injury_id": "internal",
+                "name": "내상",
+                "severity": "경미",
+                "effects": {"complication": "내상"},
+                "status": "진행중",
+                "occurred_at_shijin": 0,
+            }],
+        ),
+        world_tick_shijin=0,
+    )
+    internal = advance_world_time_on_canonical_calendar(
+        internal, elapsed_shijin=17, world_preconditions_by_tick={},
+    )
+    assert internal.player.injuries[0]["severity"] == "경미"
+    internal = advance_world_time_on_canonical_calendar(
+        internal, elapsed_shijin=1, world_preconditions_by_tick={},
+    )
+    assert internal.player.injuries[0]["severity"] == "중상"
+
+    organ = GameState(
+        player=CharacterRecord(
+            character_id="player", name="주인공", hp=100, max_hp=100,
+            injuries=[{
+                "injury_id": "organ",
+                "name": "장기 손상",
+                "severity": "경미",
+                "effects": {"complication": "장기 손상"},
+                "status": "진행중",
+                "occurred_at_shijin": 0,
+            }],
+        ),
+        world_tick_shijin=0,
+    )
+    organ = advance_world_time_on_canonical_calendar(
+        organ, elapsed_shijin=23, world_preconditions_by_tick={},
+    )
+    assert organ.player.injuries[0]["severity"] == "경미"
+    organ = advance_world_time_on_canonical_calendar(
+        organ, elapsed_shijin=1, world_preconditions_by_tick={},
+    )
+    assert organ.player.injuries[0]["severity"] == "중상"
+
+
+def test_treatment_in_progress_pauses_complication_worsening():
+    state = GameState(
+        player=CharacterRecord(
+            character_id="player", name="주인공", hp=100, max_hp=100,
+            injuries=[{
+                "injury_id": "treated-bleeding",
+                "name": "치료 중인 출혈",
+                "severity": "경미",
+                "effects": {"complication": "출혈"},
+                "status": "치료중",
+                "occurred_at_shijin": 0,
+            }],
+        ),
+        world_tick_shijin=0,
+    )
+    updated = advance_world_time_on_canonical_calendar(
+        state, elapsed_shijin=24, world_preconditions_by_tick={},
+    )
+    assert updated.player.injuries[0]["severity"] == "경미"
+    assert updated.player.injuries[0]["last_worsened_at_shijin"] is None
+    assert not [event for event in updated.events if event.event_type == "부상 악화"]
+
+
+def test_injury_worsening_timestamp_cannot_precede_injury_occurrence():
+    with pytest.raises(ValueError, match="cannot precede injury occurrence"):
+        CharacterRecord(
+            character_id="player", name="주인공", hp=100, max_hp=100,
+            injuries=[{
+                "injury_id": "invalid-time",
+                "name": "잘못된 시간",
+                "severity": "경미",
+                "effects": {"complication": "출혈"},
+                "status": "진행중",
+                "occurred_at_shijin": 10,
+                "last_worsened_at_shijin": 9,
+            }],
+        )
