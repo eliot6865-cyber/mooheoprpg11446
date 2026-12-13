@@ -895,7 +895,7 @@
         else delete payload.opponent_ids;
       }
       if (formId === "combat-response-form") {
-        for (const field of ["martial_art_id", "technique_id"]) {
+        for (const field of ["martial_art_id", "technique_id", "counter_martial_art_id", "counter_technique_id"]) {
           if (!String(payload[field] || "").trim()) delete payload[field];
         }
       }
