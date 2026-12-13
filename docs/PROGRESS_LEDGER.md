@@ -881,3 +881,10 @@
 - 세계 시계 진행 시 일정 처리 후 NPC 적대 전투를 개시하고 기존 NPC 전투 턴 처리에 넘긴다. 회귀 테스트는 기준 경계값, 공개 근거, 무효 값, 장소/생존 조건, 세계 시계 연동을 확인한다.
 - 검증: GitHub Actions run `49060747460`, commit `3050c36fb0c296263858c4f3be66f12a22adf3ab`: **1,155 passed / 0 failed**; browser JavaScript syntax, Docker build, container startup and `/health` smoke test 통과.
 - 6단계 NPC 자율성·기연·이동 93→94%. 단계별 **100/95/95/90/99/94/95/75/88/66**, 동일 가중 전체 **89.7%**. 자동 전투 개시는 연결했지만 전술 목표 선택·도주/항복, 장기 정보전·성격/자원 기반 목표 및 NPC 성장 잔여로 단계 완료는 아니다. `playable_beta=false` 유지.
+
+
+## 2026-12-13 NPC 전투의 취약 대상 우선 선택
+
+- NPC-only 다인 전투에서 공격 NPC가 살아 있는 적 중 현재 HP가 가장 낮은 대상을 우선 선택하도록 했다. 동률은 character_id로 고정한다. 플레이어가 유효한 상대인 경우 기존 명시적 방어 응답 흐름은 유지한다.
+- 검증: GitHub Actions run `49061091104`, commit `58b159f39f68a7045f581dc1f08c9c84ca09d642`: **1,156 passed / 0 failed**; browser JS syntax, Docker build, container startup and `/health` smoke test 통과.
+- 5단계 전투·무공은 기존 99%를 유지한다. NPC 전술 선택의 이 하위 동작은 연결됐지만 무공별 전술 평가·도주·항복 등 잔여가 있어 완료로 계산하지 않는다. 전체 진행률 89.7%, `playable_beta=false` 유지.
