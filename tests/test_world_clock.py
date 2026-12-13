@@ -605,3 +605,30 @@ def test_complication_worsening_refreshes_treatment_prerequisites_without_losing
         "의원의 진찰", "응급 처치", "장기 손상 진찰", "기혈 안정 처치", "특별한 증거",
     ]
     assert injury["satisfied_treatment_conditions"] == ["의원의 진찰", "기혈 안정 처치"]
+
+def test_injury_created_during_world_advance_begins_upkeep_on_the_following_shijin():
+    state = GameState(
+        player=CharacterRecord(
+            character_id="player", name="주인공", hp=100, max_hp=100,
+            injuries=[{
+                "injury_id": "fresh-bleeding",
+                "name": "새 출혈",
+                "severity": "중상",
+                "body_part": "왼팔",
+                "effects": {"complication": "출혈", "hp_per_shijin": -1},
+                "status": "진행중",
+                "occurred_at_shijin": 1,
+            }],
+        ),
+        world_tick_shijin=0,
+    )
+    occurrence_tick = advance_world_time_on_canonical_calendar(
+        state, elapsed_shijin=1, world_preconditions_by_tick={},
+    )
+    assert occurrence_tick.player.hp == 100
+    assert not [event for event in occurrence_tick.events if event.event_type == "부상 효과"]
+    next_tick = advance_world_time_on_canonical_calendar(
+        occurrence_tick, elapsed_shijin=1, world_preconditions_by_tick={},
+    )
+    assert next_tick.player.hp == 99
+    assert len([event for event in next_tick.events if event.event_type == "부상 효과"]) == 1
