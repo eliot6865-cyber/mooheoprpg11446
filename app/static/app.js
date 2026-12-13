@@ -1974,8 +1974,8 @@
       playerReadModel = result.player;
       const labels = { rest: "일반 휴식", sleep: "수면", meditation: "집중 좌공" };
       const character = playerReadModel.dashboard.character;
-      playerRecoveryResult.textContent = labels[result.activity] + " " + result.elapsed_shijin + "시진 완료 · HP " + character.hp + "/" + character.max_hp + " · MP " + character.mp + "/" + character.max_mp + " · " + playerReadModel.dashboard.world_clock.datetime;
       renderPlayerPanel(currentPanelIndex);
+      playerRecoveryResult.textContent = labels[result.activity] + " " + result.elapsed_shijin + "시진 완료 · HP " + character.hp + "/" + character.max_hp + " · MP " + character.mp + "/" + character.max_mp + " · " + playerReadModel.dashboard.world_clock.datetime;
     } catch (error) { playerRecoveryResult.textContent = "활동 실패: " + error.message; }
     finally { submit.disabled = false; }
   });
