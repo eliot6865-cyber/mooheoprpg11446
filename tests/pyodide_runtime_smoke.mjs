@@ -34,21 +34,26 @@ for (const filePath of pythonFiles) {
 
 pyodide.runPython('import sys; sys.path.insert(0, "/home/pyodide")');
 
-const output = await pyodide.runPythonAsync(`
+let output;
+try {
+  output = await pyodide.runPythonAsync(`
 import json
 import sys
 from app.domain.models import GameState
 from app.services.session import GameSession
 from app.services.player_character_creation_actions import PlayerCharacterCreationActions
 
+print("Pyodide smoke: import completed")
 initial = GameState()
 session = GameSession(initial)
+print("Pyodide smoke: empty session created")
 before = session.snapshot()
 after = session.advance_time(1, expected_world_tick=before.world_tick_shijin)
 assert after.world_tick_shijin == before.world_tick_shijin + 1
 
 # Exercise the existing canonical first-campaign workflow in WebAssembly.
 creation = PlayerCharacterCreationActions(session)
+print("Pyodide smoke: character action service imported")
 draft_state = creation.create_draft(
     background_id="wandering_martial_artist",
     name="WASM 검증인",
@@ -56,9 +61,11 @@ draft_state = creation.create_draft(
     gender="남성",
     expected_world_tick=after.world_tick_shijin,
 )
+print("Pyodide smoke: draft created")
 draft = draft_state.character_creation_draft
 assert draft is not None
 confirmed = creation.confirm(expected_world_tick=draft_state.world_tick_shijin)
+print("Pyodide smoke: canonical campaign seeded")
 assert confirmed.player is not None
 assert confirmed.world_state.get("initial_world_seed")
 player_view = session.read_player_view()
@@ -75,6 +82,11 @@ json.dumps({
     "player_view": player_view["character_sheet"]["identity"]["name"],
 })
 `);
+} catch (error) {
+  console.error("Pyodide engine smoke failed:", error?.message || String(error));
+  console.error(error?.stack || "No JavaScript stack was provided");
+  throw error;
+}
 
 const result = JSON.parse(output);
 assert.equal(result.platform, "emscripten");
