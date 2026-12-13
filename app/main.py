@@ -782,15 +782,29 @@ def claim_player_quest_item_reward(payload: ClaimQuestItemRewardRequest, request
         status_code = 409 if "world clock changed" in str(exc) else 422
         raise HTTPException(status_code=status_code, detail=str(exc)) from exc
     player_id = state.player.character_id
-    claim = next(
+    quest = next(item for item in state.quests if item.quest_id == payload.quest_id)
+    reward_ids = set(quest.rewards.get("item_reward_definition_ids", [])) if isinstance(quest.rewards, dict) else set()
+    claims = [
         item.model_dump()
-        for item in reversed(state.quest_item_reward_claims)
-        if item.quest_id == payload.quest_id and item.character_id == player_id
-    )
-    item = next((item.model_dump() for item in state.items if item.item_id == claim["item_id"]), None)
+        for item in state.quest_item_reward_claims
+        if item.quest_id == payload.quest_id
+        and item.character_id == player_id
+        and item.reward_definition_id in reward_ids
+    ]
+    claimed_item_ids = {item["item_id"] for item in claims if item["item_id"] is not None}
+    items = [
+        item.model_dump()
+        for item in state.items
+        if item.item_id in claimed_item_ids
+    ]
+    # Keep the singular fields for clients that still consume the original one-pool response.
+    claim = claims[0] if len(claims) == 1 else None
+    item = items[0] if len(items) == 1 else None
     return {
         "claimed": True,
         "quest_id": payload.quest_id,
+        "claims": claims,
+        "items": items,
         "claim": claim,
         "item": item,
         "persistence": "sqlite_autosave_unverified_restore_gated",
