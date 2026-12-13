@@ -239,11 +239,17 @@ def _advance_shijin_injury_effects(state: GameState, *, first_tick: int, last_ti
                 severity_before = injury.severity
                 complication_before = complication
                 hp_per_shijin_before = hp_delta
-                complication_after, hp_per_shijin_after = complication_effects_for_injury(
-                    injury.body_part,
-                    severity_after,
-                    has_known_vitals=character.hp is not None and character.max_hp is not None,
-                )
+                complication_after = complication_before
+                hp_per_shijin_after = hp_per_shijin_before
+                if injury.body_part is not None:
+                    derived_complication, derived_hp_per_shijin = complication_effects_for_injury(
+                        injury.body_part,
+                        severity_after,
+                        has_known_vitals=character.hp is not None and character.max_hp is not None,
+                    )
+                    if derived_complication is not None:
+                        complication_after = derived_complication
+                        hp_per_shijin_after = derived_hp_per_shijin
                 updated_effects = dict(injury.effects)
                 if complication_after is None:
                     updated_effects.pop("complication", None)
