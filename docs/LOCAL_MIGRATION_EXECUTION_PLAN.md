@@ -109,3 +109,15 @@
 - 세계 시간은 Worker 자체 타이머가 아니라 명시적인 `advanceTime` 요청으로만 진행한다. UI가 활성 플레이 중에만 호출하도록 연결할 예정이며, 오프라인 경과 시간을 계산하는 로직은 없다.
 - CI에서 정적 엔진 패키징과 Worker/클라이언트 JavaScript 구문 검사를 수행한다. Pyodide smoke test는 기존 Python `GameSession`과 캐릭터 생성/초기 세계 생성의 실제 실행을 확인한다.
 - 현재 Worker/클라이언트는 브라우저 엔진 기반층이다. 기존 29개 패널 및 행동 UI는 아직 이 Worker에 연결되지 않았고, 브라우저 IndexedDB/localStorage 저장, 파일 세이브, 브라우저 종단 테스트도 미완료다. 따라서 서버/Kakao 경로는 유지한다.
+
+
+## 2026-12-13 로컬 엔진 자동 저장 및 세이브 파일 1차 연결
+
+- `scripts/build_browser_engine.py`는 56개 기존 Python 소스 파일을 정적 배포용 엔진 디렉터리로 패키징하고, 정본 7개 문서와 승인 부록의 SHA-256을 계산해 런타임 manifest에 포함한다. 원본 `app/` 코드만 진실 원천으로 유지한다.
+- Pyodide Worker는 기존 Python `GameSession`, 캐릭터 생성 서비스, 정본 초기 세계 생성 및 세계 시계를 실행한다. Worker 요청은 직렬 큐로 처리한다.
+- 로컬 저장은 IndexedDB의 활성 세이브 레코드를 사용한다. 지원된 상태 변경 후 세이브 레코드를 자동 생성하고 저장하며, 재실행 시 현재 규칙 해시와 버전이 일치하는 저장본을 검증해 복원한다.
+- 파일 형식 `wuxia-rpg-local-save` v1은 `SaveRecord`와 정본 버전/해시를 담고 SHA-256 체크섬을 포함한다. 체크섬은 우발적 손상 검출용이며 파일의 진위나 치트 방지를 증명하지 않는다.
+- 가져오기는 JS 체크섬/메타데이터 검사 후 Python `SaveRecord`·`GameState` 검증을 거친다. 검증이 끝나기 전 Worker의 활성 세션을 교체하지 않는다. IndexedDB 저장 실패 시 이전 유효 세션으로 되돌리는 경로를 둔다.
+- 로컬 저장 레코드는 `validation_result="미검증"`으로 유지한다. 외부 서버 검증이나 서명을 받은 것처럼 표시하지 않는다. 서버의 기존 외부 검증 저장 복원 규칙과 로컬 전용 복원 규칙을 분리한다.
+- CI run `49069628443`, commit `ba4d1882703b174786f7b8dcd7b06384762c6578`: **1,212 passed / 0 failed**. Pyodide WASM 캠페인 생성/초기 세계/세계 시계/로컬 SaveRecord 왕복, 세이브 파일 체크섬 테스트, IndexedDB 닫기·재열기 테스트, JS 구문, Docker build 및 컨테이너 `/health` smoke 통과.
+- 현재는 Worker/저장 기반층과 첫 캠페인 생성 경로의 기술 검증 단계다. 기존 29개 패널/모든 행동 UI는 아직 Worker에 연결되지 않았고, 실제 브라우저 Worker·iOS Safari/모바일 종단 검증도 남아 있다. 따라서 서버/Kakao 경로를 제거하지 않았으며 `playable_beta=false` 유지. 새 통합 WBS는 패키지별 감사 전이므로 공식 진행률을 변경하지 않는다.

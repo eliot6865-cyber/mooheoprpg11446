@@ -57,3 +57,14 @@ Pyodide 314.0.0 변경 기록은 `sqlite3`가 기본 배포에 다시 포함되�
 GitHub Actions run `49068556694`, commit `b2049d8fa3e354013ef179709e9addede762ef25`: **1,206 passed / 0 failed**, Pyodide smoke, 기존 브라우저 JS 문법, Docker build 및 컨테이너 `/health` 검증 통과.
 
 이 결과로 기존 Python 도메인 모델과 GameSession/세계 시계의 WASM 실행 가능성은 확인했다. 다만 Node의 Emscripten smoke는 실제 브라우저 Worker/IndexedDB 검증을 대체하지 않는다. Pyodide를 최종 런타임으로 확정하기 전 브라우저 Worker, 브라우저 저장 어댑터, 세이브 파일 교환, iOS Safari/Chrome 계열 성능 및 종단 동등성 테스트를 통과해야 한다.
+
+
+## 2026-12-13 Worker 및 로컬 세이브 검증 결과
+
+Node/Emscripten 기반 Pyodide smoke test가 기존 Python 엔진의 첫 캠페인 생성 초안, 정본 초기 세계 구성, 플레이어 읽기 모델, 이후 세계 시계 진행을 실행한다. 같은 런타임에서 로컬 SaveRecord 생성 및 현재 규칙 메타데이터를 이용한 복원도 통과했다.
+
+브라우저 정적 자산 패키저는 기존 Python 소스 56개를 복사하고, 정본 7개 문서와 승인 부록의 내용을 파일 경로·NUL 구분자와 함께 SHA-256 해시로 manifest에 기록한다. Worker는 manifest의 버전/해시를 로컬 세이브 검증에 사용한다.
+
+세이브 파일 v1은 SHA-256 체크섬을 확인한 뒤 Pydantic SaveRecord/GameState 검증을 수행한다. 로컬 파일은 미검증 상태로 유지하며, 외부 검증 서명이나 온라인 치트 방지를 보장하지 않는다. IndexedDB 어댑터의 저장 후 닫기·재열기 테스트도 통과했다.
+
+CI run `49069628443`, commit `ba4d1882703b174786f7b8dcd7b06384762c6578`: **1,212 passed / 0 failed**. 이는 Node의 Emscripten smoke와 IndexedDB test-double 검증이다. 실제 브라우저 전용 Worker에서의 네트워크/정적 자산 적재, IndexedDB 실제 브라우저 구현, 모바일 Safari 및 전체 UI 연결은 별도 검증이 필요하다.

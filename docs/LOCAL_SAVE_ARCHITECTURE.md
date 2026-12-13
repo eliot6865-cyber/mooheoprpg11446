@@ -72,3 +72,18 @@
 - 활성 플레이 중 세계 시간·NPC 자율성·기존 게임 행동이 기존 정본 규칙에 맞게 동작한다.
 - 기존 서버 권위 API와 계정 세션이 베타 플레이의 필수 의존성에서 제거되었음을 통합 테스트로 확인한다.
 - 비용 0원 조건을 위반하지 않는다.
+
+
+## 로컬 세이브 계약 v1
+
+로컬 저장본은 기존 `SaveRecord` 및 `GameState` 모델을 재사용한다. 별도 파일 envelope는 다음 필드를 포함한다.
+
+- `format`: `wuxia-rpg-local-save`
+- `format_version`: 1
+- `rule_version`, `world_version`, `rules_hash`: 현재 정본 빌드 manifest와 일치해야 한다.
+- `record`: `SaveRecord` 전체. 로컬 저장본의 `validation_result`는 반드시 `미검증`이며 외부 validator 메타데이터를 포함하지 않는다.
+- `checksum`: checksum 필드를 제외한 envelope의 정렬된 JSON 직렬화에 대한 SHA-256.
+
+가져오기 순서는 파일 JSON/형식 검사 → 체크섬 검사 → 정본 버전·해시 비교 → Pydantic `SaveRecord` 및 `GameState` 검증 → 로컬 세션 교체 → IndexedDB 저장이다. 검증이 끝나기 전에 현재 세션을 교체하지 않는다. 저장소 쓰기 실패 시 이전 저장본이 유효하면 이전 세션을 다시 활성화한다.
+
+동일 기기 저장은 IndexedDB의 활성 저장본으로 자동 유지한다. 파일 내보내기는 별도 백업/기기 이동 경로다. IndexedDB 데이터가 삭제될 수 있으므로 세이브 파일 백업을 대체하지 않는다. 체크섬은 손상 검출일 뿐 서명이나 진위 증명이 아니다. 로컬 저장본을 외부 검증 통과로 표시하지 않는다.

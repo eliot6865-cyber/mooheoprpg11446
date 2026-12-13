@@ -1052,3 +1052,13 @@
 - Pyodide에서 `threading`을 사용할 수 없는 제약에 대응해 `app/services/runtime_lock.py`를 추가했다. Emscripten에서는 단일 스레드 직렬 호출 전제의 context manager를 사용하고, 일반 서버에서는 기존 re-entrant `RLock`을 유지한다. 브라우저 단일 스레드 잠금과 서버 재진입 잠금 테스트를 추가했다.
 - CI run `49068556694`, commit `b2049d8fa3e354013ef179709e9addede762ef25`: **1,206 passed / 0 failed**. Pyodide 엔진 smoke, 브라우저 JavaScript 문법 검사, Docker build, 컨테이너 startup 및 `/health` smoke test 통과.
 - 이는 3단계 핵심 엔진의 브라우저 실행 가능성을 입증하는 기술 검증 성과다. 실제 브라우저 Worker, 게임 행동 전체 연결, 브라우저 영속 저장, 세이브 파일 이전, 모바일 브라우저 종단 검증은 아직 미완료다. 새 통합 WBS의 공식 진행률은 계속 재감사 대기이며 숫자를 올리지 않는다.
+
+
+## 2026-12-13 브라우저 Worker 및 로컬 저장 1차 구현
+
+- 기존 Python 엔진 소스 패키징, Pyodide Worker, Worker 요청 클라이언트, IndexedDB 저장 어댑터를 추가했다. 기존 서버 코드/인증/SQLite 경로는 삭제하지 않았다.
+- Worker에서 캐릭터 생성 초안·재굴림·확정, 정본 초기 세계 구성, 스냅샷, 명시적 세계 시계 진행을 지원한다. 현재는 명시적 요청으로만 시간이 흐르고 Worker 내부의 오프라인 시간 보정 타이머는 없다.
+- 로컬 SaveRecord 생성/복원은 현재 정본 규칙 버전·세계 버전·SHA-256 해시를 비교하고 Pydantic 상태 검증을 수행한다. 외부 검증 상태는 `미검증`으로 유지한다.
+- IndexedDB 활성 저장본 자동 저장 및 재실행 복원 경로, 버전이 지정된 파일 envelope와 체크섬 검사, 잘못된 파일의 활성 세션 교체 거부를 구현했다.
+- 검증: GitHub Actions run `49069628443`, commit `ba4d1882703b174786f7b8dcd7b06384762c6578`: **1,212 passed / 0 failed**. Pyodide smoke, local save format, fake IndexedDB reopen, JavaScript syntax, Docker build 및 container `/health` 통과.
+- 이 수치는 기존 10단계의 공식 진행률을 변경하지 않는다. 새 통합 WBS의 패키지 범위와 가중치 감사가 아직 끝나지 않았다. 실제 브라우저 Worker, 29개 UI/행동 연결, iOS Safari/모바일, 파일 기기 간 이전, 전체 오프라인 정지 종단 검증은 남아 있다.

@@ -159,3 +159,6 @@ NPC 혼인 의사 판단은 월드 시계에서 각 당사자가 독립적으로
 - 기존 정본 규칙과 게임 기능은 유지한다. Python 서버 권위 로직의 브라우저 실행 계층 이전이 필요하므로 현재 구현 완료를 의미하지 않는다.
 - 설계 및 완료 기준: [로컬 실행 및 파일 세이브 아키텍처](docs/LOCAL_SAVE_ARCHITECTURE.md).
 - 현재 코드에는 Kakao 인증, FastAPI 서버 권위 API, 계정별 SQLite 저장이 남아 있다. 단계적 이전과 회귀 테스트가 끝나기 전까지 로컬 전용 베타로 표시하지 않는다.
+
+- 브라우저 엔진 정적 파일 생성: `python3 scripts/build_browser_engine.py` (기존 Python 엔진 소스 및 정본 해시 manifest 생성)
+- 로컬 Pyodide Worker/IndexedDB/세이브 파일 기반층이 구현·CI 검증 중이다. 기존 29개 UI와 전체 행동은 아직 로컬 엔진에 연결되지 않았으며, 현재 서버 경로를 삭제하거나 베타 완성으로 간주하지 않는다.
