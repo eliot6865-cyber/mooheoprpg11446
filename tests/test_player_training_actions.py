@@ -73,6 +73,52 @@ def test_technique_training_advances_only_the_selected_technique(monkeypatch):
     assert result.world_tick_shijin == 1
 
 
+@pytest.mark.parametrize(
+    ("training_type", "target_id", "expected_score_key", "expected_capacity_key", "expected_xp_key"),
+    [
+        ("insight", "sword", "sword", None, None),
+        ("meridian", "meridian", None, "meridian_capacity", "meridian_capacity_xp"),
+        ("dantian", "dantian", None, "dantian_capacity", "dantian_capacity_xp"),
+    ],
+)
+def test_insight_meridian_and_dantian_training_apply_server_xp_and_record_each_tick(
+    monkeypatch, training_type, target_id, expected_score_key, expected_capacity_key, expected_xp_key,
+):
+    import app.services.player_training_actions as training_module
+
+    monkeypatch.setattr(training_module.secrets, "randbelow", lambda upper: 99)
+    session = training_session(talent="수재")
+    player = session.snapshot().player
+    player = player.model_copy(update={
+        "meridians_dantian": {
+            "meridian_capacity": 10,
+            "dantian_capacity": 10,
+            "meridian_capacity_xp": 0,
+            "dantian_capacity_xp": 0,
+            "meridian_condition": "정상",
+        },
+    })
+    session = GameSession(GameState.model_validate({
+        **session.snapshot().model_dump(),
+        "player": player.model_dump(),
+    }))
+    result = PlayerTrainingActions(session).train(
+        training_type, target_id, elapsed_shijin=8, expected_world_tick=0,
+    )
+    assert result.world_tick_shijin == 8
+    event = next(item for item in result.events if item.event_type == "수련")
+    assert event.conditions[0]["quality_rolls"] == [100] * 8
+    assert event.conditions[0]["xp_by_shijin"] == [14] * 8
+    assert event.conditions[0]["target_id"] == target_id
+    if expected_score_key is not None:
+        assert result.player.insights[expected_score_key] == 2
+        assert result.player.insight_xp[expected_score_key] == 12
+    else:
+        assert result.player.meridians_dantian[expected_capacity_key] == 11
+        assert result.player.meridians_dantian[expected_xp_key] == 12
+        assert result.player.mp == 90
+
+
 def test_training_rejects_client_xp_and_stale_or_invalid_actions_atomically():
     session = training_session()
     actions = PlayerTrainingActions(session)
