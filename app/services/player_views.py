@@ -803,6 +803,7 @@ def get_player_read_model(state: GameState) -> dict[str, Any]:
         "family_history": get_player_family_history(state),
         "known_information": get_player_known_information(state),
         "messages": get_player_messages(state),
+        "player_schedule": deepcopy(state.player.schedule),
         "public_rumors": get_player_public_rumors(state),
         "opportunity_journal": get_player_opportunity_journal(state),
         "combat_history": get_player_combat_history(state),
