@@ -121,10 +121,8 @@
 
   async function loadPresetSuggestions() {
     try {
-      const response = await fetch("/api/v1/campaign/blueprint", { headers: { Accept: "application/json" } });
-      if (!response.ok) return;
-      const payload = await response.json();
-      const items = payload.starting_backgrounds || [];
+      const initialized = await window.localEngineReady;
+      const items = initialized.starting_backgrounds || [];
       window.__startingBackgroundData = items;
       populateSuggestions(items);
       const syncPreset = () => {
@@ -133,14 +131,10 @@
         return true;
       };
       if (!syncPreset()) {
-        const observer = new MutationObserver(() => {
-          if (syncPreset()) observer.disconnect();
-        });
+        const observer = new MutationObserver(() => { if (syncPreset()) observer.disconnect(); });
         observer.observe(select, { childList: true });
       }
-    } catch (_error) {
-      result.textContent = "프리셋 제안 목록을 불러오지 못했습니다. 직접 입력은 가능하지만 정합성 검토가 필요합니다.";
-    }
+    } catch (_error) { result.textContent = "로컬 시작 배경 자료를 불러오지 못했습니다."; }
   }
-  loadPresetSuggestions();
+
 })();
