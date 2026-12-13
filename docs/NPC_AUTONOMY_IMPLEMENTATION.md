@@ -506,4 +506,5 @@
 - 범위 밖 숫자, bool, 구조가 다른 레거시 값, 잘못된 상태값은 점수에 반영하지 않는다. 개인 목표는 새로운 행동이나 대상, 정보, 퀘스트를 만들 권한이 없다.
 - 초기 10명 roster에는 확인 가능한 정본 공개 프로필 외에 내면 성격/장기 동기가 확정되어 있지 않다. 따라서 초기 인물의 성격을 임의로 수치화하지 않는다. 실제 성격·목표 데이터가 기록된 NPC부터 이 우선순위가 반영된다.
 - 회귀 테스트: 성격 선호도가 기존 목표 순서를 바꾸는 경우, 일치하는 개인 장기 목표 보너스, 잘못된/범위 밖 값 무시 및 bool 점수 차단.
+- GitHub Actions run 49123370552, commit 7a1ad7bfd715e99ec869b1f59f97780e51f38593: **1,225 passed / 0 failed**. Pyodide engine smoke, browser JavaScript syntax, Chromium Worker/IndexedDB/29개 패널/모바일 viewport/파일 이전 smoke, Docker build, container startup 및 /health smoke test도 통과.
 - 이 구현은 기존 목표 선택기의 개인화 보완이며, NPC의 장기 목표 자체를 새로 창작하거나 범용 인생 계획을 생성하는 기능 전체가 완료되었다는 뜻은 아니다.
