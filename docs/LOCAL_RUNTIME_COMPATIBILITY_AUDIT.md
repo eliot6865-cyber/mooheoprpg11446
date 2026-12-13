@@ -48,3 +48,12 @@ Pyodide 314.0.0 변경 기록은 `sqlite3`가 기본 배포에 다시 포함되�
 - 성공/실패와 무관하게 원래 CPython 전체 테스트를 계속 기준선으로 유지한다.
 
 이 문서는 실행 전략의 기술 조사이며, 새로운 게임 기능·규칙을 추가하거나 Pyodide를 최종 제품 기술로 승인하는 문서가 아니다.
+
+
+## 기술 검증 결과 (2026-12-13)
+
+자동화된 Node/Emscripten smoke test에서 기존 `app/**/*.py` 소스 전체를 Pyodide 가상 파일시스템에 적재한 뒤 Pydantic 기반 `GameState`와 `GameSession`을 import했다. 정본 세계 시계를 1시진 진행해 tick 0→1이 정상 실행되는 것을 확인했다. 환경은 Pyodide 314.0.8 / Python 3.14.2 / `sys.platform=emscripten` / Pydantic 2.12.5다.
+
+GitHub Actions run `49068556694`, commit `b2049d8fa3e354013ef179709e9addede762ef25`: **1,206 passed / 0 failed**, Pyodide smoke, 기존 브라우저 JS 문법, Docker build 및 컨테이너 `/health` 검증 통과.
+
+이 결과로 기존 Python 도메인 모델과 GameSession/세계 시계의 WASM 실행 가능성은 확인했다. 다만 Node의 Emscripten smoke는 실제 브라우저 Worker/IndexedDB 검증을 대체하지 않는다. Pyodide를 최종 런타임으로 확정하기 전 브라우저 Worker, 브라우저 저장 어댑터, 세이브 파일 교환, iOS Safari/Chrome 계열 성능 및 종단 동등성 테스트를 통과해야 한다.
