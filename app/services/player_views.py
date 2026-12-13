@@ -499,6 +499,7 @@ def get_player_combat_preparation(state: GameState) -> dict[str, Any]:
             "player_ap_per_round": encounter.ap_per_round[player_id],
             "player_ap_remaining": encounter.ap_remaining[player_id],
             "player_active_defense": deepcopy(encounter.active_defenses.get(player_id)),
+            "player_passive_defense": deepcopy(encounter.passive_defenses.get(player_id)),
             "pending_response": pending_response,
             "opponents": opponents,
         })
