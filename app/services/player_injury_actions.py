@@ -160,7 +160,7 @@ class PlayerInjuryActions:
                     condition,
                 ],
             }).model_dump()
-            updated_player = healed_player.model_copy(update={"injuries": updated_injuries})
+            updated_player = player.model_copy(update={"injuries": updated_injuries})
             return GameState.model_validate({
                 **state.model_dump(),
                 "player": updated_player.model_dump(),
@@ -281,7 +281,7 @@ class PlayerInjuryActions:
             updated_injuries[injury_index] = injury.model_copy(update={
                 "satisfied_treatment_conditions": [*injury.satisfied_treatment_conditions, condition],
             }).model_dump()
-            updated_player = player.model_copy(update={"injuries": updated_injuries})
+            updated_player = healed_player.model_copy(update={"injuries": updated_injuries})
             return GameState.model_validate({
                 **state.model_dump(),
                 "player": updated_player.model_dump(),
