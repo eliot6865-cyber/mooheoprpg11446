@@ -871,3 +871,12 @@
 - 이전 치료 물품 효과 처리 검증: GitHub Actions run 49059572705 / commit d02149e0db34d263590b815cb0969a6f9a0fd015: 1,144 passed / 0 failed; JS syntax, Docker build, container startup and /health smoke test 통과. 이번 출처 검증 변경분은 새 CI 결과 확인 전까지 미검증.
 
 - 최종 검증: GitHub Actions run `49060003479`, commit `7c0fee3a54ea53edd0412f3538eeb2e56828fb64`: **1,147 passed / 0 failed**; browser JavaScript syntax, Docker build, container startup and `/health` smoke test 통과.
+
+
+## 2026-12-13 사건 근거 기반 NPC 자동 적대 전투 개시
+
+- 기존 NPC 자율성의 미완료 항목 중 NPC 대 NPC 전투 자동 개시를 연결했다. 관계 변화 사건으로 근거가 확인되는 방향성 관계에서 적대 80/100 이상 또는 원한 90/100 이상이면 해당 관계 주체를 공격자로 삼아 NPC 대 NPC 전투를 개시한다.
+- 두 NPC가 같은 장소에 있고, 이동·기존 전투 중이 아니며, 생존·행동 가능하고 기존 전투 능력 데이터가 완전한 경우에만 기존 `start_combat_encounter`를 재사용한다. 불완전한 전투 시트는 임의 보정하지 않고 건너뛴다.
+- 전투 개시 사건에 관계 근거 이벤트 ID와 적대/원한 수치를 기록한다. 비공개·누락·당사자 연결이 잘못된 근거, 범위 밖/비정수/불리언 수치는 전투 개시 근거로 사용하지 않는다. 플레이어는 자동 전투 대상에서 제외한다.
+- 세계 시계 진행 시 일정 처리 후 NPC 적대 전투를 개시하고 기존 NPC 전투 턴 처리에 넘긴다. 회귀 테스트는 기준 경계값, 공개 근거, 무효 값, 장소/생존 조건, 세계 시계 연동을 확인한다.
+- 전체 진행률은 기존 동일 가중 89.6%를 유지하며, 이번 하위 경로는 CI 통과 전까지 미검증으로 표시한다. `playable_beta=false` 유지.
