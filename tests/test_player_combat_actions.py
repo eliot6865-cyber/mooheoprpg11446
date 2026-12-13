@@ -1076,7 +1076,15 @@ def test_last_capable_npc_in_group_retreats_after_allies_are_incapacitated():
         occurred_at="서기 900년 1월 2일 축시",
         current_shijin=7,
     )
-    fallen_ally = state.npcs[1].model_copy(update={"hp": 0})
+    fallen_ally = state.npcs[1].model_copy(update={
+        "injuries": [{
+            "injury_id": "ally-incapacitating-injury",
+            "name": "전투 불능 부상",
+            "severity": "중상",
+            "status": "진행중",
+            "incapacitated": True,
+        }],
+    })
     route = TravelRouteRecord(
         route_id="group-retreat-route",
         origin_location_id="yard",
