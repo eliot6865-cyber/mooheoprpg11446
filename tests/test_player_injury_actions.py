@@ -216,3 +216,35 @@ def test_treatment_item_rejects_stale_world_tick_without_consumption():
             "injury-leg-1", "지혈 처치", "hemostatic-herb", expected_world_tick=1,
         )
     assert session.snapshot().items[0].quantity == 1
+
+
+
+def test_treatment_item_applies_only_explicit_hp_restore_and_caps_at_maximum():
+    session = session_with_treatment_item(
+        effect={"treatment_conditions": ["지혈 처치"], "hp_restore": 50},
+    )
+    updated = PlayerInjuryActions(session).use_treatment_item(
+        "injury-leg-1", "지혈 처치", "hemostatic-herb", expected_world_tick=0,
+    )
+    assert updated.player.hp == 100
+    assert updated.player.injuries[0]["status"] == "진행중"
+    assert updated.events[-1].conditions["hp_restored"] == 20
+    assert updated.events[-1].conditions["mp_restored"] == 0
+
+
+def test_treatment_item_does_not_infer_healing_and_rejects_invalid_restore_values():
+    session = session_with_treatment_item()
+    updated = PlayerInjuryActions(session).use_treatment_item(
+        "injury-leg-1", "지혈 처치", "hemostatic-herb", expected_world_tick=0,
+    )
+    assert updated.player.hp == 80
+    assert updated.events[-1].conditions["hp_restored"] == 0
+
+    invalid = session_with_treatment_item(
+        effect={"treatment_conditions": ["지혈 처치"], "hp_restore": True},
+    )
+    with pytest.raises(ValueError, match="non-negative integer"):
+        PlayerInjuryActions(invalid).use_treatment_item(
+            "injury-leg-1", "지혈 처치", "hemostatic-herb", expected_world_tick=0,
+        )
+    assert invalid.snapshot().items[0].quantity == 1
