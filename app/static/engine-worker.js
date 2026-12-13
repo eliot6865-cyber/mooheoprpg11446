@@ -57,6 +57,8 @@ from app.domain.models import GameState, SaveRecord
 from app.services.session import GameSession
 from app.services.player_character_creation_actions import PlayerCharacterCreationActions
 from app.services.character_creation import available_starting_backgrounds
+from app.services.character_creation_preview import preview_character_rolls
+from types import SimpleNamespace
 from app.services.local_save import create_local_save_record, restore_local_save_record
 
 _local_session = None
@@ -108,6 +110,26 @@ def _local_dispatch(raw_request):
         return _local_snapshot()
     if action == "read_player_view":
         return _local_session.read_player_view()
+    if action == "preview_character_creation_draft":
+        state = _local_session.snapshot()
+        draft = state.character_creation_draft
+        if draft is None:
+            return None
+        background = STARTING_BACKGROUNDS[draft.background_id]
+        rolls = draft.rolls
+        preview_payload = SimpleNamespace(
+            talent_roll=rolls["talent_roll"],
+            core_stat_rolls={field: rolls[field] for field in ("STR", "AGI", "STA", "DUR", "SENSE")},
+            weapon_type=background.weapon_type,
+            background_id=draft.background_id,
+            weapon_affinity_roll=rolls["weapon_affinity_roll"],
+            constitution_roll=rolls["constitution_roll"],
+            yin_yang_roll=rolls["yin_yang_roll"],
+        )
+        return {
+            "draft": draft.model_dump(mode="json"),
+            "preview": preview_character_rolls(preview_payload),
+        }
     if action == "read_character_creation_draft":
         state = _local_session.snapshot()
         draft = state.character_creation_draft
