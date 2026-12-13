@@ -165,3 +165,25 @@
 | 아이템 보충 | Cup with handles, raised linked curls, and birds (F1931.19) | https://www.si.edu/object/cup-handles-raised-linked-curls-and-birds:fsg_F1931.19 | Smithsonian Open Access CC0, 개별 객체 페이지 확인 완료 | 전국시대 옥잔. 독립 아이템 참고 후보이나 단독 옥잔 유물 이미지. 실사 사진 보충 후보 |
 
 이번 묶음은 단독 인물 초상과 독립 유물 중심으로 확장했다. 여성·남성·노년 초상은 정본 스타일의 직접 대체물이 아니라 얼굴·복식·실루엣 참고용이다. Wellcome 무공 자료는 원본 작품 페이지에서 다운로드별 재사용 조건을 다시 확인한 뒤 적용한다. Smithsonian CC0 자료는 사진 자산으로 분류하며 손그림풍 아이템 아트와 혼용하지 않는다.
+
+
+## 확장 수집 후보 — 6차 추가분 (인물·생활 공간·병장기·무공·기물)
+
+| 임시 분류 | 작품 | 출처 | 확인된 권리 상태 | 적합도·처리 |
+|---|---|---|---|---|
+| 남성 인물 보충 | Cao Cao portrait from Sancai Tuhui (Cao Cao scth.jpg) | https://commons.wikimedia.org/wiki/File:Cao_Cao_scth.jpg | 1607년경 《三才圖會》 판본 삽화, Public Domain 표시 | 단독 남성 역사 인물 삽화. M-11/M-12의 현대 웹툰풍과 차이가 있어 고전 인물 참고용 |
+| 남성 인물 보충 | Cao Cao Portrait from Qing Romance of the Three Kingdoms edition | https://commons.wikimedia.org/wiki/File:Cao_Cao_Portrait_ROTK.jpg | 청대 판본 삽화, Public Domain 표시 | 위 Cao Cao 초상과 다른 판본 이미지. 별도 원본 후보로 보관하되 동일 인물의 대체 초상임을 명시 |
+| 남성 인물 보충 | Xu Huang Portrait | https://commons.wikimedia.org/wiki/File:Xu_Huang_Portrait.jpg | 청대 《三國演義》 판본 삽화, Public Domain 표시 | 단독 무장 초상. M-11/M-12와는 화풍 차이가 있어 역사 삽화 보충 |
+| 장소·생활 공간 | Chinese teashop opening off the street, Changde, Hunan (ca.1900–1919) | https://commons.wikimedia.org/wiki/File:Chinese_teashop_opening_off_the_street,_Changde,_Hunan,_China,_ca.1900-1919_(IMP-YDS-RG008-358-0008-0017).jpg | Public Domain Mark 1.0 | 길과 바로 연결된 찻집 생활상. L-01의 생활형 공간 구도 참고. 역사 사진이므로 최종 게임 배경과 분리 |
+| 무기·검술 도해 | Drilling with a two-handed sword (Wubei Zhi, 1628) | https://commons.wikimedia.org/wiki/File:Shuangshuojian.jpg | 1628년 《武備志》 삽화, Public Domain 표시 | 쌍수검 수련 동작. 단독 무기 정물은 아니며 SKL 계열 무기 운용 참고용. 400×302 저해상도 |
+| 무기·편곤 | Chinese flail (Wubei Zhi) | https://commons.wikimedia.org/wiki/File:Chinese_flail_2.jpg | 17세기 《武備志》 삽화, Public Domain 표시 | 편곤/연결 병장기 형태. 단독 무기 윤곽 참고에 유용하나 242×807 저해상도·고전 도해 |
+| 무공·자세 도해 | Chinese martial arts exercise posture illustrations (Republic-era manual, PDF page 112) | https://upload.wikimedia.org/wikipedia/commons/0/07/NLC416-11jh001316-54290_%E4%B8%AD%E8%8F%AF%E6%96%B0%E6%AD%A6%E8%A1%93%E6%8B%B3%E8%85%B3%E7%A7%91.pdf#page=112 | 원문 PDF의 발행연도·권리 상태 추가 확인 필요 | 다섯 자세의 발 디딤·균형·상체 방향이 읽히는 도해. SKL-01~03 기준에 잘 맞는 참고 자료이나 권리 확인 전 적용 보류 |
+| 아이템 보충 | Incense burner (F1978.40), Qing dynasty | https://asia-archive.si.edu/object/F1978.40/ | Smithsonian National Museum of Asian Art 객체 페이지. 해당 페이지에서 CC0 명시를 확인하지 못함 | 청대 청화백자 향로의 형태·문양 참고. 권리 미확인 보류 후보이며 실제 이미지 사용 금지 상태 |
+
+### 6차 묶음 메모
+
+- Cao Cao의 두 초상은 같은 인물의 서로 다른 판본 삽화이므로 캐릭터 자산 수량을 늘리는 데 사용하지 않고, 인물별 복수 표현 참고 자료로 분류한다.
+- Shuangshuojian은 무기 정물보다 검술 동작 자료에 가깝다. 단독 무기 수량으로 중복 집계하지 않는다.
+- 편곤은 기존 검·창 중심 목록에 부족했던 연결 병장기 형태를 보충한다.
+- 찻집 사진은 L-01 생활 공간의 배치 참고에 한정한다. 사진형 자산이 사용자의 선호 스타일을 대체하지 않는다.
+- PDF 무공 도해는 시각적 적합도가 높아도 발행연도·저작권 상태 확인 전 게임 적용 후보로 승격하지 않는다.
