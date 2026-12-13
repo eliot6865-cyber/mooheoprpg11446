@@ -47,6 +47,7 @@ function envWith(responseFactory) {
           assert.ok(Array.isArray(options.messages));
           assert.ok(Array.isArray(options.tools));
           assert.equal(options.tools[0].name, "return_gm_turn");
+          assert.deepEqual(options.tools[0].parameters.properties.command.properties.action.enum, Object.keys(validBody.command_contract.action_payload_schemas));
           return responseFactory(options);
         }
       }
@@ -74,6 +75,17 @@ test("rejects malformed and oversized player inputs before inference", async () 
   const mock = envWith(() => ({}));
   const invalid = { ...validBody, player_input: "x".repeat(3001) };
   const response = await worker.fetch(request("/api/gm/turn", invalid), mock.env);
+  assert.equal(response.status, 400);
+  assert.equal(mock.calls(), 0);
+});
+
+test("rejects a full GameState instead of a player-visible projection", async () => {
+  const mock = envWith(() => ({}));
+  const body = {
+    ...validBody,
+    player_visible_state: { state: { npcs: [{ secret: "must not be sent" }] } }
+  };
+  const response = await worker.fetch(request("/api/gm/turn", body), mock.env);
   assert.equal(response.status, 400);
   assert.equal(mock.calls(), 0);
 });
