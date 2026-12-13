@@ -4429,3 +4429,49 @@ def test_non_network_faction_does_not_autonomously_relay_information():
         state, current_shijin=1, occurred_at="시각",
     )
     assert updated.information_transmission_plans == []
+
+
+
+def test_world_clock_executes_private_faction_network_relay_without_publicizing_it():
+    sender = CharacterRecord(
+        character_id="network-sender", name="정보 전달자",
+        faction={"faction_id": "blood_shadow_tower"}, location="place-a", hp=100,
+    )
+    recipient = CharacterRecord(
+        character_id="network-recipient", name="동료",
+        faction={"faction_id": "blood_shadow_tower"}, location="place-a", hp=100,
+    )
+    source_event = EventRecord(
+        event_id="network-private-source", occurred_at="서기 900년 1월 1일 자시",
+        related_entities=["network-secret"], event_type="비밀 정보",
+        information_visibility="비공개",
+    )
+    info = InformationRecord(
+        information_id="network-private-info", subject_id="network-secret",
+        source_event_id=source_event.event_id, confidence="확인",
+        visibility="비공개", summary="조직 내부 비밀", known_by=[sender.character_id],
+    )
+    state = GameState(
+        npcs=[sender, recipient], events=[source_event], information=[info],
+        world_tick_shijin=0,
+    )
+    advanced = advance_world_time(
+        state,
+        elapsed_shijin=1,
+        occurred_at_by_tick={1: "서기 900년 1월 1일 축시"},
+        world_preconditions_by_tick={},
+    )
+    delivered = next(
+        item for item in advanced.information_transmissions
+        if item.source_information_id == info.information_id
+    )
+    assert delivered.mode == "정확전달"
+    assert delivered.recipient_id == recipient.character_id
+    updated_info = next(item for item in advanced.information if item.information_id == info.information_id)
+    assert updated_info.visibility == "비공개"
+    assert recipient.character_id in updated_info.known_by
+    assert any(
+        event.event_type == "NPC 정보 전달 실행"
+        and event.actor_id == sender.character_id
+        for event in advanced.events
+    )
