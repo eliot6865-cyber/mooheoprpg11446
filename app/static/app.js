@@ -40,6 +40,28 @@
     ["도움말·게임 안내", "전체 메뉴와 전투·성장·무공·지도 등 분야별 안내를 표시합니다."]
   ];
 
+  // Bind the menu before the larger panel code runs so unrelated rendering errors
+  // cannot leave the primary navigation button inert.
+  const menuToggle = document.getElementById("menu-toggle");
+  const workspace = document.querySelector(".workspace");
+  const gameSidebar = document.getElementById("game-sidebar");
+  if (menuToggle && workspace && gameSidebar) {
+    const setMenuOpen = (open) => {
+      const shouldOpen = Boolean(open);
+      gameSidebar.hidden = !shouldOpen;
+      workspace.classList.toggle("menu-collapsed", !shouldOpen);
+      menuToggle.setAttribute("aria-expanded", String(shouldOpen));
+      menuToggle.setAttribute("aria-label", shouldOpen ? "게임 메뉴 닫기" : "게임 메뉴 열기");
+      menuToggle.textContent = shouldOpen ? "☰ 메뉴 닫기" : "☰ 메뉴 열기";
+    };
+    setMenuOpen(!gameSidebar.hidden);
+    menuToggle.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      setMenuOpen(gameSidebar.hidden);
+    }, { capture: true });
+  }
+
   let playerReadModel = null;
   let currentPanelIndex = 0;
   const playerDataPanel = document.getElementById("player-data-panel");
@@ -665,36 +687,103 @@
     const p=document.createElement("p");p.className="readable-value";p.textContent=String(value);wrap.append(p);return wrap;
   }
   const sceneImageCache = new Map();
+  const sceneImageStoragePrefix = "wuxia-rpg-context-image-v2:";
   let sceneImageRequest = 0;
+  function getSceneImageCacheKey(index) {
+    const identity = playerReadModel?.character_sheet?.identity || {};
+    const location = identity.location;
+    const locationId = typeof location === "string"
+      ? location
+      : location?.location_id || location?.id || location?.label || location?.location_name || "unknown-location";
+    // Keep a stable image for the same game panel at the same canonical location,
+    // including after reloads. A different location gets its own image record.
+    return sceneImageStoragePrefix + encodeURIComponent(String(index) + "|" + String(locationId));
+  }
+  function readStoredSceneImage(key) {
+    try {
+      const raw = window.localStorage.getItem(key);
+      if (!raw) return null;
+      const photo = JSON.parse(raw);
+      if (typeof photo.src !== "string" || !photo.src.startsWith("https://upload.wikimedia.org/")
+          || typeof photo.page !== "string" || !photo.page.startsWith("https://commons.wikimedia.org/")) return null;
+      return photo;
+    } catch { return null; }
+  }
+  function storeSceneImage(key, photo) {
+    try { window.localStorage.setItem(key, JSON.stringify(photo)); } catch { /* Storage may be disabled or full. */ }
+  }
   async function renderContextImage(index) {
     const requestId = ++sceneImageRequest;
     const target = playerDataContent;
     target.querySelector(".game-context-image")?.remove();
+    target.querySelector(".game-context-image-fallback")?.remove();
     if (!playerReadModel || playerGameEnded) return;
     const location = playerReadModel.character_sheet?.identity?.location;
     const locationName = typeof location === "string" ? location : location?.label || location?.location_name || "";
-    const imageTopics = ["ancient Chinese mountain village landscape","ancient Chinese martial arts training","traditional Chinese medicine herbs","Chinese sword and martial arts","ancient Chinese armor and equipment","ancient Chinese market goods","ancient Chinese scholar portrait","Chinese martial arts scroll painting","traditional Chinese weapon collection","ancient Chinese mountain landscape","traditional Chinese historical relationship painting","Chinese martial arts duel painting","ancient Chinese clan ancestral hall","ancient Chinese mission notice","ancient Chinese city panorama","traditional Chinese tea house interior","ancient Chinese archive books","Chinese martial arts cultivation meditation","ancient Chinese market street","ancient Chinese mountain road","ancient Chinese wanted poster","traditional Chinese courtyard daily life","ancient Chinese battle strategy painting","traditional Chinese crafts workshop","ancient Chinese divination observation","ancient Chinese hidden mountain temple","ancient Chinese letter calligraphy","ancient Chinese family genealogy","ancient Chinese map scroll"];
-    const query = [imageTopics[index] || "ancient Chinese landscape", locationName].filter(Boolean).join(" ");
+    const imageTopics = [
+      "Chinese wuxia ink wash landscape jianghu mountain village traditional ancient China",
+      "Chinese wuxia martial arts master training swordsmanship ink painting",
+      "Chinese traditional medicine herbs apothecary ancient wuxia illustration",
+      "Chinese wuxia swordsmanship sword and scabbard traditional ink painting",
+      "ancient Chinese wuxia weapons armor traditional historical illustration",
+      "ancient Chinese jianghu market herbal goods traditional painting",
+      "Chinese wuxia scholar martial artist portrait traditional ink painting",
+      "Chinese ancient martial arts secret manual calligraphy scroll",
+      "traditional Chinese ancient weapon collection wuxia illustration",
+      "Chinese wuxia mountain scenery ink wash painting",
+      "ancient Chinese jianghu oath friendship tea house ink painting",
+      "Chinese wuxia duel sword fight traditional ink painting",
+      "ancient Chinese martial clan ancestral hall wuxia painting",
+      "ancient Chinese jianghu mission notice calligraphy",
+      "ancient Chinese wuxia city panorama ink wash painting",
+      "traditional Chinese ancient tea house interior wuxia",
+      "ancient Chinese archive library bamboo books scrolls",
+      "Chinese wuxia cultivation meditation mountain temple ink painting",
+      "ancient Chinese jianghu market street traditional painting",
+      "Chinese wuxia mountain pass travel road ink wash painting",
+      "ancient Chinese martial arts wanted notice calligraphy",
+      "traditional Chinese courtyard daily life ink painting",
+      "Chinese ancient battle strategy map wuxia illustration",
+      "traditional Chinese blacksmith workshop sword forging",
+      "Chinese wuxia mysterious divination observatory mountain",
+      "ancient Chinese hidden mountain temple secret realm ink painting",
+      "ancient Chinese letter calligraphy wax seal",
+      "ancient Chinese family genealogy ancestral scroll",
+      "ancient Chinese hand drawn wuxia map scroll"
+    ];
+    const query = [imageTopics[index] || "Chinese wuxia ink wash landscape jianghu", locationName].filter(Boolean).join(" ");
+    const cacheKey = getSceneImageCacheKey(index);
     try {
-      let photo = sceneImageCache.get(index);
+      let photo = sceneImageCache.get(cacheKey) || readStoredSceneImage(cacheKey);
       if (!photo) {
-        const params = new URLSearchParams({ action:"query", generator:"search", gsrsearch:query+" filetype:bitmap", gsrnamespace:"6", gsrlimit:"8", prop:"imageinfo", iiprop:"url|extmetadata", iiurlwidth:"1200", format:"json", origin:"*" });
+        const params = new URLSearchParams({ action:"query", generator:"search", gsrsearch:query+" -modern -anime -western fantasy", gsrnamespace:"6", gsrlimit:"12", prop:"imageinfo", iiprop:"url|extmetadata", iiurlwidth:"1200", format:"json", origin:"*" });
         const response = await fetch("https://commons.wikimedia.org/w/api.php?"+params.toString(), { headers:{ "Accept":"application/json" } });
         if (!response.ok) throw new Error("이미지 검색 응답 오류");
         const data = await response.json();
         const pages = Object.values(data.query?.pages || {});
-        const chosen = pages.find(page => page.imageinfo?.[0]?.thumburl && page.imageinfo?.[0]?.descriptionurl);
-        if (!chosen) throw new Error("관련 이미지를 찾지 못했습니다.");
+        const candidates = pages.filter(page => page.imageinfo?.[0]?.thumburl?.startsWith("https://upload.wikimedia.org/")
+          && page.imageinfo?.[0]?.descriptionurl?.startsWith("https://commons.wikimedia.org/"));
+        if (!candidates.length) throw new Error("관련 이미지를 찾지 못했습니다.");
+        const chosen = candidates.sort((a,b) => {
+          const score = page => {
+            const title = (page.title || "").toLowerCase();
+            return ["wuxia","martial","ink","chinese","landscape","painting","ancient"].reduce((n,word) => n + (title.includes(word) ? 1 : 0),0);
+          };
+          return score(b)-score(a);
+        })[0];
         const info = chosen.imageinfo[0];
         const meta = info.extmetadata || {};
         photo = { src:info.thumburl, page:info.descriptionurl, title:chosen.title.replace(/^File:/,""), artist:(meta.Artist?.value || "").replace(/<[^>]*>/g,"").trim(), license:(meta.LicenseShortName?.value || "라이선스 정보 확인").replace(/<[^>]*>/g,"").trim() };
-        sceneImageCache.set(index,photo);
+        sceneImageCache.set(cacheKey,photo);
+        storeSceneImage(cacheKey,photo);
+      } else {
+        sceneImageCache.set(cacheKey,photo);
       }
       if (requestId !== sceneImageRequest || !target.isConnected) return;
       const figure = document.createElement("figure");
       figure.className = "game-context-image";
       const img = document.createElement("img");
-      img.src = photo.src; img.alt = panels[index][0]+" 관련 장면 이미지"; img.loading = "lazy"; img.referrerPolicy = "no-referrer";
+      img.src = photo.src; img.alt = panels[index][0]+" 관련 무협 장면 이미지"; img.loading = "lazy"; img.referrerPolicy = "no-referrer";
       const caption = document.createElement("figcaption");
       const link = document.createElement("a"); link.href = photo.page; link.target = "_blank"; link.rel = "noopener noreferrer"; link.textContent = "이미지 출처: "+photo.title;
       caption.append(link);
@@ -704,7 +793,7 @@
       target.prepend(figure);
     } catch (error) {
       if (requestId !== sceneImageRequest) return;
-      const note = document.createElement("p"); note.className = "game-context-image-fallback"; note.textContent = "현재 장면 이미지를 불러오지 못했습니다.";
+      const note = document.createElement("p"); note.className = "game-context-image-fallback"; note.textContent = "현재 상황에 맞는 무협 이미지를 찾지 못했습니다. 기존 게임 데이터는 그대로 유지됩니다.";
       target.prepend(note);
     }
   }
@@ -862,27 +951,6 @@
       renderReadablePanel(displayedValue ?? null);
     }
     playerDataPanel.hidden = false;
-  }
-
-  const menuToggle = document.getElementById("menu-toggle");
-  const workspace = document.querySelector(".workspace");
-  const gameSidebar = document.getElementById("game-sidebar");
-  if (menuToggle && workspace && gameSidebar) {
-    const setMenuOpen = (open) => {
-      const shouldOpen = Boolean(open);
-      workspace.classList.toggle("menu-collapsed", !shouldOpen);
-      if (shouldOpen) gameSidebar.removeAttribute("hidden");
-      else gameSidebar.setAttribute("hidden", "");
-      menuToggle.setAttribute("aria-expanded", String(shouldOpen));
-      menuToggle.setAttribute("aria-label", shouldOpen ? "게임 메뉴 닫기" : "게임 메뉴 열기");
-      menuToggle.textContent = shouldOpen ? "☰ 메뉴 닫기" : "☰ 메뉴 열기";
-    };
-    setMenuOpen(!gameSidebar.hasAttribute("hidden"));
-    menuToggle.addEventListener("click", (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      setMenuOpen(gameSidebar.hasAttribute("hidden"));
-    });
   }
 
   const nav = document.getElementById("panel-navigation");
