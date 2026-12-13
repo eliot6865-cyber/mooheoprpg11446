@@ -33,8 +33,8 @@ jobs:
 
       - name: Check game engine in Pyodide
         run: |
-          npm install --no-save --no-package-lock pyodide@314.0.8
-          node tests/pyodide_runtime_smoke.mjs
+          npm install --prefix "$RUNNER_TEMP/pyodide-smoke" --no-save --no-package-lock pyodide@314.0.8
+          PYODIDE_PACKAGE_DIR="$RUNNER_TEMP/pyodide-smoke/node_modules/pyodide" node tests/pyodide_runtime_smoke.mjs
 
       - name: Install project and test dependencies
         run: |
