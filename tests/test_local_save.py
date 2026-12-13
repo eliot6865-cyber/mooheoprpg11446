@@ -67,7 +67,12 @@ def test_local_save_rejects_external_validator_claims():
         world_version="2.0",
         rules_hash=RULES_HASH,
     )
-    forged = record.model_copy(update={"validation_result": "검증 통과"})
+    forged = record.model_copy(update={
+        "validation_result": "검증 통과",
+        "validator_version": "external-validator",
+        "validation_execution_id": "execution-1",
+        "last_validated_at": "2026-12-13T00:00:00+00:00",
+    })
 
     with pytest.raises(ValueError, match="must not claim external validation"):
         restore_local_save_record(
