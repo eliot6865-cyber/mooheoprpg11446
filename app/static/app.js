@@ -791,7 +791,7 @@
           try {
             const params = new URLSearchParams({
               action:"query", generator:"search",
-              gsrsearch:query + " -anime -game -modern -cosplay -toy",
+              gsrsearch:query + " wuxia manhua illustration anime digital painting -modern -cosplay -toy",
               gsrnamespace:"6", gsrlimit:"50", prop:"imageinfo",
               iiprop:"url|extmetadata|size", iiurlwidth:"1400", format:"json", origin:"*"
             });
