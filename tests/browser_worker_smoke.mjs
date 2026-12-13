@@ -381,6 +381,11 @@ try {
   assert.equal(await page.locator("#player-travel-controls").isVisible(), true,
     "지도·이동 did not open the player travel controls");
 
+  await page.locator("#panel-navigation").getByRole("button", { name: "시간·일정·생활", exact: true }).click();
+  await page.waitForFunction(() => document.querySelector("#panel-title")?.textContent === "시간·일정·생활");
+  assert.equal(await page.locator("#player-recovery-controls").isVisible(), true,
+    "시간·일정·생활 did not open the player recovery controls");
+
   // Exercise a real player-facing action form, not only the AI GM route.
   // Recovery must use the same authoritative Worker clock and refresh the UI read model.
   const recoveryTickBefore = await page.evaluate(async () => (await window.localGameEngine.snapshot()).state.world_tick_shijin);
