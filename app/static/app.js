@@ -831,7 +831,7 @@
     } catch { return null; }
   }
   function scoreItemImage(page, item) {
-    const title = String(page.title || "").toLowerCase();
+    const title = (String(page.title || "")+" "+String(page.tags || "")).toLowerCase();
     const label = String(item?.name || item?.title || item?.display_name || "");
     let score = 0;
     if (/목봉|봉|곤|staff/i.test(label) && /staff|staffs|cudgel|club|baton|곤봉|목봉/i.test(title)) score += 100;
@@ -876,7 +876,7 @@
       image.onerror=()=>{ container.remove(); };
       const credit=document.createElement("a");
       credit.href=photo.page; credit.target="_blank"; credit.rel="noopener noreferrer";
-      credit.textContent="고전 자료 · "+(photo.title||"이미지 출처");
+      credit.textContent="그림 출처 · "+(photo.provider||"공개 이미지 자료")+(photo.title?" · "+photo.title:"");
       const caption=document.createElement("small");caption.className="image-credit";
       caption.append(credit);appendLicenseCredit(caption,photo);
       container.replaceChildren(image,caption);
