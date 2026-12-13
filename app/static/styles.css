@@ -975,3 +975,63 @@ body:not(.game-active) #character-draft-controls { background:rgba(10,15,22,.48)
   }
   .game-scene::before { opacity:.72; }
 }
+
+
+/* Visual finish: atmospheric ink-wash landscape, with no gameplay dependencies. */
+.game-scene {
+  isolation:isolate;
+  border-color:rgba(220,190,139,.52);
+  background:
+    radial-gradient(ellipse at 76% 27%,rgba(232,211,171,.17),transparent 25%),
+    radial-gradient(ellipse at 18% 76%,rgba(150,169,171,.12),transparent 34%),
+    linear-gradient(180deg,#303b45 0%,#26323b 48%,#17232c 100%);
+  box-shadow:inset 0 1px 0 rgba(255,245,220,.08),0 20px 48px rgba(0,0,0,.32);
+}
+.game-scene::before {
+  opacity:.9;
+  background:
+    radial-gradient(ellipse at 18% 60%,rgba(189,198,190,.2) 0 8%,transparent 24%),
+    radial-gradient(ellipse at 72% 57%,rgba(183,193,186,.15) 0 7%,transparent 22%),
+    linear-gradient(148deg,transparent 0 38%,rgba(13,22,29,.96) 38.3% 100%) left bottom/58% 78% no-repeat,
+    linear-gradient(32deg,transparent 0 40%,rgba(15,24,31,.98) 40.3% 100%) right bottom/62% 88% no-repeat,
+    linear-gradient(155deg,transparent 0 44%,rgba(91,108,111,.72) 44.3% 100%) 22% bottom/54% 62% no-repeat,
+    linear-gradient(25deg,transparent 0 46%,rgba(101,112,109,.66) 46.3% 100%) 82% bottom/52% 68% no-repeat,
+    linear-gradient(180deg,transparent 0 70%,rgba(8,15,22,.92) 70.3% 100%);
+  filter:drop-shadow(0 -8px 16px rgba(5,12,18,.2));
+}
+.game-scene::after {
+  opacity:.48;
+  background:
+    radial-gradient(ellipse at 30% 65%,rgba(205,213,205,.12),transparent 35%),
+    radial-gradient(ellipse at 68% 72%,rgba(205,213,205,.1),transparent 30%),
+    linear-gradient(180deg,rgba(13,20,27,.02) 35%,rgba(8,15,22,.5) 100%),
+    repeating-linear-gradient(115deg,transparent 0 31px,rgba(226,203,163,.035) 32px,transparent 33px 67px);
+}
+.game-scene-kicker { text-shadow:0 1px 8px rgba(0,0,0,.8); }
+.game-scene-title { text-shadow:0 2px 4px rgba(0,0,0,.95),0 10px 32px rgba(0,0,0,.8); }
+.game-scene-copy { max-width:780px; text-shadow:0 1px 5px rgba(0,0,0,.9); }
+#player-data-content > .game-context-image {
+  position:relative;
+  box-shadow:0 18px 44px rgba(0,0,0,.3);
+}
+#player-data-content > .game-context-image img {
+  min-height:190px;
+  object-position:center 48%;
+  filter:saturate(.88) contrast(1.06);
+}
+#player-data-content > .game-context-image figcaption {
+  background:linear-gradient(90deg,rgba(13,19,27,.96),rgba(13,19,27,.78));
+}
+body:not(.game-active) .entry-hero > img {
+  width:100%;
+  max-width:360px;
+  aspect-ratio:16/9;
+  object-fit:cover;
+  object-position:center;
+  box-shadow:0 16px 38px rgba(0,0,0,.34),inset 0 0 0 1px rgba(255,255,255,.08);
+}
+@media(max-width:760px) {
+  .game-scene { min-height:205px; }
+  #player-data-content > .game-context-image img { min-height:150px; }
+  body:not(.game-active) .entry-hero > img { width:min(100%,300px); }
+}
