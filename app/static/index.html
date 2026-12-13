@@ -161,6 +161,14 @@
             </label>
             <button type="submit" class="preview-submit">치료 시작</button>
           </form>
+          <form id="injury-complete-treatment-form">
+            <label>치료 완료를 판정할 부상
+              <select id="injury-complete-target" name="injury_id" required>
+                <option value="">치료 중인 부상 선택</option>
+              </select>
+            </label>
+            <button type="submit" class="preview-submit">치료 완료 판정 요청</button>
+          </form>
           <p id="injury-action-result" class="pending-footnote" role="status">부상별 조건과 현재 장소의 의원 NPC를 확인합니다.</p>
         </section>
         <section id="player-death-controls" class="preview-card" hidden>
