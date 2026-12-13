@@ -204,6 +204,7 @@ def create_initial_campaign(
     location = {
         "region": background.region,
         "place": background.location,
+        "location_id": background.location,
         "information_status": "확인",
     }
     player = CharacterRecord(
