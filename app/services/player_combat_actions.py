@@ -104,6 +104,7 @@ def _record_npc_combat_growth(
         event_type="NPC 성장",
         conditions={
             "combat_action_id": action_id,
+            "encounter_id": encounter_id,
             "martial_art_id": martial_art_id,
             "technique_id": technique_id,
             "awarded_xp": awarded,
