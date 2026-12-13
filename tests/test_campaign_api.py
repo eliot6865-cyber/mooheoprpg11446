@@ -1,6 +1,7 @@
 from fastapi.testclient import TestClient
 
 from app.main import app
+from app.services.initial_world import TRAVEL_ROUTE_SEEDS
 
 client = TestClient(app)
 
@@ -495,7 +496,7 @@ def test_authenticated_campaign_creation_builds_player_and_starting_package_once
     assert payload["world_seed"]["opportunities"] == "preplaced_hidden_opportunities_with_public_rumors"
     assert payload["world_seed"]["quest_count"] == 8
     assert payload["world_seed"]["opportunity_count"] == 16
-    assert payload["world_seed"]["travel_route_count"] == 38
+    assert payload["world_seed"]["travel_route_count"] == len(TRAVEL_ROUTE_SEEDS) * 2
 
     session = main_module._account_sessions.get_or_create("kakao:9001")
     state = session.snapshot()
