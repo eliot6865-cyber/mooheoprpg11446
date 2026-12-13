@@ -2740,6 +2740,72 @@ def test_npc_information_goal_executes_and_completes_matching_personal_quest():
     assert event.actor_id == "npc-a"
 
 
+def test_pending_npc_information_goal_attaches_later_accepted_personal_quest():
+    info = InformationRecord(
+        information_id="info-late-quest",
+        subject_id="subject-late-quest",
+        source_event_id="source-event",
+        confidence="확인",
+        visibility="비공개",
+        summary="기존 계획의 비공개 정보",
+        known_by=["npc-a"],
+    )
+    plan = InformationTransmissionPlanRecord(
+        plan_id="plan-late-quest",
+        transmission_id="trans-late-quest",
+        sender_id="npc-a",
+        recipient_id="player",
+        source_information_id="info-late-quest",
+        mode="정확전달",
+        created_at_shijin=0,
+        plan_event_id="event-plan-late-quest",
+        transmission_event_id="event-send-late-quest",
+    )
+    plan_event = EventRecord(
+        event_id="event-plan-late-quest",
+        occurred_at="서기 900년 1월 1일 자시",
+        related_entities=["plan-late-quest", "npc-a", "player", "info-late-quest"],
+        event_type="정보 전달 계획",
+        result="정확전달",
+    )
+    state = npc_state(info=info, npc_location="place-a", player_location="place-a")
+    state = GameState.model_validate({
+        **state.model_dump(),
+        "information_transmission_plans": [plan.model_dump()],
+        "events": [*state.events, plan_event.model_dump()],
+    })
+    generated = generate_npc_information_goals(state, current_shijin=0)
+    planned = plan_npc_goal_schedules(generated, current_shijin=0)
+    assert planned.npc_goals[0].quest_id is None
+    assert planned.npc_schedules[0].quest_id is None
+
+    quest = QuestRecord(
+        quest_id="quest-late-info",
+        status="진행중",
+        objective={"evidence_requirements": [{
+            "event_type": "NPC 정보 전달 실행",
+            "related_entity_id": "plan-late-quest",
+            "minimum_count": 1,
+            "result_equals": "정확전달",
+            "actor_id": "npc-a",
+        }]},
+    )
+    participation = QuestParticipationRecord(
+        quest_id=quest.quest_id,
+        character_id="npc-a",
+        accepted_at_shijin=0,
+        status="진행중",
+    )
+    with_quest = GameState.model_validate({
+        **planned.model_dump(),
+        "quests": [quest.model_dump()],
+        "quest_participations": [participation.model_dump()],
+    })
+    linked = generate_npc_information_goals(with_quest, current_shijin=0)
+    assert linked.npc_goals[0].quest_id == quest.quest_id
+    assert linked.npc_schedules[0].quest_id == quest.quest_id
+
+
 def test_game_state_rejects_tampered_npc_travel_schedule_event():
     schedule = NpcScheduleRecord(
         schedule_id="schedule-travel-ledger",
