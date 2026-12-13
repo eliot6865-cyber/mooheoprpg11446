@@ -23,6 +23,16 @@
 | 검술·병장기 | Painting Chinese swordsmanship | https://commons.wikimedia.org/wiki/File:Painting_Chinese_swordsmanship.jpg | CC0 1.0 | 검술 장면 후보. 원본 출처와 작가 정보가 불명확하므로 보조 후보로만 보관 |
 | 검 수련 | Huang Ji, Sharpening a Sword | https://commons.wikimedia.org/wiki/File:Haung_Ji-Sharpening_a_Sword.jpg | Public domain | 검 수련·대장간/수련 장면 참고 |
 
+## 무기 단독 도해 후보
+
+| 용도 | 작품 | 출처 | 확인된 권리 상태 | 적용 메모 |
+|---|---|---|---|---|
+| 장도·도 단독 도해 | 長刀的繪圖 (1588, 《紀效新書》 수록) | https://commons.wikimedia.org/wiki/File:%E9%95%B7%E5%88%80%E7%9A%84%E7%B9%AA%E5%9C%96.jpg | Public Domain Mark 1.0 / public domain | 한 자루의 장도를 단독으로 그린 고전 도해. 521×1,729. 배경은 종이 질감이며 단독 무기 조건에 가깝지만, 현대 웹툰풍은 아니므로 최종 적용 전 시각 검토 대상 |
+| 극(戟刀) 단독 도해 | Ji Dao.png (《古今圖書集成》 수록 도해) | https://commons.wikimedia.org/wiki/File:Ji_Dao.png | Public Domain Mark 1.0 / public domain scan | 극 계열 무기 한 자루를 그린 도해. 274×708로 해상도가 낮고 스캔 선명도가 약해 고해상도 대체 후보를 계속 탐색 |
+| 검 단독 손그림 | Drawing of a jian sword (2006) | https://commons.wikimedia.org/wiki/File:Drawing_of_a_jian_sword.JPG | 저작자 본인 공개 퍼블릭 도메인 | 한 자루 검의 볼펜 손그림. 337×663로 해상도와 완성도가 낮아 참고 후보로만 보관 |
+
+이 후보들은 원본 페이지에서 권리 상태를 확인했지만, 현재 확정된 웹툰·게임 원화 중간 스타일의 품질 기준을 충분히 충족하지 못하므로 NPC/무기 고정 이미지로 자동 적용하지 않는다. 특히 여러 무기를 한 장에 나열한 도해, 실사 사진, 3D 렌더는 단독 무기 그림 기준에서 제외한다.
+
 ## 적용 원칙
 
 1. 게임의 인물·장소·물품 정본 식별자와 이미지 캐시 키를 분리하지 않는다. 같은 NPC/장소/물품은 외형이 정본상 변경되지 않는 한 같은 이미지를 재사용한다.
