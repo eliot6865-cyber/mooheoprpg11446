@@ -42,7 +42,7 @@ export class LocalGameEngine {
     });
   }
 
-  async initialize() {
+  async initialize({ resumeExisting = true } = {}) {
     const result = await this.request({ action: "initialize" });
     this.metadata = {
       rule_version: result.rule_version,
@@ -50,7 +50,7 @@ export class LocalGameEngine {
       rules_hash: result.rules_hash,
     };
     await this.saveStore.open();
-    const storedSave = await this.saveStore.load();
+    const storedSave = resumeExisting ? await this.saveStore.load() : null;
     if (storedSave) {
       const record = await decodeLocalSave(storedSave, this.metadata);
       const snapshot = await this.request({ action: "import_save", record });
