@@ -574,7 +574,7 @@
           engine_metadata: buildAiEngineMetadata(playerReadModel),
           command_contract: buildAiCommandContract()
         });
-        if (typeof response.continuity_summary === "string") gmAiSession.summary = response.continuity_summary.slice(0, 800);
+        if (typeof response.continuity_summary === "string" && response.continuity_summary.trim()) gmAiSession.summary = response.continuity_summary.slice(0, 800);
         appendAiLine(response.provider === "device" ? "AI GM · 기기 내" : "AI GM", response.narration);
         pushAiHistory("assistant", response.narration);
         if (response.kind === "action") {
@@ -695,7 +695,7 @@
               command_contract: buildAiCommandContract(),
               engine_result: handback.engine_result
             });
-            if (typeof resolution.continuity_summary === "string") gmAiSession.summary = resolution.continuity_summary.slice(0, 800);
+            if (typeof resolution.continuity_summary === "string" && resolution.continuity_summary.trim()) gmAiSession.summary = resolution.continuity_summary.slice(0, 800);
             appendAiLine(resolution.provider === "device" ? "AI GM · 기기 내" : "AI GM", resolution.narration);
             pushAiHistory("assistant", resolution.narration);
             aiStatus.textContent = "엔진 판정 결과를 확인해 상황을 이어서 서술했습니다.";
