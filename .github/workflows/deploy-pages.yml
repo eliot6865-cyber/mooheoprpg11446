@@ -1,0 +1,64 @@
+name: Deploy free GitHub Pages beta
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - rebuild/canonical-specs-and-foundation
+    paths:
+      - "app/**"
+      - "scripts/build_browser_engine.py"
+      - "scripts/build_static_site.py"
+      - "docs/canon/**"
+      - "docs/APPROVED_RULES_ADDENDUM_2026-12-11.md"
+      - ".github/workflows/deploy-pages.yml"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out approved beta branch
+        uses: actions/checkout@v4
+        with:
+          ref: rebuild/canonical-specs-and-foundation
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build browser engine
+        run: python scripts/build_browser_engine.py
+
+      - name: Build subpath-safe static site
+        run: python scripts/build_static_site.py
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-24.04
+    needs: build
+    steps:
+      - name: Enable and configure GitHub Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Deploy beta site
+        id: deployment
+        uses: actions/deploy-pages@v4
