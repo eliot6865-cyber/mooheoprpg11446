@@ -17,6 +17,7 @@ from app.services.combat import (
     activate_active_defense,
     activate_passive_defense,
     resolve_attack_action,
+    resolve_status_recovery_action,
     start_combat_encounter,
 )
 from app.services.encumbrance import calculate_encumbrance
@@ -655,6 +656,31 @@ class PlayerCombatActions:
                 injury_roll=secrets.SystemRandom().randint(1, 100) if counter_hit else None,
                 body_part_roll=secrets.SystemRandom().randint(1, 100) if counter_hit else None,
                 forced_next_actor_id=forced_successor,
+            )
+
+        return self._session.apply(transition, expected_world_tick=expected_world_tick)
+
+
+    def recover_status_condition(
+        self, *, encounter_id: str, condition_id: str,
+        expected_world_tick: int | None = None,
+    ) -> GameState:
+        """Attempt canonical AP-costing recovery of one player's active status."""
+        if not isinstance(condition_id, str) or not condition_id.strip():
+            raise ValueError("condition_id is required")
+
+        def transition(state: GameState) -> GameState:
+            if state.player is None:
+                raise ValueError("player character has not been created")
+            return resolve_status_recovery_action(
+                state,
+                encounter_id=encounter_id,
+                character_id=state.player.character_id,
+                condition_id=condition_id,
+                d100_roll=secrets.randbelow(100) + 1,
+                event_id=f"status-recovery:{uuid4()}",
+                occurred_at=format_world_datetime(state.world_tick_shijin),
+                current_shijin=state.world_tick_shijin,
             )
 
         return self._session.apply(transition, expected_world_tick=expected_world_tick)
