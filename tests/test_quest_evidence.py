@@ -63,6 +63,32 @@ def test_structured_quest_objective_is_satisfied_by_explicit_canonical_event():
         _event(occurred_at="서기 900년 1월 1일 축시"),
     ],
 )
+def test_sanitized_npc_information_execution_marker_is_quest_evidence_without_private_content():
+    event = _event(
+        event_type="NPC 정보 전달 실행",
+        related_entities=["quest-1", "npc-a", "plan-1"],
+        quest_id="quest-1",
+        actor_id="npc-a",
+        result="정확전달",
+        information_visibility=None,
+        information_confidence=None,
+        conditions={"plan_id": "plan-1"},
+    )
+    state = _state(
+        objective={"evidence_requirements": [{
+            "event_type": "NPC 정보 전달 실행",
+            "related_entity_id": "plan-1",
+            "minimum_count": 1,
+            "result_equals": "정확전달",
+            "actor_id": "npc-a",
+        }]},
+        events=[event],
+    )
+    result = evaluate_quest_objective(state, "quest-1", actor_id="npc-a")
+    assert result["status"] == "충족"
+    assert result["evidence"][0]["matched_event_ids"] == ["event-1"]
+
+
 def test_ineligible_events_never_satisfy_quest_objective(event):
     result = evaluate_quest_objective(_state(events=[event]), "quest-1")
     assert result["status"] == "불충족"
