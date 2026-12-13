@@ -106,11 +106,12 @@ class PlayerCharacterCreationActions:
                 new_roll=new_roll,
                 rerolled_fields=draft.rerolled_fields,
             )
-            if field.startswith("weapon_affinity_roll__"):
-                background = STARTING_BACKGROUNDS[draft.background_id]
-                selected_field = WEAPON_AFFINITY_ROLL_FIELDS[background.weapon_type]
-                if field == selected_field:
-                    rolls["weapon_affinity_roll"] = new_roll
+            background = STARTING_BACKGROUNDS[draft.background_id]
+            selected_field = WEAPON_AFFINITY_ROLL_FIELDS[background.weapon_type]
+            if field == selected_field or field == "weapon_affinity_roll":
+                rolls["weapon_affinity_roll"] = new_roll
+                if selected_field in rolls:
+                    rolls[selected_field] = new_roll
             updated = draft.model_copy(update={
                 "rolls": rolls,
                 "rerolled_fields": sorted(rerolled),
