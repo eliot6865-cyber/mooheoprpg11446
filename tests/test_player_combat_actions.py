@@ -381,7 +381,10 @@ def test_allied_npc_turn_resolves_npc_vs_npc_damage_and_injury(monkeypatch):
             for technique in enemy_sword.techniques
         ],
     })
-    ally = fighter("ally", "아군 무인").model_copy(update={"martial_arts": [ally_art]})
+    ally = fighter("ally", "아군 무인").model_copy(update={
+        "martial_arts": [ally_art],
+        "max_hp": 100,
+    })
     state = GameState.model_validate({
         **state.model_dump(),
         "npcs": [enemy, ally],
