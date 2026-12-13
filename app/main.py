@@ -963,6 +963,24 @@ def player_combat_activate_defense(payload: CombatActionRequest, request: Reques
     return {"activated": True, "persistence": "sqlite_autosave_unverified_restore_gated", "player": session.read_player_view()}
 
 
+@app.post("/api/v1/player/actions/combat/activate-passive-defense", tags=["player-combat"])
+def player_combat_activate_passive_defense(payload: CombatActionRequest, request: Request) -> dict:
+    session = get_authenticated_game_session(request)
+    if not payload.martial_art_id or not payload.technique_id:
+        raise HTTPException(status_code=422, detail="martial_art_id and technique_id are required")
+    try:
+        PlayerCombatActions(session).activate_passive_defense(
+            encounter_id=payload.encounter_id,
+            martial_art_id=payload.martial_art_id,
+            technique_id=payload.technique_id,
+            expected_world_tick=payload.expected_world_tick,
+        )
+    except ValueError as exc:
+        status_code = 409 if "world clock changed" in str(exc) or "turn" in str(exc) else 422
+        raise HTTPException(status_code=status_code, detail=str(exc)) from exc
+    return {"activated": True, "persistence": "sqlite_autosave_unverified_restore_gated", "player": session.read_player_view()}
+
+
 @app.post("/api/v1/player/actions/combat/npc-turn", tags=["player-combat"])
 def player_combat_npc_turn(payload: CombatActionRequest, request: Request) -> dict:
     session = get_authenticated_game_session(request)
