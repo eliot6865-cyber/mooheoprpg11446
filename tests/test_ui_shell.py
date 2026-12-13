@@ -409,4 +409,8 @@ def test_context_illustrations_match_their_canonical_game_panels():
     assert '25: "Chinese wuxia hidden mountain temple secret realm cave entrance' in script
     assert "const topic = imageTopics[index];" in script
     assert "if (!topic) return;" in script
+    assert "const relevanceTerms=topic.toLowerCase()" in script
+    assert "const contextScore=relevanceTerms.reduce" in script
+    assert 'query+" illustrated Chinese wuxia scene background art"' in script
+    assert 'query+" illustrated ancient Chinese village street comic background art"' not in script
     assert "wuxia-rpg-context-image-v8:" in script
