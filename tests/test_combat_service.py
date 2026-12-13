@@ -822,7 +822,7 @@ def test_passive_defense_reduces_damage_using_manual_defense_formula():
     })
     args = {
         "encounter_id": "fight-1", "actor_id": "npc-a", "target_id": "player",
-        "martial_art_id": "art-sword", "technique_id": "tech-slash",
+        "martial_art_id": "npc-art-sword", "technique_id": "tech-slash",
         "hit_roll": 100, "critical_roll": 100, "evasion_selected": False,
         "evasion_roll": None, "occurred_at": "서기 900년 1월 2일 축시", "current_shijin": 1,
     }
