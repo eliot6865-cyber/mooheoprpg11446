@@ -214,8 +214,13 @@
     if (parsed.kind === "action") output.command = parsed.command;
     return output;
   }
+  async function prepare() {
+    await getEngine();
+    return { provider: "device", ready: true };
+  }
   window.WuxiaGmLocalAI = Object.freeze({
     isSupported: supported,
+    prepare: prepare,
     setProgressListener: function (listener) { progressListener = typeof listener === "function" ? listener : function () {}; },
     turn: turn
   });
