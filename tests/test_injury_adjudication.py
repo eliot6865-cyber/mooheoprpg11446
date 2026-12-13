@@ -95,7 +95,12 @@ def test_active_injury_applies_body_part_stat_penalty():
     )
     injury = InjuryRecord.model_validate(updated.injuries[-1])
     assert injury.body_part == "왼다리"
-    assert injury.effects == {"stat_penalties": {"AGI": 2}}
+    assert injury.effects == {
+        "stat_penalties": {"AGI": 2},
+        "complication": "출혈",
+        "hp_per_shijin": -1,
+    }
+    assert injury.treatment_conditions == ["의원의 진찰", "지혈 처치"]
     assert calculate_injury_stat_penalties(updated) == {"AGI": 2}
 
 
