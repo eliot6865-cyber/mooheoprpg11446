@@ -130,3 +130,12 @@
 - Worker를 종료한 뒤 새 Worker를 생성해 동일 브라우저 IndexedDB의 저장본이 복원되는지도 검증한다.
 - CI는 Playwright Chromium을 임시 runner 경로에 설치해 테스트하며 프로젝트 의존성이나 게임 런타임에 Playwright를 포함하지 않는다. 유료 서비스나 외부 상시 서버를 추가하지 않는다.
 - 이 테스트는 Chromium 기준 기술 검증이며 iOS Safari/모바일 전체 호환성이나 29개 UI 연결을 완료로 의미하지 않는다.
+
+
+## 2026-12-13 로컬 플레이어 읽기 모델 브리지 1차 연결
+
+- 브라우저 Worker dispatch에 `read_player_view`를 추가해 기존 `GameSession.read_player_view()` / 정본 `get_player_read_model()` 결과를 직접 반환한다.
+- `LocalGameEngine.readPlayerView()`를 추가해 UI 계층이 서버 API 없이 동일한 플레이어 범위 읽기 모델을 요청할 수 있는 브리지를 마련했다.
+- Chromium 종단 테스트에서 캐릭터 확정 뒤 로컬 읽기 모델의 캐릭터 이름을 검증하도록 확장했다. CI 결과는 아직 확인되지 않았으므로 실제 브라우저 통과 및 UI 연결 완료로 간주하지 않는다.
+- 기존 29개 UI 패널은 아직 서버 API 호출 경로가 남아 있다. 다음 단계는 기존 UI의 조회 계약을 패널별로 대조하고, 조회 전용 패널부터 로컬 브리지에 연결하는 것이다.
+- 진행률은 CI 및 UI 종단 검증 전까지 변경하지 않는다.
