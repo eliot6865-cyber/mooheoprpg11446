@@ -969,3 +969,11 @@
 - 실제 유출 전송이 존재하고 원본을 아는 같은 세력의 다른 정보망 NPC가 있으면 다음 세계 시계에서 비공개 방첩 탐지 사건을 기록한다. 사후 대응은 규칙 근거가 없어 자동 실행하지 않는다.
 - 검증: GitHub Actions run `49064666834`, commit `bef2f171ce145bc9c832f68413d88d49680bb4c4`: **1,184 passed / 0 failed**; JS syntax, Docker build, container startup 및 /health smoke test 통과.
 - 6단계 99%, 전체 WBS 90.2% 유지. 장기 NPC 성장/목표, 자유형 선전, 방첩 사후 대응, UI 및 외부 배포 검증은 남아 있다. `playable_beta=false`.
+
+
+## 2026-12-13 NPC 정보전 상태의 SQLite 재기동 복원
+
+- 비공개 정보 원본/유출 전송/비공개 전송 사건/방첩 탐지 사건/내부 중계 계획이 포함된 상태를 SQLite에 저장한 뒤, 새 저장소 인스턴스에서 검증 복원하는 회귀 테스트를 추가했다.
+- 원본 정보의 비공개 범위·요약·known_by, 유출 모드, 비공개 이벤트 범위, 방첩 행위자 및 관계 연결이 재기동 후 유지됨을 확인한다.
+- 검증: GitHub Actions run `49064881239`, commit `a1bcaad1a2b84a4b2c88a234e949c5109d6b90f3`: **1,185 passed / 0 failed**; JS syntax, Docker build, container startup 및 /health smoke test 통과.
+- 9단계 저장·복원·롤백 **88→89%**. 단계별 **100/95/95/90/99/99/95/75/89/66**, 동일 가중 전체 **90.3%**. 외부 호스팅 재기동·실제 백업 복구·다중 인스턴스 검증은 남아 있다. `playable_beta=false`.
