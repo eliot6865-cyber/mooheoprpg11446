@@ -611,6 +611,64 @@ def test_failed_block_does_not_trigger_or_charge_special_counter(monkeypatch):
     assert result.combat_encounters[0].ap_remaining["player"] == 1
 
 
+def test_player_can_recover_status_condition_on_combat_turn(monkeypatch):
+    rolls = iter([99, 99, 0])
+    monkeypatch.setattr("app.services.player_combat_actions.secrets.randbelow", lambda upper: next(rolls))
+    session = npc_attack_session()
+    state = session.snapshot()
+    player = state.player.model_copy(update={"status_conditions": [{
+        "condition_id": "player-poison",
+        "name": "독",
+        "severity": "경미",
+        "duration_unit": "시진",
+        "remaining_duration": 5,
+        "effects": {},
+        "failed_recovery_attempts": 0,
+    }]})
+    session = GameSession(state.model_copy(update={"player": player}))
+    actions = PlayerCombatActions(session)
+    actions.take_npc_turn(encounter_id="npc-fight", expected_world_tick=7)
+    actions.respond_to_npc_attack(encounter_id="npc-fight", response="stand", expected_world_tick=7)
+    result = actions.recover_status_condition(
+        encounter_id="npc-fight", condition_id="player-poison", expected_world_tick=7,
+    )
+    assert result.player.status_conditions == []
+    event = result.events[-1]
+    assert event.event_type == "상태 회복 시도"
+    assert event.conditions["d100_roll"] == 1
+    assert event.conditions["success_chance_percent"] == 30
+    assert event.conditions["succeeded"] is True
+    assert event.conditions["ap_spent"] == 1
+    assert result.combat_encounters[0].ap_remaining["player"] == 1
+
+
+def test_failed_player_status_recovery_increases_only_future_success_chance(monkeypatch):
+    rolls = iter([99, 99, 99])
+    monkeypatch.setattr("app.services.player_combat_actions.secrets.randbelow", lambda upper: next(rolls))
+    session = npc_attack_session()
+    state = session.snapshot()
+    player = state.player.model_copy(update={"status_conditions": [{
+        "condition_id": "player-poison",
+        "name": "독",
+        "severity": "경미",
+        "duration_unit": "시진",
+        "remaining_duration": 5,
+        "effects": {},
+        "failed_recovery_attempts": 0,
+    }]})
+    session = GameSession(state.model_copy(update={"player": player}))
+    actions = PlayerCombatActions(session)
+    actions.take_npc_turn(encounter_id="npc-fight", expected_world_tick=7)
+    actions.respond_to_npc_attack(encounter_id="npc-fight", response="stand", expected_world_tick=7)
+    result = actions.recover_status_condition(
+        encounter_id="npc-fight", condition_id="player-poison", expected_world_tick=7,
+    )
+    assert result.player.status_conditions[0]["failed_recovery_attempts"] == 1
+    assert result.events[-1].conditions["success_chance_percent"] == 30
+    assert result.events[-1].conditions["succeeded"] is False
+    assert result.combat_encounters[0].ap_remaining["player"] == 1
+
+
 def test_player_can_stand_and_accept_incoming_attack(monkeypatch):
     import app.services.player_combat_actions as combat_module
 
