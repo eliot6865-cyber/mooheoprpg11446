@@ -378,6 +378,8 @@ class PlayerCombatActions:
                 raise ValueError("it is not the player's turn")
             if encounter.pending_attack is not None:
                 raise ValueError("resolve the pending incoming attack before retreating")
+            if len(encounter.participant_ids) != 2:
+                raise ValueError("player retreat currently requires a one-on-one encounter")
             origin = (
                 player.location if isinstance(player.location, str)
                 else player.location.get("location_id") or player.location.get("place")
