@@ -989,7 +989,9 @@
           [role,weapon,female?"Chinese woman":"Chinese man","traditional Chinese martial arts painting"].filter(Boolean).join(" "),
           female?"Chinese female warrior traditional costume portrait painting":"Chinese male warrior traditional costume portrait painting"
         ];
-        photo=await findOpenverseIllustration(queries.map(q=>q+" wuxia character illustration manhua game concept art"),scoreCharacterImage,35);\n        if (!photo) photo=await findCommonsIllustration(queries,scoreCharacterImage,20);\n        if (!photo) throw new Error("No sufficiently relevant reusable character illustration");
+        photo=await findOpenverseIllustration(queries.map(q=>q+" wuxia character illustration manhua game concept art"),scoreCharacterImage,35);
+        if (!photo) photo=await findCommonsIllustration(queries,scoreCharacterImage,20);
+        if (!photo) throw new Error("No sufficiently relevant reusable character illustration");
         characterImageCache.set(key,photo); try { localStorage.setItem(key,JSON.stringify(photo)); } catch {}
       }
       if (!container.isConnected) return;
