@@ -156,3 +156,12 @@
 - `AccountSessionRegistry.pending_validation_count()`는 계정별 최신 저장본만 검사해 미검증/미연결/검증 대기 계정 수를 반환한다. `/api/v1/runtime/readiness`는 실제 대기 계정이 있을 때만 `unverified_save_restart_gate`를 보고한다. 대기 계정이 없고 감독자·검증 버전이 설정된 경우 이 보호 게이트 자체를 미완료 blocker로 오인하지 않는다.
 - 회귀 테스트는 자동 저장 계정 수, 검증 완료 저장본 제외, sidecar 미설정/설정 readiness, 대기 계정 수 표시를 확인한다.
 - 미완료 운영 경계: 실제 호스팅 제공자가 사용자 조건(0원·영속 디스크·단일 worker)을 충족하는지 아직 확인되지 않았다. 따라서 실제 재시작 후 자동 검증/복원, 디스크 손실 대비 백업/복구, 다중 worker/기기 간 공유 상태는 운영 환경에서 검증되지 않았다.
+
+
+## NPC 정보전 비공개 상태의 SQLite 재기동 복원 검증 (2026-12-13)
+
+- 비공개 정보 원본, 유출 전송 레코드, 비공개 전송 사건, NPC 방첩 탐지 사건, 내부 정보 중계 계획이 포함된 GameState를 SQLiteSaveStore에 저장한다.
+- 저장소 인스턴스를 닫고 새 SQLiteSaveStore 인스턴스로 다시 열어 검증된 세이브 복원을 수행한다. 원본 요약/공개 범위/known_by, 전송 모드, 사건 공개 범위, 방첩 행위자, 이벤트 연결이 재기동 후에도 유지되는지 확인한다.
+- 테스트: `test_private_information_warfare_state_survives_sqlite_restart_and_verified_restore`.
+- 검증: GitHub Actions run `49064881239`, commit `a1bcaad1a2b84a4b2c88a234e949c5109d6b90f3`: **1,185 passed / 0 failed**; browser JavaScript syntax, Docker build, container startup 및 `/health` smoke test 통과.
+- 이 검증은 SQLite 저장소 재개방/검증 복원까지이며, 외부 무료 호스팅 제공자에서의 실제 장기 운영/백업 복원은 아직 수행하지 않았다.
