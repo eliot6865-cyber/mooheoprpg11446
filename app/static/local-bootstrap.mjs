@@ -1,4 +1,4 @@
-import { LocalGameEngine } from "./local-engine.mjs";
+import { LocalGameEngine } from "./local-engine.mjs?v=20261213am";
 
 const engine = new LocalGameEngine();
 window.localGameEngine = engine;
