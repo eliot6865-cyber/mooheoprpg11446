@@ -444,3 +444,54 @@ def test_tactical_group_initiative_applies_canonical_five_point_d100_modifier(mo
     assert started.combat_encounters[0].turn_order[0] == "player"
     assert evidence["group_adjusted_rolls"]["individual:player"] == 55
     assert evidence["group_adjusted_rolls"]["group:enemy-side:same-side"] == 50
+
+
+
+def test_npc_only_encounter_advances_one_npc_turn_during_world_time(monkeypatch):
+    import app.services.player_combat_actions as actions_module
+    from app.services.npc_autonomy import advance_world_time
+
+    def npc_art(suffix):
+        art = player_attack_art()
+        return art.model_copy(update={
+            "martial_art_id": f"npc-sword-{suffix}",
+            "techniques": [
+                art.techniques[0].model_copy(update={
+                    "technique_id": f"npc-slash-{suffix}",
+                })
+            ],
+        })
+
+    player = fighter("player", "주인공")
+    npc_a = fighter("npc-a", "산적 A", arts=[npc_art("a")])
+    npc_b = fighter("npc-b", "표사 B", arts=[npc_art("b")])
+    state = GameState(
+        player=player,
+        npcs=[npc_a, npc_b],
+        world_tick_shijin=7,
+    )
+    state = start_combat_encounter(
+        state,
+        encounter_id="npc-only-world-fight",
+        participant_ids=["npc-a", "npc-b"],
+        turn_order=["npc-a", "npc-b"],
+        side_by_participant={"npc-a": "bandits", "npc-b": "guards"},
+        location_id="yard",
+        occurred_at="서기 900년 1월 2일 축시",
+        current_shijin=7,
+    )
+    monkeypatch.setattr(actions_module.secrets, "randbelow", lambda upper: upper - 1)
+
+    advanced = advance_world_time(
+        state,
+        elapsed_shijin=1,
+        occurred_at_by_tick={8: "서기 900년 1월 2일 인시"},
+        world_preconditions_by_tick={8: {}},
+    )
+
+    assert advanced.world_tick_shijin == 8
+    assert len(advanced.combat_actions) == 1
+    action = advanced.combat_actions[0]
+    assert (action.actor_id, action.target_id) == ("npc-a", "npc-b")
+    assert advanced.combat_encounters[0].current_actor_id == "npc-b"
+    assert advanced.combat_encounters[0].status == "진행중"
