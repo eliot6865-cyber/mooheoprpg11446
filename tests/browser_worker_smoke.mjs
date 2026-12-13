@@ -603,6 +603,13 @@ try {
       };
     };
   });
+  // The smoke test injects a mock provider while the real browser has no configured AI.
+  // The first mocked turn re-applies the production disabled state; re-enable the
+  // control here to exercise a second turn through the same mocked provider.
+  await page.evaluate(() => {
+    const panel = document.querySelector('[aria-label="AI GM 자동 서술"] [aria-label="자유 서술 및 NPC 대화 AI GM"]');
+    panel.querySelector('button.preview-submit').disabled = false;
+  });
   const tickBeforeNpcDialogue = await page.evaluate(async () => (await window.localGameEngine.snapshot()).state.world_tick_shijin);
   await gmInput.fill("객잔 주인에게 오늘 장터에서 들은 소문이 있는지 묻는다.");
   await gmPanel.getByRole("button", { name: "AI GM에게 말하기" }).click();
