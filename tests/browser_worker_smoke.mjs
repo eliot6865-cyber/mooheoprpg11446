@@ -189,11 +189,20 @@ const fixture = `<!doctype html>
     incompatibleRecord.rules_hash = incompatibleMetadata.rules_hash;
     const incompatibleSave = await encodeLocalSave(incompatibleRecord, incompatibleMetadata);
     let canonicalMismatchRejected = false;
+    let canonicalMismatchArchiveKey = null;
     try { await engine.importSave(incompatibleSave); }
     catch (error) {
       canonicalMismatchRejected = /different canonical rules or world data/.test(error.message);
+      canonicalMismatchArchiveKey = error.archiveKey || null;
     }
     if (!canonicalMismatchRejected) throw new Error("Save from different canonical rules was not rejected with the expected reason");
+    if (!canonicalMismatchArchiveKey) throw new Error("Incompatible imported save was not archived for later recovery");
+    if (await engine.saveStore.readArchive(canonicalMismatchArchiveKey) !== incompatibleSave) {
+      throw new Error("Incompatible imported save was not preserved byte-for-byte");
+    }
+    if (!(await engine.saveStore.listArchives()).some(item => item.key === canonicalMismatchArchiveKey)) {
+      throw new Error("Incompatible imported save archive was not listed for export");
+    }
     const beforeRestart = await engine.snapshot();
     if (beforeRestart.state.player?.name !== "브라우저 Worker 검증인") {
       throw new Error("Rejected import changed the active session");
