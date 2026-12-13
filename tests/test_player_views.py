@@ -1422,3 +1422,59 @@ def test_player_read_model_exposes_only_own_confirmed_death_and_choices():
         "end_run", "rollback_latest_verified_save"
     ]
     assert view["player_death"]["automatic_inheritance"] is False
+
+
+
+def test_player_view_never_exposes_private_npc_leaks_or_counterintelligence_events():
+    state = base_state()
+    source_event = EventRecord(
+        event_id="view-private-source", occurred_at="시각",
+        related_entities=["private-subject"], event_type="비밀 정보",
+        information_visibility="비공개",
+    )
+    public_source_event = EventRecord(
+        event_id="view-public-source", occurred_at="시각",
+        related_entities=["public-subject"], event_type="공개 정보",
+        result="공개적으로 확인된 사실", information_visibility="공개",
+    )
+    private_leak_event = EventRecord(
+        event_id="view-private-leak", occurred_at="시각",
+        related_entities=["player", "npc", "npc2", "opaque-transmission"],
+        witnesses=["player"], event_type="정보 전달",
+        result="유출", information_visibility="비공개",
+    )
+    private_detection_event = EventRecord(
+        event_id="view-private-detection", occurred_at="시각",
+        related_entities=["player", "npc"], witnesses=["player"],
+        event_type="NPC 정보 유출 탐지",
+        result="비공개 유출 탐지", information_visibility="비공개",
+    )
+    private_source = InformationRecord(
+        information_id="view-private-info", subject_id="private-subject",
+        source_event_id=source_event.event_id, confidence="확인",
+        visibility="비공개", summary="내부 비밀", known_by=["npc"],
+    )
+    leaked_copy = InformationRecord(
+        information_id="view-private-leak-copy", subject_id="private-subject",
+        source_event_id=source_event.event_id, confidence="소문",
+        visibility="비공개", summary="유출된 내부 비밀", known_by=["npc", "npc2"],
+    )
+    public_info = InformationRecord(
+        information_id="view-public-info", subject_id="public-subject",
+        source_event_id=public_source_event.event_id, confidence="확인",
+        visibility="공개", summary="공개적으로 확인된 사실", known_by=["npc"],
+    )
+    state = GameState.model_validate({
+        **state.model_dump(),
+        "events": [source_event, public_source_event, private_leak_event, private_detection_event],
+        "information": [private_source, leaked_copy, public_info],
+    })
+
+    view = get_player_read_model(state)
+
+    assert [item["information_id"] for item in view["known_information"]] == [public_info.information_id]
+    assert [item["information_id"] for item in view["public_rumors"]] == [public_info.information_id]
+    chronicle_ids = {event["event_id"] for event in view["chronicle"]}
+    assert "view-public-source" in chronicle_ids
+    assert "view-private-leak" not in chronicle_ids
+    assert "view-private-detection" not in chronicle_ids
