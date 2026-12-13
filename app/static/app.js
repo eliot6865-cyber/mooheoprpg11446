@@ -318,7 +318,7 @@
       button.className = "preview-submit";
       button.textContent = label;
       button.addEventListener("click", () => {
-        const target = nav.querySelectorAll(".panel-link")[targetIndex];
+        const target = getPanelButton(targetIndex);
         if (target) target.click();
       });
       helpPanelLinks.append(button);
@@ -632,7 +632,7 @@
     const currency=Number.isFinite(character.currency_wen) ? character.currency_wen.toLocaleString("ko-KR")+"문" : "—";
     for (const [label,value] of [["은자",currency],["진행 중 임무",dashboard.quests?.active ?? 0],["보유 물품",dashboard.inventory?.held_item_quantity ?? 0],["휴대 중량",dashboard.encumbrance?.carried_weight_kg != null ? dashboard.encumbrance.carried_weight_kg+"kg" : "—"]]) { const item=make("div","game-summary-item",""); item.append(make("span","",label),make("strong","",value)); summary.append(item); }
     const shortcuts=make("section","game-shortcuts",""); shortcuts.append(make("h4","","강호 둘러보기"));
-    for (const [label,index] of [["지도·이동",19],["대화·상호작용",15],["퀘스트·임무",13],["인벤토리",5],["무공",3],["인물 도감",6]]) { const button=make("button","game-shortcut",label); button.type="button"; button.addEventListener("click",()=>nav.querySelectorAll(".panel-link")[index]?.click()); shortcuts.append(button); }
+    for (const [label,index] of [["지도·이동",19],["대화·상호작용",15],["퀘스트·임무",13],["인벤토리",5],["무공",3],["인물 도감",6]]) { const button=make("button","game-shortcut",label); button.type="button"; button.addEventListener("click",()=>getPanelButton(index)?.click()); shortcuts.append(button); }
     playerDataContent.append(scene,hero,abilities,summary,shortcuts);
   }
 
@@ -810,22 +810,6 @@
             break;
           } catch { /* Try the next historical search phrase. */ }
         }
-        if (!photo && /목봉|봉|곤|staff/i.test(label + type)) {
-          photo = {
-            src:"https://static.wixstatic.com/media/100ca7_074fb6e0f1974b2fa44f8288bc92bf87~mv2.jpg/v1/fill/w_980%2Ch_903%2Cal_c%2Cq_85%2Cusm_0.66_1.00_0.01%2Cenc_avif%2Cquality_auto/100ca7_074fb6e0f1974b2fa44f8288bc92bf87~mv2.jpg",
-            page:"https://www.shaolinwushu.com/post/shaolin-staff-weapons",
-            title:"소림 승려의 전통 봉 무기 사진",
-            license:"원문 출처 참조"
-          };
-        }
-        if (!photo && /검|도|sword|blade|jian/i.test(label + type)) {
-          photo = {
-            src:"https://upload.wikimedia.org/wikipedia/commons/6/61/Han_Bronze_Jian_%28Sword%29_%2811867372145%29.jpg",
-            page:"https://commons.wikimedia.org/wiki/File:Han_Bronze_Jian_(Sword)_(11867372145).jpg",
-            title:"한대 청동 검",
-            license:"Wikimedia Commons 출처 참조"
-          };
-        }
         if (!photo) throw new Error("historical image not found");
         itemImageCache.set(key,photo);
         try { localStorage.setItem(key,JSON.stringify(photo)); } catch {}
@@ -833,25 +817,14 @@
       if (!container.isConnected) return;
       const image=document.createElement("img");
       image.src=photo.src; image.alt=label; image.loading="lazy"; image.referrerPolicy="no-referrer";
-      image.onerror=()=>{
-        container.classList.add("image-unavailable");
-        container.replaceChildren();
-        const caption=document.createElement("span");
-        caption.textContent=label;
-        container.append(caption);
-      };
+      image.onerror=()=>{ container.remove(); };
       const credit=document.createElement("a");
       credit.href=photo.page; credit.target="_blank"; credit.rel="noopener noreferrer";
       credit.textContent="고전 자료 · "+(photo.title||"이미지 출처");
       container.replaceChildren(image,credit);
     } catch {
-      if (container.isConnected) {
-        container.classList.add("image-unavailable");
-        container.replaceChildren();
-        const caption=document.createElement("span");
-        caption.textContent=label;
-        container.append(caption);
-      }
+      // Do not substitute a decorative placeholder or an unrelated object image.
+      if (container.isConnected) container.remove();
     }
   }
 
@@ -1150,6 +1123,7 @@
   }
 
   const nav = document.getElementById("panel-navigation");
+  const getPanelButton = (index) => nav.querySelector(`.panel-link[data-panel-index="${Number(index)}"]`);
   const title = document.getElementById("panel-title");
   const description = document.getElementById("panel-description");
   const number = document.getElementById("panel-number");
