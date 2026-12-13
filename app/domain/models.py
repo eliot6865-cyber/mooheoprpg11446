@@ -83,7 +83,7 @@ class CharacterCreationDraftRecord(CanonicalModel):
         allowed = {
             "talent_roll", "STR", "AGI", "STA", "DUR", "SENSE",
             "weapon_affinity_roll", "constitution_roll", "yin_yang_roll",
-            **{f"weapon_affinity_roll__{weapon_type}" for weapon_type in (
+            *{f"weapon_affinity_roll__{weapon_type}" for weapon_type in (
                 "검", "도", "창", "극·월아", "봉", "쌍검", "비수·단도",
                 "암기", "활·궁", "편·연병기", "부채·철선", "선장·석장",
             )},
