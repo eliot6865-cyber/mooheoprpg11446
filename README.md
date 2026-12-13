@@ -11,7 +11,8 @@
 - 세계 시계는 플레이어의 명시적 행동으로만 진행한다. 유휴 상태, 페이지 종료 및 오프라인 중에는 진행하지 않는다.
 - 세이브 가져오기는 파일 형식·체크섬·정본 버전/해시·내부 상태를 검증한 뒤 적용한다. 실패한 파일은 현재 세션을 덮어쓰지 않는다.
 - 정적 배포 산출물은 `dist/`에 생성한다. 정적 호스트는 게임 파일만 전달하며 플레이 상태를 서버에 저장하지 않는다.
-- 최신 검증 기준 커밋: [`4fdf04e`](https://github.com/eliot6865-cyber/mooheoprpg11446/commit/4fdf04ec067a4e63da7fd582f8ce14562318a96a). 해당 커밋의 Tests workflow와 무료 Pages 빌드 workflow가 모두 성공했다. 테스트 세부 수치는 해당 Actions 실행 결과를 기준으로 확인한다.
+- 최신 검증 기준 커밋: [`e3f8899`](https://github.com/eliot6865-cyber/mooheoprpg11446/commit/e3f8899b571bfd00216cf3954fcfb58c69b31bb7). GitHub Actions Tests run [49105201966](https://github.com/eliot6865-cyber/mooheoprpg11446/actions/runs/49105201966)에서 **1,219 passed / 0 failed**. 정적 빌드, JavaScript 문법, Pyodide 엔진, Chromium Worker/IndexedDB/실제 UI, 컨테이너 빌드·시작 및 `/health` smoke test도 통과했다.
+- GitHub Pages 무료 정적 사이트는 [https://eliot6865-cyber.github.io/mooheoprpg11446/](https://eliot6865-cyber.github.io/mooheoprpg11446/)에 배포되어 있다. 실제 iPhone Safari 기기 검증은 아직 완료되지 않았다.
 - 모바일 viewport 검증은 Chromium 에뮬레이션이며 실제 iPhone Safari 검증이 아니다. 서로 다른 물리 기기 사이의 실제 파일 이동도 아직 확인하지 않았다.
 - `playable_beta=false`를 유지한다. 실제 기기 검증과 최종 플레이 점검이 남아 있다.
 
@@ -31,7 +32,6 @@ python3 -m http.server 8000 --directory dist
 - 동일 기기 자동 저장: 브라우저 IndexedDB
 - 백업/기기 이전: 게임 저장 패널의 세이브 파일 내보내기/가져오기
 - 세이브 파일은 사용자가 별도 보관해야 한다. 브라우저 데이터 삭제 시 IndexedDB 저장본은 사라질 수 있다.
-- GitHub Pages는 무료 정적 호스팅 후보로 빌드 및 프로젝트 하위 경로 실행까지 검증했다. 실제 Pages 설정·공개 배포·도메인 선택은 하지 않았다.
 
 ## 검증
 
@@ -58,8 +58,8 @@ uvicorn app.main:app --reload
 - 장비 장착 슬롯, 지역 좌표 기반 지도, 별도 명성/제작 데이터 모델처럼 정본 데이터 계약이 없는 표현은 추정하지 않는다.
 - 실제 iPhone Safari에서 시작·플레이·새로고침·재접속·세이브 가져오기/내보내기를 확인해야 한다.
 - 실제 기기 간 세이브 파일 이동을 확인해야 한다.
-- 공개 호스팅은 사용자 선택과 승인 이후에만 진행한다. 비용은 총 0원이어야 하며 도메인은 사용자가 직접 선택한다.
-- PR #1은 Draft + Open 상태로 유지한다. 사용자 승인 없이 병합하거나 공개 배포하지 않는다.
+- 무료 공개 호스팅은 GitHub Pages를 사용한다. 유료 서비스로 전환하지 않으며, 사용자 승인 없이 호스팅이나 도메인 설정을 변경하지 않는다.
+- PR #1은 Draft + Open 상태로 유지한다. 사용자 승인 없이 병합하지 않는다.
 
 ## 주요 문서
 
