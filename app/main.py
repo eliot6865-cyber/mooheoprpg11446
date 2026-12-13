@@ -275,6 +275,23 @@ class RecordMedicalTreatmentConditionRequest(BaseModel):
         return self
 
 
+class UseInjuryTreatmentItemRequest(BaseModel):
+    """Consume one player-held item with an explicit treatment-condition effect."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    injury_id: str = Field(min_length=1, max_length=128)
+    condition: str = Field(min_length=1, max_length=80)
+    item_id: str = Field(min_length=1, max_length=128)
+    expected_world_tick: Annotated[StrictInt, Field(ge=0)]
+
+    @model_validator(mode="after")
+    def validate_values(self):
+        if not self.injury_id.strip() or not self.condition.strip() or not self.item_id.strip():
+            raise ValueError("injury_id, condition and item_id cannot be blank")
+        return self
+
+
 class BeginInjuryTreatmentRequest(BaseModel):
     """Begin treatment after the server verifies every prerequisite event."""
 
@@ -988,6 +1005,32 @@ def record_player_injury_treatment_condition(
         "recorded": True,
         "injury_id": payload.injury_id,
         "condition": payload.condition,
+        "player": session.read_player_view(),
+        "persistence": "sqlite_autosave_unverified_restore_gated",
+    }
+
+
+@app.post("/api/v1/player/actions/injuries/use-treatment-item", tags=["player-injuries"])
+def use_player_injury_treatment_item(
+    payload: UseInjuryTreatmentItemRequest, request: Request,
+) -> dict:
+    """Consume a verified treatment item and record its linked medical action atomically."""
+    session = get_authenticated_game_session(request)
+    try:
+        PlayerInjuryActions(session).use_treatment_item(
+            payload.injury_id,
+            payload.condition,
+            payload.item_id,
+            expected_world_tick=payload.expected_world_tick,
+        )
+    except ValueError as exc:
+        status_code = 409 if "world clock changed" in str(exc) else 422
+        raise HTTPException(status_code=status_code, detail=str(exc)) from exc
+    return {
+        "item_consumed": True,
+        "injury_id": payload.injury_id,
+        "condition": payload.condition,
+        "item_id": payload.item_id,
         "player": session.read_player_view(),
         "persistence": "sqlite_autosave_unverified_restore_gated",
     }
