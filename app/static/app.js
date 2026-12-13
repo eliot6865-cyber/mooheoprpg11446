@@ -654,7 +654,16 @@
       playerDataPanel.hidden = false;
       return;
     }
-    if (index === 0) { playerDataTitle.textContent = "강호의 여정"; playerDataPanel.hidden = false; renderGameDashboard(); return; }
+    if (index === 0) {
+      title.textContent = "강호의 여정";
+      description.textContent = "현재 위치와 주인공의 상태를 확인하고 강호의 다음 행보를 선택합니다.";
+      breadcrumb.textContent = "강호의 여정";
+      number.textContent = "PLAYER HOME";
+      playerDataTitle.textContent = "현재 상황";
+      playerDataPanel.hidden = false;
+      renderGameDashboard();
+      return;
+    }
     if (index === 28) {
       playerDataTitle.textContent = panels[index][0];
       playerDataDescription.textContent = "전투·성장·무공·지도 분야별 바로가기를 제공합니다. 실제 기록과 규칙은 각 패널에서 확인합니다.";
@@ -744,9 +753,6 @@
   const description = document.getElementById("panel-description");
   const number = document.getElementById("panel-number");
   const breadcrumb = document.getElementById("breadcrumb-current");
-  const workspace = document.querySelector(".workspace");
-  const menuToggle = document.getElementById("menu-toggle");
-  menuToggle.addEventListener("click", () => { const closed = workspace.classList.toggle("menu-collapsed"); menuToggle.setAttribute("aria-expanded",String(!closed)); menuToggle.setAttribute("aria-label",closed?"게임 메뉴 열기":"게임 메뉴 닫기"); menuToggle.textContent = closed ? "☰ 메뉴 열기" : "☰ 메뉴 닫기"; });
   const connection = document.querySelector(".connection-state");
   const accountStatus = document.getElementById("account-status");
   const loginButton = document.getElementById("kakao-login");
