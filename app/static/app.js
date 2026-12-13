@@ -217,7 +217,7 @@
       button.addEventListener("click", () => {
         playerTravelDestination.value = destination.location_id;
         playerTravelDestination.focus();
-        playerTravelResult.textContent = `목적지 ${destination.location_id} 선택됨 · 이동 시작을 누르면 서버가 최단 경로와 소지 중량을 검증합니다.`;
+        playerTravelResult.textContent = `목적지 ${destination.location_id} 선택됨 · 이동 시작을 누르면 로컬 정본 엔진이 최단 경로와 소지 중량을 검증합니다.`;
       });
       row.append(label, button);
       playerTravelDestinationList.append(row);
@@ -928,144 +928,60 @@
   });
 
   questAcceptForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    if (!questAcceptForm.reportValidity() || !playerReadModel) return;
+    event.preventDefault(); if (!questAcceptForm.reportValidity() || !playerReadModel) return;
     const questId = document.getElementById("quest-accept-id").value.trim();
-    const expectedWorldTick = playerReadModel.dashboard.world_clock.tick;
-    questAcceptResult.textContent = "퀘스트 수락 처리 중...";
-    const submit = questAcceptForm.querySelector("button[type='submit']");
-    submit.disabled = true;
+    const submit = questAcceptForm.querySelector("button[type='submit']"); submit.disabled = true;
     try {
-      const response = await fetch("/api/v1/player/actions/accept-quest", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        credentials: "same-origin",
-        body: JSON.stringify({ quest_id: questId, expected_world_tick: expectedWorldTick })
-      });
-      const result = await response.json();
-      if (!response.ok) {
-        throw new Error(typeof result.detail === "string" ? result.detail : JSON.stringify(result.detail));
-      }
-      playerReadModel = result.player;
-      renderPlayerPanel(currentPanelIndex);
-      questAcceptResult.textContent = `퀘스트 ${questId} 수락 완료 · 계정 SQLite 자동 저장`;
-      questAcceptForm.reset();
-    } catch (error) {
-      questAcceptResult.textContent = `퀘스트 수락 실패: ${error.message}`;
-    } finally {
-      submit.disabled = false;
-    }
+      const result = await window.localGameEngine.runAction("accept_quest", { quest_id: questId, expected_world_tick: playerReadModel.dashboard.world_clock.tick });
+      playerReadModel = result.player; renderPlayerPanel(currentPanelIndex);
+      questAcceptResult.textContent = "퀘스트 " + questId + " 수락 완료 · 이 기기에 자동 저장"; questAcceptForm.reset();
+    } catch (error) { questAcceptResult.textContent = "퀘스트 수락 실패: " + error.message; }
+    finally { submit.disabled = false; }
   });
 
   questCompleteForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    if (!questCompleteForm.reportValidity() || !playerReadModel) return;
+    event.preventDefault(); if (!questCompleteForm.reportValidity() || !playerReadModel) return;
     const questId = document.getElementById("quest-complete-id").value.trim();
-    const expectedWorldTick = playerReadModel.dashboard.world_clock.tick;
-    questCompleteResult.textContent = "정본 목표 증거를 확인하고 있습니다...";
-    const submit = questCompleteForm.querySelector("button[type='submit']");
-    submit.disabled = true;
+    const submit = questCompleteForm.querySelector("button[type='submit']"); submit.disabled = true;
     try {
-      const response = await fetch("/api/v1/player/actions/complete-quest", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        credentials: "same-origin",
-        body: JSON.stringify({ quest_id: questId, expected_world_tick: expectedWorldTick })
-      });
-      const result = await response.json();
-      if (!response.ok) {
-        throw new Error(typeof result.detail === "string" ? result.detail : JSON.stringify(result.detail));
-      }
-      playerReadModel = result.player;
-      renderPlayerPanel(currentPanelIndex);
-      questCompleteResult.textContent = result.quest_status === "완료"
-        ? `퀘스트 ${questId} 완료 · 전체 참여자 종결 확인`
-        : `퀘스트 ${questId} 내 참여 완료 · 다른 참여자의 진행은 유지`;
+      const result = await window.localGameEngine.runAction("complete_quest", { quest_id: questId, expected_world_tick: playerReadModel.dashboard.world_clock.tick });
+      playerReadModel = result.player; renderPlayerPanel(currentPanelIndex);
+      questCompleteResult.textContent = result.quest_status === "완료" ? "퀘스트 " + questId + " 완료 · 전체 참여자 종결 확인" : "퀘스트 " + questId + " 내 참여 완료 · 다른 참여자의 진행은 유지";
       questCompleteForm.reset();
-    } catch (error) {
-      questCompleteResult.textContent = `완료 판정 보류: ${error.message}`;
-    } finally {
-      submit.disabled = false;
-    }
+    } catch (error) { questCompleteResult.textContent = "완료 판정 보류: " + error.message; }
+    finally { submit.disabled = false; }
   });
 
   questAbandonForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    if (!questAbandonForm.reportValidity() || !playerReadModel) return;
+    event.preventDefault(); if (!questAbandonForm.reportValidity() || !playerReadModel) return;
     const questId = document.getElementById("quest-abandon-id").value.trim();
-    const expectedWorldTick = playerReadModel.dashboard.world_clock.tick;
-    questAbandonResult.textContent = "퀘스트 포기 처리 중...";
-    const submit = questAbandonForm.querySelector("button[type='submit']");
-    submit.disabled = true;
+    const submit = questAbandonForm.querySelector("button[type='submit']"); submit.disabled = true;
     try {
-      const response = await fetch("/api/v1/player/actions/abandon-quest", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        credentials: "same-origin",
-        body: JSON.stringify({ quest_id: questId, expected_world_tick: expectedWorldTick })
-      });
-      const result = await response.json();
-      if (!response.ok) {
-        throw new Error(typeof result.detail === "string" ? result.detail : JSON.stringify(result.detail));
-      }
-      playerReadModel = result.player;
-      renderPlayerPanel(currentPanelIndex);
-      questAbandonResult.textContent = `퀘스트 ${questId} 포기 완료 · 선점 상태는 정본 규칙에 따라 해제`;
-      questAbandonForm.reset();
-    } catch (error) {
-      questAbandonResult.textContent = `퀘스트 포기 실패: ${error.message}`;
-    } finally {
-      submit.disabled = false;
-    }
+      await window.localGameEngine.runAction("abandon_quest", { quest_id: questId, expected_world_tick: playerReadModel.dashboard.world_clock.tick });
+      playerReadModel = await window.localGameEngine.readPlayerView(); renderPlayerPanel(currentPanelIndex);
+      questAbandonResult.textContent = "퀘스트 " + questId + " 포기 완료 · 선점 상태는 정본 규칙에 따라 해제"; questAbandonForm.reset();
+    } catch (error) { questAbandonResult.textContent = "퀘스트 포기 실패: " + error.message; }
+    finally { submit.disabled = false; }
   });
 
   questClaimForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    if (!questClaimForm.reportValidity() || !playerReadModel) return;
+    event.preventDefault(); if (!questClaimForm.reportValidity() || !playerReadModel) return;
     const questId = document.getElementById("quest-claim-id").value.trim();
-    const expectedWorldTick = playerReadModel.dashboard.world_clock.tick;
-    questClaimResult.textContent = "정본 보상 수령 조건을 확인하고 있습니다...";
-    const submit = questClaimForm.querySelector("button[type='submit']");
-    submit.disabled = true;
+    const submit = questClaimForm.querySelector("button[type='submit']"); submit.disabled = true;
     try {
-      const response = await fetch("/api/v1/player/actions/claim-quest-item-reward", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        credentials: "same-origin",
-        body: JSON.stringify({ quest_id: questId, expected_world_tick: expectedWorldTick })
-      });
-      const result = await response.json();
-      if (!response.ok) {
-        throw new Error(typeof result.detail === "string" ? result.detail : JSON.stringify(result.detail));
-      }
-      playerReadModel = result.player;
-      renderPlayerPanel(currentPanelIndex);
-      const claimedItems = Array.isArray(result.items)
-        ? result.items
-        : (result.item ? [result.item] : []);
-      const claims = Array.isArray(result.claims)
-        ? result.claims
-        : (result.claim ? [result.claim] : []);
+      const result = await window.localGameEngine.runAction("claim_quest_item_reward", { quest_id: questId, expected_world_tick: playerReadModel.dashboard.world_clock.tick });
+      playerReadModel = result.player; renderPlayerPanel(currentPanelIndex);
+      const claimedItems = Array.isArray(result.items) ? result.items : (result.item ? [result.item] : []);
+      const claims = Array.isArray(result.claims) ? result.claims : (result.claim ? [result.claim] : []);
       const zeroShareCount = claims.filter(claim => claim.quantity === 0).length;
       if (claimedItems.length) {
-        const itemSummary = claimedItems
-          .map(item => `${item.name} ${item.quantity}개`)
-          .join(", ");
-        const zeroShareNote = zeroShareCount
-          ? ` · 배분 0개 기록 ${zeroShareCount}건`
-          : "";
-        questClaimResult.textContent = `보상 수령 완료: ${itemSummary} · 현재 위치에 귀속${zeroShareNote}`;
-      } else {
-        questClaimResult.textContent = "모든 보상 배분 결과 수량 0개 · 중복 수령 방지 기록 완료";
-      }
+        const itemSummary = claimedItems.map(item => item.name + " " + item.quantity + "개").join(", ");
+        questClaimResult.textContent = "보상 수령 완료: " + itemSummary + " · 현재 위치에 귀속" + (zeroShareCount ? " · 배분 0개 기록 " + zeroShareCount + "건" : "");
+      } else questClaimResult.textContent = "모든 보상 배분 결과 수량 0개 · 중복 수령 방지 기록 완료";
       questClaimForm.reset();
-    } catch (error) {
-      questClaimResult.textContent = `보상 수령 실패: ${error.message}`;
-    } finally {
-      submit.disabled = false;
-    }
+    } catch (error) { questClaimResult.textContent = "보상 수령 실패: " + error.message; }
+    finally { submit.disabled = false; }
   });
-
   refreshPlayerViewButton.addEventListener("click", async () => {
     refreshPlayerViewButton.disabled = true;
     worldTimeActionResult.textContent = "이 기기의 로컬 게임 상태를 조회하고 있습니다...";
@@ -1094,39 +1010,18 @@
     if (!playerRecoveryForm.reportValidity() || !playerReadModel) return;
     const activity = document.getElementById("player-recovery-activity").value;
     const elapsedShijin = Number(document.getElementById("player-recovery-duration").value);
-    const expectedWorldTick = playerReadModel.dashboard.world_clock.tick;
     const submit = playerRecoveryForm.querySelector("button[type='submit']");
-    submit.disabled = true;
-    playerRecoveryResult.textContent = "정본 세계 시계·NPC 일정·회복을 하나의 전이로 처리하고 있습니다...";
+    submit.disabled = true; playerRecoveryResult.textContent = "로컬 세계 시계·NPC 일정·회복을 처리하고 있습니다...";
     try {
-      const response = await fetch("/api/v1/player/actions/recover", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        credentials: "same-origin",
-        body: JSON.stringify({
-          activity,
-          elapsed_shijin: elapsedShijin,
-          expected_world_tick: expectedWorldTick
-        })
-      });
-      const result = await response.json();
-      if (!response.ok) {
-        throw new Error(typeof result.detail === "string" ? result.detail : JSON.stringify(result.detail));
-      }
+      const result = await window.localGameEngine.runAction("recover", { activity, elapsed_shijin: elapsedShijin, expected_world_tick: playerReadModel.dashboard.world_clock.tick });
       playerReadModel = result.player;
       const labels = { rest: "일반 휴식", sleep: "수면", meditation: "집중 좌공" };
       const character = playerReadModel.dashboard.character;
-      playerRecoveryResult.textContent =
-        `${labels[result.activity]} ${result.elapsed_shijin}시진 완료 · HP ${character.hp}/${character.max_hp} · MP ${character.mp}/${character.max_mp} · ${playerReadModel.dashboard.world_clock.datetime}`;
+      playerRecoveryResult.textContent = labels[result.activity] + " " + result.elapsed_shijin + "시진 완료 · HP " + character.hp + "/" + character.max_hp + " · MP " + character.mp + "/" + character.max_mp + " · " + playerReadModel.dashboard.world_clock.datetime;
       renderPlayerPanel(currentPanelIndex);
-    } catch (error) {
-      playerRecoveryResult.textContent = `활동 실패: ${error.message}`;
-    } finally {
-      submit.disabled = false;
-    }
+    } catch (error) { playerRecoveryResult.textContent = "활동 실패: " + error.message; }
+    finally { submit.disabled = false; }
   });
-
-
   playerDeathEndButton.addEventListener("click", () => {
     playerGameEnded = true;
     renderPlayerPanel(currentPanelIndex);
@@ -1231,84 +1126,43 @@
 
   const trainingForm = document.getElementById("training-form");
   trainingForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    if (!playerReadModel || !trainingForm.reportValidity()) return;
+    event.preventDefault(); if (!playerReadModel || !trainingForm.reportValidity()) return;
     const values = Object.fromEntries(new FormData(trainingForm).entries());
-    const payload = {
-      ...values,
-      elapsed_shijin: Number(values.elapsed_shijin),
-      expected_world_tick: playerReadModel.dashboard.world_clock.tick
-    };
+    const payload = { ...values, elapsed_shijin: Number(values.elapsed_shijin), expected_world_tick: playerReadModel.dashboard.world_clock.tick };
     if (!payload.technique_id) delete payload.technique_id;
     const submit = trainingForm.querySelector("button[type='submit']");
-    const resultNode = document.getElementById("training-action-result");
-    submit.disabled = true;
-    resultNode.textContent = "수련 시간과 NPC 세계 행동을 함께 처리하고 있습니다...";
+    const resultNode = document.getElementById("training-action-result"); submit.disabled = true;
     try {
-      const response = await fetch("/api/v1/player/actions/train", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        credentials: "same-origin",
-        body: JSON.stringify(payload)
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(typeof result.detail === "string" ? result.detail : JSON.stringify(result.detail));
-      playerReadModel = result.player;
-      resultNode.textContent = `${result.elapsed_shijin}시진 수련을 마쳤습니다. XP와 판정 기록은 수련 사건에서 확인하세요.`;
+      const result = await window.localGameEngine.runAction("train", payload);
+      playerReadModel = result.player; resultNode.textContent = result.elapsed_shijin + "시진 수련을 마쳤습니다. XP와 판정 기록은 수련 사건에서 확인하세요.";
       renderPlayerPanel(currentPanelIndex);
-    } catch (error) {
-      resultNode.textContent = `수련 실패: ${error.message}`;
-    } finally {
-      submit.disabled = false;
-    }
+    } catch (error) { resultNode.textContent = "수련 실패: " + error.message; }
+    finally { submit.disabled = false; }
   });
-
-
-
   playerOpportunityForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    if (!playerReadModel || !playerOpportunityForm.reportValidity()) return;
+    event.preventDefault(); if (!playerReadModel || !playerOpportunityForm.reportValidity()) return;
     const submit = event.submitter || playerOpportunityForm.querySelector("button[type='submit']");
-    const action = submit.value === "acquire" ? "acquire" : "discover";
+    const action = submit.value === "acquire" ? "opportunity_acquire" : "opportunity_discover";
     submit.disabled = true;
-    playerOpportunityResult.textContent = action === "acquire" ? "현장 발견 여부와 보상 조건을 확인합니다..." : "현재 위치와 기연의 공개 시기를 서버에서 확인합니다...";
     try {
-      const response = await fetch(`/api/v1/player/actions/opportunities/${action}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        credentials: "same-origin",
-        body: JSON.stringify({
-          opportunity_id: String(new FormData(playerOpportunityForm).get("opportunity_id")).trim(),
-          quest_id: String(new FormData(playerOpportunityForm).get("quest_id") || "").trim() || null,
-          expected_world_tick: playerReadModel.dashboard.world_clock.tick
-        })
+      const result = await window.localGameEngine.runAction(action, {
+        opportunity_id: String(new FormData(playerOpportunityForm).get("opportunity_id")).trim(),
+        quest_id: String(new FormData(playerOpportunityForm).get("quest_id") || "").trim() || null,
+        expected_world_tick: playerReadModel.dashboard.world_clock.tick
       });
-      const result = await response.json();
-      if (!response.ok) throw new Error(typeof result.detail === "string" ? result.detail : JSON.stringify(result.detail));
       playerReadModel = result.player;
-      playerOpportunityResult.textContent = action === "acquire" ? "기연을 획득하고 정본 보상을 인벤토리에 기록했습니다." : "현장 발견을 기록했습니다. 획득은 별도 행동입니다.";
+      playerOpportunityResult.textContent = action === "opportunity_acquire" ? "기연을 획득하고 정본 보상을 인벤토리에 기록했습니다." : "현장 발견을 기록했습니다. 획득은 별도 행동입니다.";
       renderPlayerPanel(currentPanelIndex);
-    } catch (error) {
-      playerOpportunityResult.textContent = `발견 실패: ${error.message}`;
-    } finally {
-      submit.disabled = false;
-    }
+    } catch (error) { playerOpportunityResult.textContent = "발견 실패: " + error.message; }
+    finally { submit.disabled = false; }
   });
-
   async function submitPlayerTravel(path, payload, resultMessage) {
-    const response = await fetch(path, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      credentials: "same-origin",
-      body: JSON.stringify(payload)
-    });
-    const result = await response.json();
-    if (!response.ok) throw new Error(typeof result.detail === "string" ? result.detail : JSON.stringify(result.detail));
+    const action = path.endsWith("/start") ? "travel_start" : "travel_stop";
+    const result = await window.localGameEngine.runAction(action, payload);
     playerReadModel = result.player;
     playerTravelResult.textContent = resultMessage;
     renderPlayerPanel(currentPanelIndex);
   }
-
   playerTravelForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (!playerReadModel || !playerTravelForm.reportValidity()) return;
