@@ -1109,6 +1109,11 @@ def attempt_status_recovery(
         raise ValueError("status recovery actor is not a combat participant")
     characters = {character.character_id: character for character in _characters(state)}
     actor = characters[character_id]
+    if any(
+        characters[participant_id].hp is None or characters[participant_id].hp <= 0
+        for participant_id in encounter.participant_ids
+    ):
+        raise ValueError("all combat participants must have positive HP during status recovery")
     if actor.hp is None or actor.hp <= 0 or _has_incapacitating_injury(actor):
         raise ValueError("an incapacitated character cannot attempt status recovery")
     conditions = list(actor.status_conditions)
