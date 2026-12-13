@@ -1585,6 +1585,10 @@
   const campaignSaveImportButton = document.getElementById("campaign-save-import-button");
   const campaignSaveImportFile = document.getElementById("campaign-save-import-file");
   const campaignSaveImportResult = document.getElementById("campaign-save-import-result");
+  const campaignSaveArchiveControls = document.getElementById("campaign-save-archive-controls");
+  const campaignSaveArchiveSelect = document.getElementById("campaign-save-archive-select");
+  const campaignSaveArchiveExportButton = document.getElementById("campaign-save-archive-export-button");
+  const campaignSaveArchiveResult = document.getElementById("campaign-save-archive-result");
   const characterDraftControls = document.getElementById("character-draft-controls");
   const characterRerollField = document.getElementById("character-reroll-field");
   const characterRerollButton = document.getElementById("character-reroll-button");
@@ -1608,9 +1612,32 @@
       "초식 피해·AP/MP 비용·체질/음양 효과는 임의로 부여하지 않음"
     ].join("\n");
   }
+  async function refreshCampaignSaveArchives() {
+    try {
+      const archives = await window.localGameEngine.saveStore.listArchives();
+      campaignSaveArchiveSelect.replaceChildren();
+      if (!archives.length) {
+        campaignSaveArchiveControls.hidden = true;
+        return;
+      }
+      for (const archive of archives) {
+        const option = document.createElement("option");
+        option.value = archive.key;
+        const archivedAt = archive.archived_at ? new Date(archive.archived_at).toLocaleString("ko-KR") : "날짜 정보 없음";
+        option.textContent = archivedAt + " · " + archive.size.toLocaleString("ko-KR") + "자";
+        campaignSaveArchiveSelect.append(option);
+      }
+      campaignSaveArchiveControls.hidden = false;
+      campaignSaveArchiveResult.textContent = archives.length + "개의 원본 보관본이 이 기기에 있습니다. 원본은 변경하지 않습니다.";
+    } catch (error) {
+      campaignSaveArchiveControls.hidden = false;
+      campaignSaveArchiveResult.textContent = "보관 목록을 불러오지 못했습니다: " + error.message;
+    }
+  }
   async function loadStartingBackgrounds() {
     try {
       const initialized = await waitForLocalEngine();
+      await refreshCampaignSaveArchives();
       startingBackgrounds = initialized.starting_backgrounds || [];
       backgroundSelect.replaceChildren();
       const placeholder = document.createElement("option");
@@ -1751,10 +1778,41 @@
         campaignSaveImportResult.textContent = "캐릭터 생성 초안을 이 기기에 복원했습니다.";
       }
     } catch (error) {
-      campaignSaveImportResult.textContent = "가져오기 실패: " + error.message;
+      if (error.archiveKey) {
+        campaignSaveImportResult.textContent = "정본 규칙·세계 데이터 버전이 달라 복원하지 않았습니다. 기존 캠페인은 그대로 유지했고, 가져온 원본은 이 기기에 보관했습니다. 아래 보관본 내보내기로 백업할 수 있습니다.";
+        await refreshCampaignSaveArchives();
+      } else {
+        campaignSaveImportResult.textContent = "가져오기 실패: " + error.message;
+      }
     } finally {
       campaignSaveImportButton.disabled = false;
       campaignSaveImportFile.value = "";
+    }
+  });
+  campaignSaveArchiveExportButton.addEventListener("click", async () => {
+    const key = campaignSaveArchiveSelect.value;
+    if (!key) return;
+    campaignSaveArchiveExportButton.disabled = true;
+    campaignSaveArchiveResult.textContent = "보관된 원본 세이브를 읽고 있습니다...";
+    try {
+      const contents = await window.localGameEngine.saveStore.readArchive(key);
+      if (typeof contents !== "string" || !contents) throw new Error("선택한 보관본을 찾을 수 없습니다.");
+      const archive = (await window.localGameEngine.saveStore.listArchives()).find(item => item.key === key);
+      const stamp = (archive?.archived_at || "backup").replace(/[:.]/g, "-");
+      const blob = new Blob([contents], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "wuxia-rpg-archived-save-" + stamp + ".json";
+      document.body.append(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(url);
+      campaignSaveArchiveResult.textContent = "보관된 세이브 원본을 그대로 내보냈습니다. 정본 버전이 달라 현재 게임에 바로 복원되지는 않습니다.";
+    } catch (error) {
+      campaignSaveArchiveResult.textContent = "보관본 내보내기 실패: " + error.message;
+    } finally {
+      campaignSaveArchiveExportButton.disabled = false;
     }
   });
 
