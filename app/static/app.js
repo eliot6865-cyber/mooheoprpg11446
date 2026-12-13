@@ -278,7 +278,6 @@
     status.textContent = "현재 저장 상태: 자동 저장 사용 · 외부 검증 상태: 미검증";
     const exportButton = document.createElement("button");
     exportButton.type = "button"; exportButton.className = "preview-submit"; exportButton.textContent = "세이브 파일 내보내기";
-    let pendingManualPlayerInput = "";
     exportButton.addEventListener("click", async () => {
       exportButton.disabled = true; status.textContent = "세이브 파일을 구성하고 있습니다...";
       try {
@@ -448,10 +447,9 @@
       : aiConfigured
         ? "기기 내 AI를 사용할 수 있습니다. 첫 실행 시 모델을 다운로드한 뒤 이 기기에 캐시합니다."
         : "이 브라우저에서 AI 서술을 사용할 수 없습니다. WebGPU 지원 브라우저가 필요합니다.";
-    let localFallbackActive = false;
     if (window.WuxiaGmAI && typeof window.WuxiaGmAI.onLocalProgress === "function") {
       window.WuxiaGmAI.onLocalProgress(function (message) {
-        if (localFallbackActive && message) aiStatus.textContent = message;
+        if (message) aiStatus.textContent = message;
       });
     }
     aiInput.disabled = !aiConfigured;
@@ -465,13 +463,7 @@
     aiControls.append(aiSendButton, aiExecuteButton, aiCancelButton);
     aiPanel.append(aiHeading, aiTranscript, aiInput, aiControls, aiStatus);
 
-    const manualDetails = document.createElement("details");
-    manualDetails.className = "preview-card";
-    const manualSummary = document.createElement("summary");
-    manualSummary.textContent = "수동 GM 연동 (비상용)";
-    manualDetails.append(manualSummary, exportButton, contextArea, commandLabel, commandArea, executeButton, resultArea);
-
-    const aiHistory = gmAiSession.history;
+remove manual details    const aiHistory = gmAiSession.history;
     let pendingAiTurn = gmAiSession.pendingTurn;
     function renderAiLine(speaker, content) {
       const line = document.createElement("p");
