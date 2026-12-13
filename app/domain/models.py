@@ -61,11 +61,17 @@ class CharacterCreationDraftRecord(CanonicalModel):
         dice = {
             "talent_roll": 100, "STR": 100, "AGI": 100, "STA": 100,
             "DUR": 100, "SENSE": 100, "weapon_affinity_roll": 100,
+            **{f"weapon_affinity_roll__{weapon_type}": 100 for weapon_type in (
+                "검", "도", "창", "극·월아", "봉", "쌍검", "비수·단도",
+                "암기", "활·궁", "편·연병기", "부채·철선", "선장·석장",
+            )},
             "constitution_roll": 1000, "yin_yang_roll": 100,
         }
-        if set(value) != set(dice):
+        legacy_keys = {"talent_roll", "STR", "AGI", "STA", "DUR", "SENSE", "weapon_affinity_roll", "constitution_roll", "yin_yang_roll"}
+        if set(value) not in (legacy_keys, set(dice)):
             raise ValueError("character draft must contain every canonical creation roll")
-        for field, sides in dice.items():
+        expected_dice = {key: sides for key, sides in dice.items() if key in value}
+        for field, sides in expected_dice.items():
             roll = value[field]
             if not 1 <= roll <= sides:
                 raise ValueError(f"{field} must be from 1 to {sides}")
@@ -77,6 +83,10 @@ class CharacterCreationDraftRecord(CanonicalModel):
         allowed = {
             "talent_roll", "STR", "AGI", "STA", "DUR", "SENSE",
             "weapon_affinity_roll", "constitution_roll", "yin_yang_roll",
+            **{f"weapon_affinity_roll__{weapon_type}" for weapon_type in (
+                "검", "도", "창", "극·월아", "봉", "쌍검", "비수·단도",
+                "암기", "활·궁", "편·연병기", "부채·철선", "선장·석장",
+            )},
         }
         if len(value) > 2 or len(value) != len(set(value)) or any(item not in allowed for item in value):
             raise ValueError("character draft may reroll at most two distinct eligible fields")
@@ -317,7 +327,8 @@ class CharacterRecord(CanonicalModel):
     talent: Literal["범부", "수재", "천재", "절세천재", "무학의 기재"] | None = None
     constitution: Any = None
     yin_yang: Any = None
-    weapon_affinity: WeaponAffinityRecord | None = None
+    weapon_affinity: WeaponAffinityRecord | None = None  # legacy/currently equipped default
+    weapon_affinities: list[WeaponAffinityRecord] = Field(default_factory=list)
     realm: Literal["삼류", "이류", "일류", "절정", "초절정", "화경", "현경", "생사경"] | None = None
     realm_stage: Literal["초입", "완숙", "극의"] | None = None
     hp: StrictInt | None = Field(default=None, ge=0)
