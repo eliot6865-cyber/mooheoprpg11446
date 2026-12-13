@@ -587,21 +587,6 @@
   }
   backgroundSelect.addEventListener("change", renderStartingBackground);
   loadStartingBackgrounds();
-  loginButton.addEventListener("click", () => {
-    window.location.assign("/api/v1/auth/kakao/login");
-  });
-  logoutButton.addEventListener("click", async () => {
-    logoutButton.disabled = true;
-    try {
-      const response = await fetch("/api/v1/auth/logout", { method: "POST" });
-      if (!response.ok) throw new Error("로그아웃 요청 실패");
-      window.location.reload();
-    } catch (error) {
-      accountStatus.textContent = error.message;
-      logoutButton.disabled = false;
-    }
-  });
-
   async function connectAccount() {
     try {
       const initialized = await waitForLocalEngine();
