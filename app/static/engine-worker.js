@@ -71,7 +71,7 @@ def _local_snapshot():
     }
 
 def _local_dispatch(raw_request):
-    global _local_session
+    global _local_session, _local_save_version, _local_last_save_id
     request = json.loads(raw_request)
     action = request.get("action")
 
