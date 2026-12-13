@@ -31,9 +31,18 @@ def _validate_treatment_clock(state: GameState, *, current_shijin: int, occurred
         raise ValueError("injury treatment timestamp must match the canonical world clock")
 
 
+def _treatment_duration_shijin(severity: str) -> int:
+    """Minimum monitored recovery interval, measured in two-hour world shijin."""
+    durations = {"경미": 1, "중상": 6, "중증": 18, "위중": 36}
+    if severity not in durations:
+        raise ValueError("permanent injury cannot enter ordinary recovery treatment")
+    return durations[severity]
+
+
 def _treatment_event(
     state: GameState, *, character_id: str, injury: InjuryRecord,
     event_id: str, occurred_at: str, phase: str, conditions: list[str],
+    world_tick_shijin: int,
 ) -> EventRecord:
     if any(event.event_id == event_id for event in state.events):
         raise ValueError("injury treatment event ID already exists")
@@ -50,6 +59,8 @@ def _treatment_event(
             "injury_id": injury.injury_id,
             "phase": phase,
             "satisfied_treatment_conditions": list(conditions),
+            "world_tick_shijin": world_tick_shijin,
+            "minimum_duration_shijin": _treatment_duration_shijin(injury.severity),
         },
         result="부상 치료 시작" if phase == "시작" else "부상 치료 완료 판정 기록",
     )
@@ -126,6 +137,7 @@ def begin_injury_treatment(
     event = _treatment_event(
         state, character_id=character_id, injury=injury, event_id=event_id,
         occurred_at=occurred_at, phase="시작", conditions=satisfied_conditions,
+        world_tick_shijin=current_shijin,
     )
     updated = injury.model_copy(update={
         "status": "치료중",
@@ -163,9 +175,30 @@ def complete_injury_treatment(
     )
     if not has_start_event:
         raise ValueError("injury treatment start evidence is missing")
+    start_event = next(
+        event for event in state.events
+        if event.event_id in injury.treatment_event_ids
+        and event.event_type == "부상 치료"
+        and event.actor_id == character_id
+        and character_id in event.related_entities
+        and injury_id in event.related_entities
+        and event.information_visibility != "비공개"
+        and isinstance(event.conditions, dict)
+        and event.conditions.get("injury_id") == injury_id
+        and event.conditions.get("phase") == "시작"
+        and event.conditions.get("satisfied_treatment_conditions") == injury.satisfied_treatment_conditions
+    )
+    started_at = start_event.conditions.get("world_tick_shijin")
+    required_duration = _treatment_duration_shijin(injury.severity)
+    if isinstance(started_at, bool) or not isinstance(started_at, int) or started_at < 0:
+        raise ValueError("injury treatment start time evidence is invalid")
+    if current_shijin - started_at < required_duration:
+        remaining = required_duration - (current_shijin - started_at)
+        raise ValueError(f"minimum treatment duration has not elapsed; {remaining} shijin remaining")
     event = _treatment_event(
         state, character_id=character_id, injury=injury, event_id=event_id,
         occurred_at=occurred_at, phase="완료", conditions=injury.satisfied_treatment_conditions,
+        world_tick_shijin=current_shijin,
     )
     updated = injury.model_copy(update={
         "status": "회복",
