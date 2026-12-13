@@ -202,7 +202,7 @@ def test_account_registry_restores_private_npc_information_warfare_after_process
     from app.services.persistence import SQLiteSaveStore
 
     database = tmp_path / "account-information-warfare.sqlite3"
-    account = "kakao:information-warfare"
+    account = "kakao:11223344"
     sender = CharacterRecord(
         character_id="account-leak-sender", name="정보망 발신자",
         faction={"faction_id": "blood_shadow_tower"}, location="place-a", hp=100,
