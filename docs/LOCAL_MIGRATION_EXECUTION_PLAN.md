@@ -98,3 +98,14 @@
 ## 진행률 관리
 
 기존 서버 중심 10단계 수치는 새 WBS의 진행률로 그대로 복사하지 않는다. 기존 완료 성과는 보존하되, 인증·서버 저장·서버 권위 API에만 해당하는 패키지는 새 목표 범위에서 제외하고, 재사용 가능한 엔진·UI·테스트 성과는 해당 단계에 재분류한다. 로컬 실행·세이브 파일·정적 배포 패키지를 실제 구현·테스트·호출 경로로 감사한 뒤 새 단계별 기준값과 전체 진행률을 산정한다. 감사가 끝나기 전에는 새 공식 퍼센트를 표시하지 않는다.
+
+
+## 2026-12-13 브라우저 Worker 1차 구현
+
+- `scripts/build_browser_engine.py`가 기존 `app/**/*.py`를 정적 배포용 `app/static/engine/python/`에 복사하고 버전 1 manifest를 생성한다. 원본 소스는 계속 `app/`만 진실 원천으로 유지한다.
+- `app/static/engine-worker.js`는 전용 Worker에서 Pyodide 314.0.8을 로드하고 Pydantic 및 기존 Python 엔진 소스를 적재한다. Worker 메시지는 Promise queue로 직렬 처리해 단일 스레드 세션의 상태 전이를 겹치지 않게 한다.
+- `app/static/local-engine.mjs`는 Worker request/response bridge를 제공한다.
+- Worker의 1차 지원 명령: 초기화/정본 시작 정보 조회, 상태 스냅샷, 캐릭터 생성 초안, 승인된 2회 재굴림 규칙을 사용하는 재굴림, 기존 정본 초기 캠페인 확정 및 세계 시계 진행.
+- 세계 시간은 Worker 자체 타이머가 아니라 명시적인 `advanceTime` 요청으로만 진행한다. UI가 활성 플레이 중에만 호출하도록 연결할 예정이며, 오프라인 경과 시간을 계산하는 로직은 없다.
+- CI에서 정적 엔진 패키징과 Worker/클라이언트 JavaScript 구문 검사를 수행한다. Pyodide smoke test는 기존 Python `GameSession`과 캐릭터 생성/초기 세계 생성의 실제 실행을 확인한다.
+- 현재 Worker/클라이언트는 브라우저 엔진 기반층이다. 기존 29개 패널 및 행동 UI는 아직 이 Worker에 연결되지 않았고, 브라우저 IndexedDB/localStorage 저장, 파일 세이브, 브라우저 종단 테스트도 미완료다. 따라서 서버/Kakao 경로는 유지한다.
