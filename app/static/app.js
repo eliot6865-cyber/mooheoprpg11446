@@ -868,8 +868,17 @@
       if (!photo?.src?.startsWith("https://upload.wikimedia.org/") || !photo?.page?.startsWith("https://commons.wikimedia.org/")) photo=null;
       if (!photo) {
         const gender=String(person?.gender||person?.sex||"");
-        const queries=["Chinese traditional painting "+name+" wuxia martial artist character portrait illustration",(/여|female|woman/i.test(gender)?"Chinese female swordswoman":"Chinese martial artist")+" manhua illustration traditional costume","Chinese historical figure portrait handscroll painting warrior traditional clothing","Chinese woodblock print martial arts warrior character illustration"];
-        photo=await findCommonsIllustration(queries,scoreCharacterImage,0); if (!photo) throw new Error("No matched reusable character illustration");
+        const role=String(person?.role||person?.occupation||person?.identity||person?.title||person?.position||"");
+        const faction=String(person?.sect||person?.faction||person?.clan||person?.organization||"");
+        const weapon=String(person?.weapon||person?.preferred_weapon||person?.weapon_type||"");
+        const female=/여|female|woman/i.test(gender);
+        const queries=[
+          "Chinese traditional painting "+name+" wuxia martial artist character portrait illustration",
+          [faction,role,weapon,female?"female":"male","Chinese historical martial arts character illustration"].filter(Boolean).join(" "),
+          [role,weapon,female?"Chinese woman":"Chinese man","traditional Chinese martial arts painting"].filter(Boolean).join(" "),
+          female?"Chinese female warrior traditional costume portrait painting":"Chinese male warrior traditional costume portrait painting"
+        ];
+        photo=await findCommonsIllustration(queries,scoreCharacterImage,20); if (!photo) throw new Error("No sufficiently relevant reusable character illustration");
         characterImageCache.set(key,photo); try { localStorage.setItem(key,JSON.stringify(photo)); } catch {}
       }
       if (!container.isConnected) return;
