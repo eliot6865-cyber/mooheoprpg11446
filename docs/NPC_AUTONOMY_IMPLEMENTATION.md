@@ -406,3 +406,13 @@
 - 검증: GitHub Actions run `49062103165`: **1,159 passed / 0 failed**; JavaScript syntax, Docker build, container startup and `/health` smoke test 통과.
 
 - 후속 안전 보강: 후퇴 판정의 승리자 선정에서 HP 0 또는 회복되지 않은 전투 불능 부상자를 제외한다. GitHub Actions run `49062288076`: 1,159 passed / 0 failed.
+
+
+## 정본 세력 정보망의 자율 정보 중계 (2026-12-13)
+
+- 세계관 정본에서 정보망·연락망·정보 조직·정보 거래 역할이 명시된 곤륜, 개방, 현명교, 혈영루, 칠성상회 소속 NPC만 자동 중계 주체로 인정한다. 다른 세력의 일반 NPC에게 정보망 능력을 임의 부여하지 않는다.
+- 발신 NPC가 실제로 알고 있는 정보만 대상으로 하며, 원천 사건 존재 및 공개 범위의 일관성을 확인한다. 수신자는 같은 세력의 다른 NPC로 한정하고, 전투 불능·이동 중인 발신자나 전투 불능 수신자는 중계하지 않는다.
+- 같은 장소에서는 기존 정보 전달 계획/목표/일정 실행기로 정확 전달한다. 원격 수신자는 출발지·목적지가 일치하는 기존 직행 경로가 있을 때만 기존 NPC 서신 시스템으로 정보 ID를 운송한다. 직행 경로가 없으면 전달을 생성하지 않는다. 다단계 경유 경로는 지원하지 않는다.
+- 원본 정보의 공개/비공개, 신뢰도, 요약은 변경하지 않는다. 비공개 정보는 동일 세력 내부 중계 후에도 비공개이며 수신자의 known_by만 갱신된다. 자동 소문·왜곡·유출, 신규 정보 내용, 적대 세력 관계는 추정하거나 생성하지 않는다. 기존 명시적 전달 계획의 소문/왜곡/유출 모드는 그대로 지원된다.
+- 계획/전달 사건은 행위자와 opaque ID만 연결하고 정보 ID·요약을 공개 사건 메타데이터에 넣지 않는다. 실제 정보 출처·수신 권한은 내부 InformationRecord 및 TransmissionRecord로 보존한다.
+- 검증: GitHub Actions run `49063084945`, commit `8dcb69c31fc6686fa5ae11a49764c0829ed3ebb2`: **1,164 passed / 0 failed**; browser JavaScript syntax, Docker build, container startup 및 `/health` smoke test 통과.
