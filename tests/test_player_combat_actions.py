@@ -1055,6 +1055,7 @@ def test_last_capable_npc_in_group_retreats_after_allies_are_incapacitated():
         "character_id": "fallen-ally",
         "name": "전투 불능 아군",
         "hp": 100,
+        "martial_arts": [],
     })
     state = base.model_copy(update={
         "npcs": [npc, ally],
