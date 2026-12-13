@@ -116,6 +116,8 @@
   const playerTravelStop = document.getElementById("player-travel-stop");
   const playerTravelResult = document.getElementById("player-travel-result");
   const playerRecoveryForm = document.getElementById("player-recovery-form");
+  const playerRecoveryMethod = document.getElementById("player-recovery-method");
+  const playerRecoveryMethodLabel = document.getElementById("player-recovery-method-label");
   const playerRecoveryResult = document.getElementById("player-recovery-result");
   const questCompleteControls = document.getElementById("quest-complete-controls");
   const questAcceptControls = document.getElementById("quest-accept-controls");
@@ -1518,6 +1520,32 @@
     playerDataContent.append(renderReadableValue(value, rootKey));
   }
 
+  function populatePlayerRecoveryMeditationMethods() {
+    if (!playerRecoveryMethod || !playerRecoveryMethodLabel) return;
+    const activity = document.getElementById("player-recovery-activity")?.value;
+    const martialArts = playerReadModel?.dashboard?.character?.martial_arts || [];
+    const methods = martialArts.filter((art) =>
+      art && typeof art.martial_art_id === "string"
+      && typeof art.category === "string" && art.category.includes("심법")
+    );
+    const activeId = playerReadModel?.dashboard?.character?.meridians_dantian?.active_meditation_method_id || "";
+    playerRecoveryMethod.replaceChildren();
+    const standardOption = document.createElement("option");
+    standardOption.value = "";
+    standardOption.textContent = "기본 좌공 규칙";
+    playerRecoveryMethod.append(standardOption);
+    for (const method of methods) {
+      const option = document.createElement("option");
+      option.value = method.martial_art_id;
+      option.textContent = method.name + (method.grade ? " · " + method.grade : "");
+      playerRecoveryMethod.append(option);
+    }
+    playerRecoveryMethod.value = methods.some((method) => method.martial_art_id === activeId) ? activeId : "";
+    playerRecoveryMethodLabel.hidden = activity !== "meditation" || methods.length === 0;
+  }
+
+  document.getElementById("player-recovery-activity")?.addEventListener("change", populatePlayerRecoveryMeditationMethods);
+
   function renderPlayerPanel(index) {
     if (!playerReadModel && index !== 16 && index !== 28) return;
     playerDataPanel.dataset.panelIndex = String(index);
@@ -1544,6 +1572,7 @@
     injuryControls.hidden = index !== 2;
     if (index === 2) populateInjuryTreatmentOptions();
     playerRecoveryControls.hidden = index !== 21;
+    populatePlayerRecoveryMeditationMethods();
     playerTravelControls.hidden = index !== 19;
     if (index === 19) populatePlayerTravelDestinationOptions();
     playerOpportunityControls.hidden = index !== 25;
@@ -2142,10 +2171,16 @@
     if (!playerRecoveryForm.reportValidity() || !playerReadModel) return;
     const activity = document.getElementById("player-recovery-activity").value;
     const elapsedShijin = Number(document.getElementById("player-recovery-duration").value);
+    const meditationMethodId = playerRecoveryMethod?.value || null;
     const submit = playerRecoveryForm.querySelector("button[type='submit']");
     submit.disabled = true; playerRecoveryStatusText = "로컬 세계 시계·NPC 일정·회복을 처리하고 있습니다..."; playerRecoveryResult.textContent = playerRecoveryStatusText;
     try {
-      const result = await window.localGameEngine.runAction("recover", { activity, elapsed_shijin: elapsedShijin, expected_world_tick: playerReadModel.dashboard.world_clock.tick });
+      const result = await window.localGameEngine.runAction("recover", {
+        activity,
+        elapsed_shijin: elapsedShijin,
+        meditation_method_id: activity === "meditation" ? meditationMethodId : null,
+        expected_world_tick: playerReadModel.dashboard.world_clock.tick,
+      });
       playerReadModel = result.player;
       const labels = { rest: "일반 휴식", sleep: "수면", meditation: "집중 좌공" };
       const character = playerReadModel.dashboard.character;
