@@ -2,6 +2,7 @@
 const PYODIDE_VERSION = "314.0.8";
 const PYODIDE_BASE = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
 let runtimePromise;
+let engineMetadata;
 let requestQueue = Promise.resolve();
 
 async function initializeRuntime() {
@@ -14,8 +15,16 @@ async function initializeRuntime() {
     const response = await fetch("/static/engine/python-files.json", { cache: "no-cache" });
     if (!response.ok) throw new Error(`Python engine manifest unavailable (${response.status})`);
     const manifest = await response.json();
-    if (manifest.schema_version !== 1 || !Array.isArray(manifest.files)) {
+    if (manifest.schema_version !== 1 || !Array.isArray(manifest.files)
+        || manifest.rule_version !== "1.1"
+        || manifest.world_version !== "2.0"
+        || !/^sha256:[0-9a-f]{64}$/.test(manifest.rules_hash)) {
       throw new Error("Unsupported Python engine manifest");
+    }
+    engineMetadata = {
+      rule_version: manifest.rule_version,
+      world_version: manifest.world_version,
+      rules_hash: manifest.rules_hash,
     }
 
     for (const relativePath of manifest.files) {
@@ -38,15 +47,21 @@ async function initializeRuntime() {
       pyodide.FS.writeFile(target, await sourceResponse.text());
     }
 
+    pyodide.globals.set("_local_rule_version", engineMetadata.rule_version);
+    pyodide.globals.set("_local_world_version", engineMetadata.world_version);
+    pyodide.globals.set("_local_rules_hash", engineMetadata.rules_hash);
     pyodide.runPython('import sys; sys.path.insert(0, "/home/pyodide")');
     pyodide.runPython(`
 import json
-from app.domain.models import GameState
+from app.domain.models import GameState, SaveRecord
 from app.services.session import GameSession
 from app.services.player_character_creation_actions import PlayerCharacterCreationActions
 from app.services.character_creation import available_starting_backgrounds
+from app.services.local_save import create_local_save_record, restore_local_save_record
 
 _local_session = None
+_local_save_version = 0
+_local_last_save_id = None
 
 def _local_snapshot():
     state = _local_session.snapshot()
@@ -66,7 +81,8 @@ def _local_dispatch(raw_request):
         state = _local_session.snapshot()
         return {
             "rule_version": "1.1",
-            "world_version": "2.0",
+            "world_version": _local_world_version,
+            "rules_hash": _local_rules_hash,
             "start": {
                 "gregorian": "0900-01-01T23:00:00",
                 "shijin": "자시",
@@ -105,6 +121,34 @@ def _local_dispatch(raw_request):
     if action == "confirm":
         actions.confirm(expected_world_tick=expected_tick)
         return _local_snapshot()
+    if action == "export_save":
+        record = create_local_save_record(
+            _local_session.snapshot(),
+            rule_version=_local_rule_version,
+            world_version=_local_world_version,
+            rules_hash=_local_rules_hash,
+            save_version=_local_save_version + 1,
+            parent_save_id=_local_last_save_id,
+        )
+        _local_save_version = record.save_version
+        _local_last_save_id = record.save_id
+        return {"record": record.model_dump(mode="json"), "metadata": engineMetadata}
+
+    if action == "import_save":
+        record_data = request.get("record")
+        restored = restore_local_save_record(
+            record_data,
+            expected_rule_version=_local_rule_version,
+            expected_world_version=_local_world_version,
+            expected_rules_hash=_local_rules_hash,
+        )
+        record = SaveRecord.model_validate(record_data)
+        candidate_session = GameSession(restored)
+        _local_session = candidate_session
+        _local_save_version = record.save_version
+        _local_last_save_id = record.save_id
+        return _local_snapshot()
+
     if action == "advance_time":
         amount = request.get("shijin", 1)
         if isinstance(amount, bool) or not isinstance(amount, int) or amount < 1:
