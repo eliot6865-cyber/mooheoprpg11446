@@ -182,7 +182,8 @@ try {
   }
   assert.equal(ready, true, "Static test server did not start");
   browser = await chromium.launch({ headless: true });
-  let page = await browser.newPage();
+  const browserContext = await browser.newContext();
+  let page = await browserContext.newPage();
   const pageErrors = [];
   const localApiRequests = [];
   page.on("pageerror", error => pageErrors.push(error.message));
@@ -200,7 +201,6 @@ try {
   assert.deepEqual(pageErrors, [], "Browser page raised an uncaught error");
 
   // Open the real game UI in the same browser context after closing the test page.
-  const browserContext = page.context();
   await page.close();
   page = await browserContext.newPage();
   page.on("pageerror", error => pageErrors.push(error.message));
