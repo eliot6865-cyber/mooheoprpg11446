@@ -578,3 +578,42 @@ body.game-active .panel-heading {
 body.game-active .panel-heading h2 {
   font-size: clamp(28px, 3vw, 38px);
 }
+
+
+/* Immersive presentation pass: remove developer-console chrome without removing any game panels. */
+.connection-state, .account-controls, .breadcrumb, #panel-number, .read-only-tag, .main-footer { display:none !important; }
+.brand p { color:#d8c6a2; letter-spacing:.08em; }
+body { background:radial-gradient(ellipse at 50% -20%,#303a48 0%,#171d27 48%,#10151d 100%); }
+.topbar { background:rgba(16,21,29,.94); border-bottom:1px solid rgba(216,181,121,.28); }
+.brand h1 { font-size:20px; letter-spacing:.08em; }
+.main-content { padding-top:clamp(18px,2.5vw,38px); }
+.panel-heading { margin:8px 0 20px; }
+.panel-heading h2 { font-size:clamp(27px,3vw,38px); color:#f5e7ca; text-shadow:0 2px 18px rgba(0,0,0,.45); }
+.panel-heading p:not(.eyebrow) { display:none; }
+#player-data-panel { background:transparent; border:0; box-shadow:none; padding:0; }
+#player-data-title { color:#f2dfbc; font-size:clamp(20px,2vw,27px); letter-spacing:.04em; }
+.player-panel-content { margin-top:10px; }
+.game-scene { position:relative; overflow:hidden; border:1px solid rgba(216,181,121,.38); background:linear-gradient(135deg,rgba(28,37,48,.97),rgba(13,19,27,.96)); box-shadow:0 18px 45px rgba(0,0,0,.28); }
+.game-scene:after { content:""; position:absolute; inset:0; pointer-events:none; background:linear-gradient(90deg,rgba(7,12,18,.15),transparent 65%),radial-gradient(ellipse at 85% 15%,rgba(216,181,121,.12),transparent 45%); }
+.game-scene-title { color:#f3dfb9; font-size:clamp(26px,3vw,40px); }
+.game-scene-copy { color:#e0d7c8; font-size:15px; line-height:2; }
+.game-character-card,.game-info-card,.game-shortcuts,.game-summary-item,.game-resource,.game-stat { background:linear-gradient(145deg,rgba(34,43,55,.96),rgba(22,29,39,.96)); border-color:rgba(216,181,121,.25); box-shadow:0 8px 22px rgba(0,0,0,.16); }
+.game-character-name { color:#f3dfb9; font-size:24px; }
+.game-shortcut { min-height:48px; border:1px solid rgba(216,181,121,.35); border-radius:9px; background:rgba(31,41,53,.9); }
+.readable-item { background:linear-gradient(150deg,#222c39,#171e28); border-color:rgba(216,181,121,.28); box-shadow:0 8px 20px rgba(0,0,0,.2); }
+.readable-item h4 { color:#f2dcb4; }
+.readable-item-art.generated-character-art { aspect-ratio:3/4; max-height:320px; background:#151c26; }
+.readable-item-art.generated-character-art img { height:100%; object-fit:cover; object-position:center top; }
+.readable-item-art.image-unavailable { display:none !important; }
+.data-pending { border:1px solid rgba(216,181,121,.34); border-style:solid; background:linear-gradient(145deg,rgba(30,39,51,.98),rgba(15,21,29,.98)); box-shadow:0 18px 45px rgba(0,0,0,.25); }
+.data-pending h3 { color:#f3dfb9; font-size:22px; }
+.preview-card { background:rgba(25,33,44,.92); border-color:rgba(216,181,121,.26); }
+@media(max-width:760px) {
+  .topbar { gap:9px; }
+  .brand h1 { font-size:17px; }
+  .main-content { padding:12px 12px 22px; }
+  .panel-heading { margin:6px 0 12px; }
+  .game-scene { padding:20px 17px; }
+  .game-character-name { font-size:21px; }
+  .readable-item-art.generated-character-art { max-height:none; }
+}
