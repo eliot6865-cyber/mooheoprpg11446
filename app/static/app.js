@@ -9,8 +9,8 @@
   };
 
   const panels = [
-    ["기본 상태", "날짜·시각·연호·황제·계절·날씨·위치·경지·HP/MP·은자·상태·목표."],
-    ["상세 능력치", "STR, AGI, STA, DUR, SENSE 순서로 수치·XP·효과를 조회합니다."],
+    ["기본 상태", "날짜·시각·연호·황제·계절·날씨·위치·경지·기혈·내력·화폐·상태·목표."],
+    ["상세 능력치", "근력·민첩·체력·내구·감각의 수치·경험치·효과를 조회합니다."],
     ["신체 상태", "신체 부위별 부상·심각도·효과·회복 상태를 조회합니다."],
     ["무공", "심법·공격·방어·경공, 숙련도·초식·MP·효과·습득 경위를 조회합니다."],
     ["장비", "장착/휴대 장비, 성능·효과·이력·소유권과 보유 상태를 조회합니다."],
@@ -20,7 +20,7 @@
     ["장비 도감", "장비의 외형·재료·성능·상성·획득 경위·소유권·전승을 조회합니다."],
     ["지역 도감", "방문한 지역의 지리·기후·교통·특산·세력·인물·위험·사건을 조회합니다."],
     ["은원 도감", "은혜·빚·약속·원한·상태·위험·출처를 호감/적대와 분리해 조회합니다."],
-    ["전투 기록", "라운드·주사위·HP/MP/AP·무공·피해·부상·깨달음·목격자를 조회합니다."],
+    ["전투 기록", "전투 차수·주사위·기혈·내력·행동력·무공·피해·부상·깨달음·목격자를 조회합니다."],
     ["세력 도감", "조직·계층·구성원·전력·자산·경제·영역·정치·목표·관계를 조회합니다."],
     ["퀘스트·임무", "등급·의뢰인·목표·조건·보상·기한·적·기여도·결과를 조회합니다."],
     ["세계 현황", "확인된 날짜·시각·세력 동향·지역 사건·소문·주요 NPC 이동을 조회합니다."],
@@ -31,7 +31,7 @@
     ["지도·이동", "지도·방문 여부·경로·거리·시간·이동 수단·사건·위험을 조회합니다."],
     ["명성·평판·수배", "강호 명성·별호·지역/세력/개인 평판·악명·범죄·현상금·소문을 조회합니다."],
     ["시간·일정·생활", "12시진·NPC 일정·식사·수면·휴식·목욕·체류·수련·여행·기한을 조회합니다."],
-    ["전투 준비·전술", "상대 정보·환경·HP/MP·부상·장비·무공·거리·계획·정보 신뢰도를 조회합니다."],
+    ["전투 준비·전술", "상대 정보·환경·기혈·내력·부상·장비·무공·거리·계획·정보 신뢰도를 조회합니다."],
     ["제작·연구", "제작·연구의 재료·도구·시설·조건·진행·예상 결과·실패 위험·이력을 조회합니다."],
     ["감정·관찰", "확인/추정/미확인 결과와 정보 신뢰도를 표시합니다. 실제 행동은 별도 규칙을 따릅니다."],
     ["기연·비밀 탐색", "발견한 단서·지도·소문·위험을 조회하며 미발견 비밀과 보상은 숨깁니다."],
@@ -615,7 +615,7 @@
     playerDataContent.replaceChildren();
     playerDataDescription.textContent = "현재 강호에서 확인된 주인공의 상태입니다. 실제 세계 시각과 게임 기록은 로컬 엔진의 정본 데이터를 따릅니다.";
     const scene = make("section","game-scene","");
-    scene.append(make("p","game-scene-kicker","THE WORLD OF WUXIA"),make("h3","game-scene-title",location),make("p","game-scene-subtitle",dashboard.world_clock?.datetime || "시각 정보 없음"),make("p","game-scene-copy","당신의 강호 여정이 이곳에서 이어집니다. 아래 메뉴에서 주변을 살피고 다음 행동을 선택하세요."));
+    scene.append(make("p","game-scene-kicker","강호의 세계"),make("h3","game-scene-title",location),make("p","game-scene-subtitle",dashboard.world_clock?.datetime || "시각 정보 없음"),make("p","game-scene-copy","당신의 강호 여정이 이곳에서 이어집니다. 아래 메뉴에서 주변을 살피고 다음 행동을 선택하세요."));
     const hero = make("section","game-character-card","");
     hero.append(make("div","game-character-name",identity.name || character.name || "이름 없는 협객"));
     hero.append(make("p","game-character-meta",[identity.age != null ? identity.age+"세" : "",identity.faction || "",cultivation.realm || "",cultivation.realm_stage || ""].filter(Boolean).join(" · ")));
@@ -626,7 +626,7 @@
     hero.append(resources);
     const abilities=make("section","game-info-card",""); abilities.append(make("h4","","기본 능력"));
     const grid=make("div","game-stat-grid","");
-    for (const key of ["STR","AGI","STA","DUR","SENSE"]) { const item=make("div","game-stat",""); item.append(make("span","",key),make("strong","",stats[key] ?? "—")); grid.append(item); }
+    const statLabels = { STR:"근력", AGI:"민첩", STA:"체력", DUR:"내구", SENSE:"감각" };\n    for (const key of ["STR","AGI","STA","DUR","SENSE"]) { const item=make("div","game-stat",""); item.append(make("span","",statLabels[key]),make("strong","",stats[key] ?? "—")); grid.append(item); }
     abilities.append(grid);
     const summary=make("section","game-summary-grid","");
     const currency=Number.isFinite(character.currency_wen) ? character.currency_wen.toLocaleString("ko-KR")+"문" : "—";
@@ -1099,7 +1099,7 @@
       title.textContent = "강호의 여정";
       description.textContent = "현재 위치와 주인공의 상태를 확인하고 강호의 다음 행보를 선택합니다.";
       breadcrumb.textContent = "강호의 여정";
-      number.textContent = "PLAYER HOME";
+      number.textContent = "강호의 여정";
       playerDataTitle.textContent = "현재 상황";
       playerDataPanel.hidden = false;
       renderGameDashboard();
