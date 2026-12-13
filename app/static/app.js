@@ -1347,8 +1347,13 @@
       const raw = window.localStorage.getItem(key);
       if (!raw) return null;
       const photo = JSON.parse(raw);
-      if (typeof photo.src !== "string" || !photo.src.startsWith("https://upload.wikimedia.org/")
-          || typeof photo.page !== "string" || !photo.page.startsWith("https://commons.wikimedia.org/")) return null;
+      // Openverse and Wikimedia Commons both provide reusable, attributed
+      // illustrations. Accept either provider after reload so the chosen image
+      // remains stable for this canonical location/panel.
+      const validSource = typeof photo.src === "string" && photo.src.startsWith("https://");
+      const validPage = typeof photo.page === "string" && photo.page.startsWith("https://");
+      const validLicense = typeof photo.licenseUrl === "string" && photo.licenseUrl.startsWith("https://");
+      if (!validSource || !validPage || !validLicense) return null;
       return photo;
     } catch { return null; }
   }
