@@ -1,5 +1,5 @@
 const MODEL = "@cf/zai-org/glm-4.7-flash";
-const MAX_BODY_CHARS = 48_000;
+const MAX_BODY_CHARS = 64_000;
 const MAX_STATE_CHARS = 30_000;
 const MAX_INPUT_CHARS = 3_000;
 const MAX_HISTORY_TURNS = 8;
@@ -78,11 +78,16 @@ function validateRequest(body) {
     return "플레이어 입력은 1~3,000자여야 합니다.";
   }
   if (!isObject(body.player_visible_state)) return "플레이어 공개 상태가 필요합니다.";
+  if (Object.prototype.hasOwnProperty.call(body.player_visible_state, "state")
+      || Object.prototype.hasOwnProperty.call(body.player_visible_state, "game_state")) {
+    return "전체 GameState는 AI에 전달할 수 없습니다.";
+  }
   if (JSON.stringify(body.player_visible_state).length > MAX_STATE_CHARS) return "전달할 공개 상태가 너무 큽니다.";
   if (!isObject(body.engine_metadata)
       || typeof body.engine_metadata.rule_version !== "string"
       || typeof body.engine_metadata.world_version !== "string"
       || typeof body.engine_metadata.rules_hash !== "string"
+      || !/^sha256:[0-9a-f]{64}$/.test(body.engine_metadata.rules_hash)
       || !Number.isSafeInteger(body.engine_metadata.expected_world_tick)) {
     return "엔진 버전과 현재 세계 시각 정보가 올바르지 않습니다.";
   }
@@ -100,6 +105,12 @@ function validateRequest(body) {
   }
   if (body.mode === "resolution" && !isObject(body.engine_result)) {
     return "엔진 판정 결과가 필요합니다.";
+  }
+  if (body.mode === "resolution" && (
+    Object.prototype.hasOwnProperty.call(body.engine_result, "state")
+    || Object.prototype.hasOwnProperty.call(body.engine_result, "game_state")
+  )) {
+    return "전체 GameState는 AI에 전달할 수 없습니다.";
   }
   return null;
 }
@@ -149,6 +160,36 @@ const responseTool = {
   }
 };
 
+
+function responseToolFor(body) {
+  const actionNames = Object.keys(body.command_contract.action_payload_schemas);
+  return {
+    ...responseTool,
+    parameters: {
+      ...responseTool.parameters,
+      properties: {
+        ...responseTool.parameters.properties,
+        command: {
+          ...responseTool.parameters.properties.command,
+          properties: {
+            ...responseTool.parameters.properties.command.properties,
+            action: {
+              type: "string",
+              enum: actionNames,
+              description: "command_contract에 정의된 기존 엔진 action 이름"
+            },
+            payload: {
+              type: "object",
+              additionalProperties: true,
+              description: "선택한 기존 action의 command_contract payload 스키마를 정확히 따른다."
+            }
+          }
+        }
+      }
+    }
+  };
+}
+
 function parseToolArguments(response) {
   const calls = Array.isArray(response?.tool_calls) ? response.tool_calls : [];
   if (calls.length > 1) throw new Error("한 번에 둘 이상의 행동을 제안할 수 없습니다.");
@@ -171,6 +212,9 @@ function validateModelTurn(turn, body) {
   }
   if (body.mode === "resolution" && (turn.kind !== "resolution" || turn.command !== undefined)) {
     throw new Error("엔진 결과 서술 단계에서 추가 행동을 제안했습니다.");
+  }
+  if (body.mode === "turn" && turn.kind === "resolution") {
+    throw new Error("일반 플레이 단계에서 엔진 결과 서술을 반환했습니다.");
   }
   if (turn.kind === "action") {
     if (!isObject(turn.command) || typeof turn.command.action !== "string"
@@ -249,7 +293,7 @@ export default {
     try {
       const response = await env.AI.run(MODEL, {
         messages,
-        tools: [responseTool],
+        tools: [responseToolFor(body)],
         max_tokens: MAX_OUTPUT_TOKENS,
         temperature: 0.72
       });
