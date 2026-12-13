@@ -236,3 +236,92 @@ body {
 
 .player-panel-content { width:100%; min-width:0; margin:16px 0 0; color:var(--text); font:inherit; white-space:normal; overflow:visible; }
 .player-panel-content > .readable-section { width:100%; }
+
+
+/* Full-viewport game interface: use the whole available screen, not a narrow card. */
+:root { --game-gap: clamp(12px, 1.5vw, 22px); }
+html, body { width:100%; min-height:100%; }
+body { min-height:100dvh; overflow-x:hidden; }
+.topbar {
+  position:sticky; top:0; z-index:30; min-height:68px;
+  padding:10px clamp(14px,2vw,30px);
+  background:rgba(18,23,32,.97); backdrop-filter:blur(14px);
+}
+.workspace {
+  width:100%; min-height:calc(100dvh - 68px);
+  grid-template-columns:clamp(230px,19vw,300px) minmax(0,1fr);
+  align-items:stretch;
+}
+.sidebar {
+  position:sticky; top:68px; height:calc(100dvh - 68px);
+  min-height:0; overflow-y:auto; overscroll-behavior:contain;
+  padding:18px 12px;
+}
+.panel-navigation { gap:5px; }
+.panel-link { min-height:42px; padding:11px 13px; font-size:13px; }
+.main-content {
+  width:100%; min-width:0; min-height:calc(100dvh - 68px);
+  padding:clamp(18px,2.3vw,36px) clamp(16px,2.6vw,42px);
+}
+.breadcrumb { margin-bottom:4px; }
+.panel-heading { width:100%; margin:18px 0 22px; }
+.panel-heading > div { min-width:0; }
+.panel-heading h2 { font-size:clamp(25px,2.5vw,34px); }
+.panel-heading p:not(.eyebrow) { max-width:100%; line-height:1.7; }
+#player-data-panel, .data-pending {
+  width:100%; max-width:none; margin:0; padding:clamp(16px,2vw,28px);
+  border-radius:14px;
+}
+#player-data-panel > h3 { font-size:clamp(19px,1.8vw,25px); margin-bottom:10px; }
+#player-data-panel > p { max-width:none; line-height:1.7; }
+.player-panel-content { width:100%; max-width:none; }
+.readable-fields { grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:var(--game-gap); }
+.readable-field { padding:clamp(14px,1.3vw,20px); min-height:86px; }
+.readable-list { grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:var(--game-gap); }
+.readable-item { padding:clamp(15px,1.5vw,22px); }
+.game-scene { min-height:clamp(190px,24vh,300px); padding:clamp(22px,3vw,42px); border-radius:16px; }
+.game-character-card,.game-info-card,.game-shortcuts {
+  padding:clamp(16px,1.8vw,26px); border-radius:14px;
+}
+.game-resource-grid,.game-summary-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); gap:var(--game-gap); }
+.game-stat-grid { grid-template-columns:repeat(auto-fit,minmax(105px,1fr)); gap:10px; }
+.game-stat { padding:14px 10px; }
+.game-stat span { font-size:12px; }
+.game-stat strong { font-size:18px; }
+.preview-card { width:100%; max-width:none; margin-top:var(--game-gap); padding:clamp(16px,1.7vw,24px); }
+.preview-card > p { max-width:none; line-height:1.7; }
+.preview-result { max-height:420px; font-size:13px; }
+.main-footer { width:100%; }
+.workspace.menu-collapsed { grid-template-columns:minmax(0,1fr); }
+.workspace.menu-collapsed .main-content { width:100%; max-width:none; }
+#game-sidebar[hidden] { display:none !important; }
+.menu-toggle { min-height:44px; padding:10px 15px; white-space:nowrap; }
+@media(min-width:761px) {
+  .workspace:not(.menu-collapsed) .sidebar { box-shadow:10px 0 30px rgba(0,0,0,.12); }
+}
+@media(max-width:760px) {
+  .topbar { position:relative; min-height:0; padding:12px; gap:10px; }
+  .brand { flex:1 1 150px; }
+  .header-actions { flex:1 1 100%; flex-direction:row; justify-content:space-between; align-items:center; }
+  .menu-toggle { order:0; width:auto; flex:0 0 auto; }
+  .workspace { display:flex; flex-direction:column; min-height:calc(100dvh - 110px); }
+  .sidebar {
+    position:relative; top:auto; width:100%; height:auto; min-height:0;
+    max-height:48dvh; overflow-y:auto; padding:12px;
+    border-right:0; border-bottom:1px solid var(--border);
+  }
+  .panel-navigation { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .panel-link { min-height:44px; padding:10px; }
+  .main-content { width:100%; min-height:calc(100dvh - 110px); padding:14px 12px 22px; }
+  .panel-heading { margin:14px 0 16px; }
+  #player-data-panel,.data-pending { padding:14px; }
+  .readable-fields,.readable-list { grid-template-columns:1fr; }
+  .game-scene { min-height:190px; }
+  .game-stat-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .game-resource-grid,.game-summary-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .preview-card { padding:14px; }
+}
+@media(max-width:380px) {
+  .game-resource-grid,.game-summary-grid { grid-template-columns:1fr; }
+  .connection-state { white-space:normal; }
+}
