@@ -51,6 +51,10 @@ const fixture = `<!doctype html>
     if (confirmed.state.player?.name !== "브라우저 Worker 검증인") {
       throw new Error("Canonical campaign was not initialized");
     }
+    const playerReadModel = await engine.readPlayerView();
+    if (playerReadModel.character_sheet?.identity?.name !== "브라우저 Worker 검증인") {
+      throw new Error("Local player read model did not expose the confirmed character");
+    }
     const saveText = await engine.exportSave();
     const imported = await engine.importSave(saveText);
     if (imported.state.player?.name !== "브라우저 Worker 검증인") {
