@@ -109,8 +109,11 @@ def test_game_art_search_uses_approved_wuxia_webtoon_directions():
     assert "CC BY-NC" not in script
     assert "CC BY-ND" not in script
     assert "wuxia-rpg-item-image-v8:" in script
+    assert "itemImageCache.delete(key)" in script
     assert "wuxia-rpg-character-image-v6:" in script
+    assert "characterImageCache.delete(key)" in script
     assert "wuxia-rpg-context-image-v8:" in script
+    assert "sceneImageCache.delete(cacheKey)" in script
     assert "location?.place || location?.location_id" in script
     assert "location?.location_name || location?.place || \"unknown-location\"" in script
 
