@@ -511,16 +511,16 @@ try {
   // No real-time/offline clock: idle time and a closed tab must not advance the world.
   await page.waitForTimeout(1_500);
   const idleSnapshot = await page.evaluate(() => window.localGameEngine.snapshot());
-  assert.equal(idleSnapshot.state.world_tick_shijin, uiRestored.worldTick, "Idle browser time advanced the game world");
+  assert.equal(idleSnapshot.state.world_tick_shijin, gmTickAfterApproval, "Idle browser time advanced the game world");
 
   // World time advances only after an explicit player action.
   await page.locator("#advance-world-time").click();
   await page.waitForFunction(async expectedTick => {
     const snapshot = await window.localGameEngine.snapshot();
     return snapshot.state.world_tick_shijin === expectedTick + 1;
-  }, uiRestored.worldTick, { timeout: 30_000 });
+  }, gmTickAfterApproval, { timeout: 30_000 });
   const explicitlyAdvanced = await page.evaluate(() => window.localGameEngine.snapshot());
-  assert.equal(explicitlyAdvanced.state.world_tick_shijin, uiRestored.worldTick + 1, "Explicit time action did not advance exactly one shijin");
+  assert.equal(explicitlyAdvanced.state.world_tick_shijin, gmTickAfterApproval + 1, "Explicit time action did not advance exactly one shijin");
   const postAdvanceSave = await page.evaluate(async () => JSON.parse(await window.localGameEngine.exportSave()));
   const missingItemWeights = postAdvanceSave.record.state.items
     .filter(item => !Object.prototype.hasOwnProperty.call(item, "weight"))
