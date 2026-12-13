@@ -4,7 +4,7 @@
   const PACKAGE_URL = "https://esm.run/@mlc-ai/web-llm@0.2.89";
   let enginePromise = null;
   let progressListener = function () {};
-  function supported() { return typeof navigator !== "undefined" && Boolean(navigator.gpu); }
+  function supported() { return typeof navigator !== "undefined" && Boolean(navigator.gpu) && typeof navigator.gpu.requestAdapter === "function"; }
   function report(message) { try { progressListener(String(message || "")); } catch (error) {} }
   function extractJson(raw) {
     const text = String(raw || "").trim();
@@ -37,6 +37,13 @@
     if (!enginePromise) {
       enginePromise = (async function () {
         report("기기 내 무협 GM 모델을 준비하고 있습니다. 최초 실행 시 약 447MB 모델을 다운로드합니다.");
+        report("이 기기의 WebGPU 어댑터를 확인하고 있습니다...");
+        const adapter = await navigator.gpu.requestAdapter();
+        if (!adapter) {
+          const unavailable = new Error("WebGPU 어댑터를 사용할 수 없습니다. 브라우저 또는 기기가 로컬 AI 실행을 지원하지 않습니다.");
+          unavailable.code = "LOCAL_AI_ADAPTER_UNAVAILABLE";
+          throw unavailable;
+        }
         const webllm = await import(PACKAGE_URL);
         if (typeof webllm.CreateMLCEngine !== "function") throw new Error("기기 내 AI 엔진을 불러오지 못했습니다.");
         const instance = await webllm.CreateMLCEngine(MODEL_ID, {
@@ -52,7 +59,7 @@
       })().catch(function (error) {
         enginePromise = null;
         const message = error instanceof Error ? error.message : "기기 내 AI를 초기화하지 못했습니다.";
-        const wrapped = new Error("기기 내 AI 실행 실패: " + message);
+        const wrapped = new Error("기기 내 AI 실행 실패: " + message + " 모델 캐시가 삭제되었거나 기기 메모리가 부족할 수 있습니다.");
         wrapped.code = "LOCAL_AI_LOAD_FAILED";
         throw wrapped;
       });
