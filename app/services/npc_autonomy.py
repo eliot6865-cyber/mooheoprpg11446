@@ -154,10 +154,10 @@ def generate_npc_faction_information_plans(
                         for tx in updated.information_transmissions
                     ):
                         continue
-                    plan_id = (
-                        f"npc-network:{faction_id}:{source.information_id}:"
-                        f"{sender.character_id}:{recipient.character_id}:{current_shijin}"
-                    )
+                    opaque_key = hashlib.sha256(
+                        f"{faction_id}|{source.information_id}|{sender.character_id}|{recipient.character_id}".encode("utf-8")
+                    ).hexdigest()[:24]
+                    plan_id = f"npc-network:{opaque_key}:{current_shijin}"
                     try:
                         updated = create_information_transmission_plan(
                             updated,
