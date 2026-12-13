@@ -46,6 +46,14 @@ def base_state():
     )
 
 
+def test_character_sheet_resolves_location_id_for_legacy_place_dict():
+    state = base_state()
+    state.player.location = {"region": "중원·하남", "place": "낙양", "information_status": "확인"}
+    location = get_player_character_sheet(state)["identity"]["location"]
+    assert location["place"] == "낙양"
+    assert location["location_id"] == "낙양"
+
+
 def test_player_dashboard_uses_canonical_clock_and_own_counters():
     state = base_state()
     state = GameState.model_validate({
