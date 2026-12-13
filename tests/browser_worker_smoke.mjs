@@ -232,6 +232,9 @@ try {
   await page.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded" });
   try {
     await page.waitForFunction(() => Boolean(window.localEngineReady && window.localGameEngine), null, { timeout: 60_000 });
+    // The product deliberately asks before resuming a saved character; simulate that player choice.
+    await page.locator("#resume-existing-game").waitFor({ state: "visible", timeout: 60_000 });
+    await page.locator("#resume-existing-game").click();
     await page.waitForFunction(() => {
       const panel = document.querySelector("#player-data-panel");
       return panel && !panel.hidden && document.querySelectorAll("#panel-navigation .panel-link").length === 29;
