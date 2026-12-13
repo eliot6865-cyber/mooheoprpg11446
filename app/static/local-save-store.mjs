@@ -57,6 +57,41 @@ export class LocalSaveStore {
     });
   }
 
+  async listArchives() {
+    const database = await this.open();
+    return new Promise((resolve, reject) => {
+      const transaction = database.transaction(OBJECT_STORE, "readonly");
+      const request = transaction.objectStore(OBJECT_STORE).getAll();
+      request.onsuccess = () => {
+        const archives = (request.result || [])
+          .filter(record => typeof record.key === "string" && record.key.startsWith("archive:"))
+          .map(record => ({
+            key: record.key,
+            archived_at: record.archived_at || null,
+            size: typeof record.contents === "string" ? record.contents.length : 0,
+          }))
+          .sort((left, right) => String(right.archived_at || "").localeCompare(String(left.archived_at || "")));
+        resolve(archives);
+      };
+      request.onerror = () => reject(request.error || new Error("Could not list archived saves"));
+      transaction.onabort = () => reject(transaction.error || new Error("Archived save listing was aborted"));
+    });
+  }
+
+  async readArchive(key) {
+    if (typeof key !== "string" || !key.startsWith("archive:")) {
+      throw new TypeError("A valid archived save key is required");
+    }
+    const database = await this.open();
+    return new Promise((resolve, reject) => {
+      const transaction = database.transaction(OBJECT_STORE, "readonly");
+      const request = transaction.objectStore(OBJECT_STORE).get(key);
+      request.onsuccess = () => resolve(request.result?.contents ?? null);
+      request.onerror = () => reject(request.error || new Error("Could not read archived save"));
+      transaction.onabort = () => reject(transaction.error || new Error("Archived save read was aborted"));
+    });
+  }
+
   async write(contents) {
     if (typeof contents !== "string" || !contents.trim()) {
       throw new TypeError("Local save contents must be a non-empty string");
