@@ -72,3 +72,13 @@ Cloudflare는 Workers AI의 일반 추론 요청에 대해 처리에 필요한 �
 - Gemini API 가격 및 무료 계층: https://ai.google.dev/gemini-api/docs/pricing
 - Gemini API 약관: https://ai.google.dev/gemini-api/terms
 - Groq 서비스 약관: https://console.groq.com/docs/legal/services-agreement
+
+
+## 무료 한도 초과 시 자동 수동 전환 (2026-12-13)
+
+- Cloudflare Workers AI의 계정 일일 무료 할당량을 소진하면 Worker가 전용 오류 코드 `AI_DAILY_QUOTA_EXCEEDED`를 반환한다. Cloudflare 오류 코드 3036만 이 상태로 분류한다.
+- 게임 UI는 이 코드가 확인되면 자동 AI 요청을 멈추고 기존 `수동 GM 연동` 영역을 연다. 방금 플레이어가 입력한 선언과 최근 대화, 최신 플레이어 공개 상태, 기존 행동 계약을 포함한 GM 컨텍스트를 생성한다.
+- 플레이어는 해당 컨텍스트를 ChatGPT에 복사하고, ChatGPT의 서술/명령을 기존 수동 GM 명령 입력란에 붙여 넣는다. 행동은 기존 로컬 엔진에서 다시 검증하고 플레이어가 실행을 승인한다.
+- 일시적인 용량 부족(Cloudflare 오류 3040)은 일일 한도 초과로 오인하지 않는다. 그 경우 잠시 후 재시도하거나 수동 연동을 직접 이용하도록 안내한다.
+- 수동 전환은 게임 상태를 변경하지 않으며, Cloudflare 무료 한도를 우회하거나 유료 사용을 발생시키지 않는다. ChatGPT 이용 자체는 플레이어의 ChatGPT 계정/사용 제한을 따른다.
+- 자동 전환이 발생해도 전체 GameState나 NPC 비공개 정보는 내보내지 않는다. 컨텍스트의 world tick이 바뀐 뒤 명령이 돌아오면 기존 엔진이 오래된 명령으로 거부한다.
