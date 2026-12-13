@@ -1,6 +1,6 @@
 """Thread-safe in-memory game session with atomic validated state transitions."""
 
-from threading import RLock
+from app.services.runtime_lock import create_runtime_lock
 from typing import Callable
 
 from app.domain.models import GameState, SaveRecord
@@ -28,7 +28,7 @@ class GameSession:
         account_id: str | None = None,
         save_record_factory: Callable[[GameState], SaveRecord] | None = None,
     ) -> None:
-        self._lock = RLock()
+        self._lock = create_runtime_lock()
         self._state = GameState.model_validate(
             initial_state.model_dump() if initial_state is not None else {}
         )
