@@ -139,6 +139,23 @@ def calculate_evasion_threshold(
     return max(5, min(95, int(threshold)))
 
 
+def calculate_defensive_technique_threshold(
+    agi: int,
+    sense: int,
+    overall_mastery_stars: int,
+    overall_mastered: bool,
+    technique_mastery_stars: int,
+    technique_mastered: bool,
+) -> int:
+    """Resolve a D100 block/parry threshold from the defender and both mastery layers."""
+    _non_negative_int("AGI", agi)
+    _non_negative_int("SENSE", sense)
+    overall = _mastery_bonus(overall_mastery_stars, overall_mastered, D("0.01")) * 100
+    technique = _mastery_bonus(technique_mastery_stars, technique_mastered, D("0.01")) * 100
+    threshold = D(55 + agi // 10 + sense // 10) + overall + technique
+    return max(5, min(95, int(threshold)))
+
+
 def is_evasion_success(roll: int, threshold: int) -> bool:
     validate_d100_roll(roll)
     if isinstance(threshold, bool) or not isinstance(threshold, int) or not 5 <= threshold <= 95:
