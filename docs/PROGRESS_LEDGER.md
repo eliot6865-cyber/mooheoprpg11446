@@ -1155,3 +1155,12 @@
 - 첫 배포 시도는 `github-pages` 환경에서 runner 배정 전 실패(실행 단계 0개)했다. 별도 `beta-pages` 환경을 사용하도록 workflow를 수정한 뒤 GitHub Pages deployment run `49091966532`, commit `f584a97c15a8de37ee3ca810597d74d1b1f36fcc`의 build 및 deploy job이 모두 성공했다.
 - 배포 URL: https://eliot6865-cyber.github.io/mooheoprpg11446/ . 이는 GitHub Pages 배포 성공 상태이며, 실제 iPhone Safari 기기에서 GM 핸드오프 및 세이브 복원까지 확인한 것은 아니다.
 - ChatGPT 자동 연결은 현재 Free 플랜에서 무료·비밀키 없는 공식 연결 경로를 사용할 수 없으므로 추가하지 않았다. 총 운영비 0원, PR #1 Draft + Open, 미병합 상태를 유지한다.
+
+
+## 2026-12-13 저장소 이름 변경 후 정적 하위 경로 검증 및 문서 정합성
+
+- GitHub 저장소 이름 변경 후 Chromium 하위 경로 smoke test가 이전 저장소 경로 `/mooheop-mimic-beta/`를 참조하던 부분을 현재 경로 `/mooheoprpg11446/`로 수정했다. 테스트 fixture 디렉터리와 실제 탐색 URL을 함께 변경했다.
+- 최신 커밋 `e3f8899b571bfd00216cf3954fcfb58c69b31bb7`의 GitHub Actions Tests run `49105201966`이 성공했다: **1,219 passed / 0 failed**.
+- 동일 실행에서 Python 전체 테스트, Pyodide 엔진 smoke, 실제 Chromium Worker/IndexedDB 및 UI smoke, 정적 사이트 빌드, JavaScript 구문 검사, Docker 이미지 빌드·컨테이너 시작·`/health` 확인이 모두 통과했다.
+- README의 최신 검증 커밋·테스트 수치·GitHub Pages 배포 상태를 실제 저장소와 일치시켰다. 현재 무료 Pages 주소는 `https://eliot6865-cyber.github.io/mooheoprpg11446/`이다.
+- 이번 변경은 저장소 경로 정합성과 검증 문서 갱신이며 신규 게임 기능 완료로 계산하지 않는다. 공식 통합 WBS 진행률은 계속 미산정이다. 실제 iPhone Safari, 서로 다른 물리 기기 간 파일 이동, 사용자 기기의 장기 플레이 검증은 남아 있다. PR #1은 Draft + Open, 미병합 상태를 유지한다.
