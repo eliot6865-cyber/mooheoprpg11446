@@ -479,3 +479,13 @@
 - 공개 정보는 기존 공개 정보/소문 패널에 정상 노출된다. 비공개 사건은 `information_visibility=비공개` 기준으로 플레이어 연대기에서 제외된다.
 - 테스트: `test_player_view_never_exposes_private_npc_leaks_or_counterintelligence_events`.
 - 검증: GitHub Actions run `49065178272`, commit `7a4ea9cb4f67ae45a6a0b328c5d2fc7a00577905`: **1,187 passed / 0 failed**; JS syntax, Docker build, container startup 및 /health smoke test 통과.
+
+
+## 2026-12-13 인벤토리 물품 증여 UI/API 연결
+
+- 인벤토리 패널에서 플레이어가 직접 소유하고 보유하며 현재 위치에 있는 물품 전체 수량을 같은 장소의 NPC에게 증여할 수 있다.
+- UI는 해당 조건을 만족하는 held 항목만 선택지로 표시한다. 수량 분할, 원격 이전, 타인 소유 물품 이전은 UI/API에서 허용하지 않는다.
+- 인증된 계정 세션의 주인공 ID와 세계 시계를 서버에서 사용한다. 클라이언트가 owner/holder/transfer_kind를 지정할 수 없으며, 서버가 소유·보유·현재 위치·상대 위치를 재검증한다.
+- 증여는 기존 PlayerInventoryActions.transfer 어댑터를 사용하고 물품 소유권/보유권 이전 사건 및 인벤토리 원장을 갱신한다. 화폐·시간을 소비하지 않는다.
+- 검증: GitHub Actions run 49066701548, commit 33b16c5423859b536a33e220654fc7b52b665670: **1,202 passed / 0 failed**; browser JavaScript syntax, Docker build, container startup 및 /health smoke test 통과.
+- UI 패널 5의 읽기 전용 인벤토리 표시를 실제 증여 동작까지 연결했다. 장비 장착/해제, 아이템 효과·분할 등 정본 규칙이 없는 기능은 추가하지 않았다.
