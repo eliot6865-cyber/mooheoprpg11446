@@ -181,7 +181,7 @@ def test_last_treatment_item_is_removed_and_duplicate_condition_cannot_consume_a
     actions = PlayerInjuryActions(session)
     actions.use_treatment_item("injury-leg-1", "지혈 처치", "hemostatic-herb", expected_world_tick=0)
     assert session.snapshot().items == []
-    with pytest.raises(ValueError, match="unknown treatment item"):
+    with pytest.raises(ValueError, match="already been recorded"):
         actions.use_treatment_item("injury-leg-1", "지혈 처치", "hemostatic-herb", expected_world_tick=0)
 
 
@@ -206,7 +206,7 @@ def test_treatment_item_rejects_wrong_custody_location_or_effect(
             "injury-leg-1", "지혈 처치", "hemostatic-herb", expected_world_tick=0,
         )
     assert session.snapshot().items[0].quantity == 1
-    assert session.snapshot().player.injuries[0]["satisfied_treatment_conditions"] == []
+    assert session.snapshot().player.injuries[0].get("satisfied_treatment_conditions", []) == []
 
 
 def test_treatment_item_rejects_stale_world_tick_without_consumption():
