@@ -66,6 +66,10 @@ from app.services.player_training_actions import PlayerTrainingActions
 from app.services.player_opportunity_actions import PlayerOpportunityActions
 from app.services.player_injury_actions import PlayerInjuryActions
 from app.services.player_combat_actions import PlayerCombatActions
+from app.services.player_inventory_actions import PlayerInventoryActions
+from app.services.player_currency_actions import PlayerCurrencyActions
+from app.services.player_family_actions import PlayerFamilyActions
+from app.services.player_information_actions import PlayerInformationActions
 from app.services.character_creation import STARTING_BACKGROUNDS, available_starting_backgrounds
 from app.services.character_creation_preview import preview_character_rolls
 from types import SimpleNamespace
@@ -269,6 +273,49 @@ def _local_dispatch(raw_request):
     if action == "injury_complete_treatment":
         PlayerInjuryActions(_local_session).complete_treatment(request["injury_id"], expected_world_tick=expected_tick)
         return {"treatment_completed": True, "injury_id": request["injury_id"], "player": _local_session.read_player_view()}
+    if action == "share_information":
+        state = _local_session.snapshot()
+        token = str(uuid4())
+        transmission_id = "player-transmission:" + token
+        event_id = "player-transmission-event:" + token
+        PlayerInformationActions(_local_session).transmit(request["recipient_id"], transmission_id=transmission_id, source_information_id=request["source_information_id"], mode="정확전달", event_id=event_id, occurred_at=format_world_datetime(state.world_tick_shijin), expected_world_tick=expected_tick)
+        return {"transmitted": True, "transmission_id": transmission_id, "mode": "정확전달", "recipient_belief": "보류", "player": _local_session.read_player_view()}
+    if action == "gift_currency":
+        state = _local_session.snapshot()
+        token = str(uuid4())
+        transaction_id = "player-gift:" + token
+        event = EventRecord(event_id="player-gift-event:" + token, occurred_at=format_world_datetime(state.world_tick_shijin), location=state.player.location, cause="플레이어의 자발적 증여", related_entities=[state.player.character_id, request["recipient_id"]], event_type="화폐 이동", result=str(request["amount_wen"]) + "문 지급")
+        PlayerCurrencyActions(_local_session).transfer(request["recipient_id"], transaction_id=transaction_id, amount_wen=request["amount_wen"], transaction_type="증여", event=event, expected_world_tick=expected_tick)
+        return {"transferred": True, "transaction_id": transaction_id, "amount_wen": request["amount_wen"], "transaction_type": "증여", "player": _local_session.read_player_view()}
+    if action == "transfer_item":
+        state = _local_session.snapshot()
+        player_id = state.player.character_id
+        recipient_id = request["recipient_id"]
+        if recipient_id == player_id: raise ValueError("cannot give an item to the player themself")
+        item = next((entry for entry in state.items if entry.item_id == request["item_id"]), None)
+        recipient = next((entry for entry in state.npcs if entry.character_id == recipient_id), None)
+        if item is None: raise ValueError("item not found")
+        if recipient is None: raise ValueError("recipient NPC not found")
+        if item.owner_id != player_id or item.holder_id != player_id: raise ValueError("player must both own and hold the item to give it")
+        def _location_id(value):
+            if isinstance(value, str): return value
+            if isinstance(value, dict) and isinstance(value.get("location_id"), str): return value["location_id"]
+            return None
+        player_location = _location_id(state.player.location)
+        if not player_location or player_location != _location_id(recipient.location) or player_location != _location_id(item.current_location):
+            raise ValueError("player, recipient, and item must be at the same known location")
+        token = str(uuid4())
+        event = EventRecord(event_id="player-item-gift-event:" + token, occurred_at=format_world_datetime(state.world_tick_shijin), location=item.current_location, cause="플레이어의 자발적 물품 증여", related_entities=[player_id, recipient_id, request["item_id"]], event_type="물품 소유·보유 상태 변경", result="증여로 소유권 및 보유권 이전")
+        updated = PlayerInventoryActions(_local_session).transfer(request["item_id"], event=event, transfer_kind="증여", new_owner_id=recipient_id, new_holder_id=recipient_id, new_location=item.current_location, expected_world_tick=expected_tick)
+        transferred_item = next(entry for entry in updated.items if entry.item_id == request["item_id"])
+        return {"transferred": True, "item_id": request["item_id"], "recipient_id": recipient_id, "transfer_kind": "증여", "item": transferred_item.model_dump(), "player": _local_session.read_player_view()}
+    if action == "create_family":
+        state = _local_session.snapshot()
+        token = str(uuid4())
+        family_id = "player-family:" + token
+        event = EventRecord(event_id="player-family-event:" + token, occurred_at=format_world_datetime(state.world_tick_shijin), location=state.player.location, cause="플레이어의 가문 창설", related_entities=[state.player.character_id], event_type="가문 창설", result=request["name"] + " 가문 창설")
+        PlayerFamilyActions(_local_session).create_family(family_id=family_id, name=request["name"], event=event, expected_world_tick=expected_tick)
+        return {"created": True, "family_id": family_id, "name": request["name"], "player": _local_session.read_player_view()}
     if action == "combat_start":
         state = _local_session.snapshot()
         opponent_ids = [request["target_id"], *(request.get("opponent_ids") or [])]
