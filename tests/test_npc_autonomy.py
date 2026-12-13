@@ -4680,3 +4680,101 @@ def test_network_rumor_propagation_ignores_invalid_relationship_values(hostility
         state, current_shijin=0, occurred_at="시각",
     )
     assert updated.information_transmission_plans == []
+
+
+
+def test_information_network_collects_witnessed_public_event_and_can_propagate_rumor():
+    sender = CharacterRecord(
+        character_id="observer-network", name="정보망 목격자",
+        faction={"faction_id": "beggars_guild"}, location="place-a", hp=100,
+    )
+    recipient = CharacterRecord(
+        character_id="rival-network-target", name="적대 세력 인물",
+        faction={"faction_id": "murim_alliance"}, location="place-a", hp=100,
+    )
+    witnessed = EventRecord(
+        event_id="witnessed-public-event", occurred_at="서기 900년 1월 1일 자시",
+        related_entities=["subject-witnessed"], witnesses=[sender.character_id],
+        event_type="공개 사건", result="장안 시장에서 공개 회합이 열렸다",
+        information_visibility="공개", information_confidence="확인",
+    )
+    relation_event = EventRecord(
+        event_id="witnessed-rivalry-event", occurred_at="서기 900년 1월 1일 자시",
+        related_entities=[sender.character_id, recipient.character_id],
+        event_type="관계 변화", information_visibility="공개",
+    )
+    state = GameState(
+        npcs=[sender, recipient],
+        relationships=[RelationshipRecord(
+            subject_id=sender.character_id, target_id=recipient.character_id,
+            hostility=85, grudge=0, cause_event_id=relation_event.event_id,
+        )],
+        events=[witnessed, relation_event],
+        world_tick_shijin=0,
+    )
+    updated = generate_npc_faction_information_plans(
+        state, current_shijin=0, occurred_at="서기 900년 1월 1일 자시",
+    )
+    observed = next(
+        item for item in updated.information
+        if item.source_event_id == witnessed.event_id
+    )
+    assert observed.known_by == [sender.character_id]
+    assert observed.visibility == "공개"
+    assert observed.confidence == "확인"
+    assert observed.summary == witnessed.result
+    assert any(
+        event.event_type == "NPC 정보 수집"
+        and event.actor_id == sender.character_id
+        and observed.information_id in event.related_entities
+        for event in updated.events
+    )
+    assert len(updated.information_transmission_plans) == 1
+    assert updated.information_transmission_plans[0].mode == "소문"
+
+
+def test_information_network_does_not_collect_private_or_unwitnessed_events():
+    observer = CharacterRecord(
+        character_id="observer-network", name="정보망 목격자",
+        faction={"faction_id": "hyunmyeong_cult"}, location="place-a", hp=100,
+    )
+    private_event = EventRecord(
+        event_id="private-unseen-event", occurred_at="시각",
+        related_entities=["private-subject"], witnesses=[observer.character_id],
+        event_type="비공개 사건", result="비밀 내용",
+        information_visibility="비공개",
+    )
+    public_unwitnessed = EventRecord(
+        event_id="public-unwitnessed-event", occurred_at="시각",
+        related_entities=["public-subject"], event_type="공개 사건",
+        result="목격하지 않은 공개 사건", information_visibility="공개",
+    )
+    state = GameState(npcs=[observer], events=[private_event, public_unwitnessed], world_tick_shijin=0)
+    updated = generate_npc_faction_information_plans(
+        state, current_shijin=0, occurred_at="시각",
+    )
+    assert updated.information == []
+    assert not any(event.event_type == "NPC 정보 수집" for event in updated.events)
+
+
+def test_information_network_collection_is_idempotent_and_ignores_malformed_confidence():
+    observer = CharacterRecord(
+        character_id="observer-network", name="정보망 목격자",
+        faction={"faction_id": "seven_star_merchant"}, location="place-a", hp=100,
+    )
+    witnessed = EventRecord(
+        event_id="malformed-confidence-event", occurred_at="시각",
+        related_entities=["subject"], witnesses=[observer.character_id],
+        event_type="공개 사건", result="확인한 사실",
+        information_visibility="공개", information_confidence={"unknown": "shape"},
+    )
+    state = GameState(npcs=[observer], events=[witnessed], world_tick_shijin=0)
+    first = generate_npc_faction_information_plans(
+        state, current_shijin=0, occurred_at="시각",
+    )
+    second = generate_npc_faction_information_plans(
+        first, current_shijin=0, occurred_at="시각",
+    )
+    assert len(second.information) == 1
+    assert second.information[0].confidence == "확인"
+    assert len([event for event in second.events if event.event_type == "NPC 정보 수집"]) == 1
