@@ -8,6 +8,7 @@ from app.domain.models import (
     CombatGroupRecord,
     EventRecord,
     GameState,
+    StatusConditionRecord,
 )
 from app.services.encumbrance import calculate_encumbrance
 from app.services.injury_adjudication import (
@@ -890,7 +891,61 @@ def resolve_attack_action(
         else:
             active_defenses[target_id] = active_defense
     updated_attacker = attacker.model_copy(update={"mp": remaining_attacker_mp})
-    updated_target = target.model_copy(update={"hp": max(0, target.hp - damage)})
+    status_event = None
+    status_conditions = list(target.status_conditions)
+    technique_effects = technique.effects if isinstance(technique.effects, dict) else {}
+    if damage > 0 and "status_condition" in technique_effects:
+        raw_status = technique_effects["status_condition"]
+        if not isinstance(raw_status, dict):
+            raise ValueError("technique status_condition effect must be a structured mapping")
+        status_event_id = f"{event_id}:status"
+        if any(event.event_id == status_event_id for event in state.events):
+            raise ValueError("status application event ID already exists")
+        status_record = StatusConditionRecord.model_validate({
+            **raw_status,
+            "source_event_id": status_event_id,
+            "applied_at_shijin": current_shijin,
+        })
+        existing_index = next(
+            (
+                index for index, raw in enumerate(status_conditions)
+                if (raw.get("condition_id") if isinstance(raw, dict) else getattr(raw, "condition_id", None))
+                == status_record.condition_id
+            ),
+            None,
+        )
+        refreshed = existing_index is not None
+        if refreshed:
+            existing = StatusConditionRecord.model_validate(status_conditions[existing_index])
+            status_record = status_record.model_copy(update={
+                "failed_recovery_attempts": existing.failed_recovery_attempts,
+            })
+            status_conditions[existing_index] = status_record.model_dump()
+        else:
+            status_conditions.append(status_record.model_dump())
+        status_event = EventRecord(
+            event_id=status_event_id,
+            occurred_at=occurred_at,
+            location=encounter.location_id,
+            cause=f"{attacker.name}의 {technique.name}",
+            related_entities=[action_id, encounter_id, actor_id, target_id, status_record.condition_id],
+            actor_id=actor_id,
+            event_type="상태 이상 갱신" if refreshed else "상태 이상 적용",
+            conditions={
+                "condition_id": status_record.condition_id,
+                "duration_unit": status_record.duration_unit,
+                "remaining_duration": status_record.remaining_duration,
+                "refreshed": refreshed,
+            },
+            result=(
+                f"{target.name}의 {status_record.name} 지속시간 갱신"
+                if refreshed else f"{target.name}에게 {status_record.name} 적용"
+            ),
+        )
+    updated_target = target.model_copy(update={
+        "hp": max(0, target.hp - damage),
+        "status_conditions": status_conditions,
+    })
     injury_event = None
     if damage > 0 and injury_roll is not None and body_part_roll is not None:
         updated_target, injury_event = adjudicate_combat_injury(
@@ -1024,6 +1079,7 @@ def resolve_attack_action(
         "events": [
             *intermediate.events,
             *([injury_event.model_dump()] if injury_event is not None else []),
+            *([status_event.model_dump()] if status_event is not None else []),
             event.model_dump(),
         ],
     })
