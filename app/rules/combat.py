@@ -726,3 +726,66 @@ def resolve_status_recovery_attempt(
         remaining_ap=remaining_ap,
         failed_attempts=0 if succeeded else failed_attempts + 1,
     )
+
+def calculate_retreat_success_chance(
+    *,
+    actor_agility: int,
+    pursuer_agility: int,
+    actor_movement_mastery_stars: int,
+    pursuer_movement_mastery_stars: int,
+    actor_movement_mastered: bool,
+    pursuer_movement_mastered: bool,
+    actor_agility_injury_penalty: int,
+    route_travel_time_shijin: int,
+    route_distance_li: Decimal | int | float,
+    pursuer_count: int,
+) -> int:
+    """Calculate a bounded D100 escape chance from the canonical retreat factors.
+
+    Route travel time and distance carry the route's terrain and length burden;
+    the strongest active pursuer supplies the opposing AGI/footwork comparison.
+    """
+    integer_fields = {
+        "actor_agility": actor_agility,
+        "pursuer_agility": pursuer_agility,
+        "actor_movement_mastery_stars": actor_movement_mastery_stars,
+        "pursuer_movement_mastery_stars": pursuer_movement_mastery_stars,
+        "actor_agility_injury_penalty": actor_agility_injury_penalty,
+        "route_travel_time_shijin": route_travel_time_shijin,
+        "pursuer_count": pursuer_count,
+    }
+    for field, value in integer_fields.items():
+        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+            raise ValueError(f"{field} must be a non-negative integer")
+    if actor_movement_mastery_stars > 10 or pursuer_movement_mastery_stars > 10:
+        raise ValueError("movement mastery stars must be from 0 to 10")
+    if route_travel_time_shijin < 1 or pursuer_count < 1:
+        raise ValueError("retreat requires a positive route duration and at least one pursuer")
+    if not isinstance(actor_movement_mastered, bool) or not isinstance(pursuer_movement_mastered, bool):
+        raise ValueError("movement mastery flags must be boolean")
+    if route_distance_li is None or isinstance(route_distance_li, bool):
+        raise ValueError("route distance must be a finite positive number")
+    try:
+        distance = Decimal(str(route_distance_li))
+    except (InvalidOperation, TypeError, ValueError) as exc:
+        raise ValueError("route distance must be a finite positive number") from exc
+    if not distance.is_finite() or distance <= 0:
+        raise ValueError("route distance must be a finite positive number")
+
+    agility_edge = (actor_agility - pursuer_agility) // 2
+    mastery_edge = 5 * (
+        actor_movement_mastery_stars - pursuer_movement_mastery_stars
+    )
+    mastery_completion_edge = (
+        10 * int(actor_movement_mastered)
+        - 10 * int(pursuer_movement_mastered)
+    )
+    injury_penalty = 5 * actor_agility_injury_penalty
+    route_time_penalty = min(20, 3 * (route_travel_time_shijin - 1))
+    distance_penalty = min(20, int(distance // Decimal("5")))
+    pursuit_penalty = 5 * (pursuer_count - 1)
+    chance = (
+        50 + agility_edge + mastery_edge + mastery_completion_edge
+        - injury_penalty - route_time_penalty - distance_penalty - pursuit_penalty
+    )
+    return max(5, min(95, chance))
