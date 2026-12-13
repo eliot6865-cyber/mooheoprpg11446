@@ -57,7 +57,8 @@ import secrets
 from app.domain.models import GameState, SaveRecord
 from app.services.session import GameSession
 from app.services.player_character_creation_actions import PlayerCharacterCreationActions
-from app.rules.economy import calculate_market_price_wen, calculate_barter_value_delta_wenfrom uuid import uuid4
+from app.rules.economy import calculate_market_price_wen, calculate_barter_value_delta_wen
+from uuid import uuid4
 from app.domain.calendar import format_world_datetime
 from app.domain.models import EventRecord
 from app.services.player_quest_actions import PlayerQuestActions
