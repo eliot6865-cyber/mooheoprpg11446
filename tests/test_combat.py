@@ -487,3 +487,75 @@ def test_attack_damage_rejects_non_boolean_critical_flag(bad_critical):
             technique_mastered=False,
             critical=bad_critical,
         )
+
+def test_retreat_chance_accounts_for_agility_footwork_injury_route_and_pursuit():
+    from app.rules.combat import calculate_retreat_success_chance
+
+    baseline = calculate_retreat_success_chance(
+        actor_agility=50,
+        pursuer_agility=50,
+        actor_movement_mastery_stars=0,
+        pursuer_movement_mastery_stars=0,
+        actor_movement_mastered=False,
+        pursuer_movement_mastered=False,
+        actor_agility_injury_penalty=0,
+        route_travel_time_shijin=1,
+        route_distance_li=5,
+        pursuer_count=1,
+    )
+    advantaged = calculate_retreat_success_chance(
+        actor_agility=70,
+        pursuer_agility=50,
+        actor_movement_mastery_stars=3,
+        pursuer_movement_mastery_stars=1,
+        actor_movement_mastered=True,
+        pursuer_movement_mastered=False,
+        actor_agility_injury_penalty=0,
+        route_travel_time_shijin=1,
+        route_distance_li=5,
+        pursuer_count=1,
+    )
+    burdened = calculate_retreat_success_chance(
+        actor_agility=50,
+        pursuer_agility=50,
+        actor_movement_mastery_stars=0,
+        pursuer_movement_mastery_stars=0,
+        actor_movement_mastered=False,
+        pursuer_movement_mastered=False,
+        actor_agility_injury_penalty=2,
+        route_travel_time_shijin=4,
+        route_distance_li=30,
+        pursuer_count=3,
+    )
+    assert baseline == 50
+    assert advantaged > baseline
+    assert burdened < baseline
+
+
+@pytest.mark.parametrize("overrides", [
+    {"actor_agility": True},
+    {"actor_movement_mastery_stars": 11},
+    {"actor_movement_mastered": 1},
+    {"route_travel_time_shijin": 0},
+    {"route_distance_li": 0},
+    {"route_distance_li": float("inf")},
+    {"pursuer_count": 0},
+])
+def test_retreat_chance_rejects_invalid_inputs(overrides):
+    from app.rules.combat import calculate_retreat_success_chance
+
+    values = {
+        "actor_agility": 50,
+        "pursuer_agility": 50,
+        "actor_movement_mastery_stars": 0,
+        "pursuer_movement_mastery_stars": 0,
+        "actor_movement_mastered": False,
+        "pursuer_movement_mastered": False,
+        "actor_agility_injury_penalty": 0,
+        "route_travel_time_shijin": 1,
+        "route_distance_li": 5,
+        "pursuer_count": 1,
+    }
+    values.update(overrides)
+    with pytest.raises(ValueError):
+        calculate_retreat_success_chance(**values)
