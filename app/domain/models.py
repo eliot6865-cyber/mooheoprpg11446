@@ -246,6 +246,7 @@ class InjuryRecord(CanonicalModel):
     incapacitated: StrictBool = False
     cause_event_id: str | None = Field(default=None, min_length=1)
     occurred_at_shijin: StrictInt | None = Field(default=None, ge=0)
+    last_worsened_at_shijin: StrictInt | None = Field(default=None, ge=0)
     treatment_event_ids: list[str] = Field(default_factory=list)
 
     @field_validator("treatment_conditions", "satisfied_treatment_conditions", "treatment_event_ids")
@@ -259,6 +260,12 @@ class InjuryRecord(CanonicalModel):
     def validate_satisfied_treatment_conditions(self) -> "InjuryRecord":
         if not set(self.satisfied_treatment_conditions).issubset(set(self.treatment_conditions)):
             raise ValueError("satisfied injury treatment conditions must be declared prerequisites")
+        if (
+            self.last_worsened_at_shijin is not None
+            and self.occurred_at_shijin is not None
+            and self.last_worsened_at_shijin < self.occurred_at_shijin
+        ):
+            raise ValueError("injury worsening time cannot precede injury occurrence")
         for key in ("hp_per_shijin", "mp_per_shijin"):
             value = self.effects.get(key)
             if value is not None and (
