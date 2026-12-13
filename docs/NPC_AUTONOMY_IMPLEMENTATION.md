@@ -404,3 +404,5 @@
 - 후보 경로 중 이동 시간이 가장 짧은 경로를 택하고, 동률은 route_id 사전순으로 결정한다. 전투 기록은 종료/상대 측 승리로 갱신하고 `전투 결과` 사건에 도주·HP·임계값·경로·목적지를 기록한 뒤 기존 `start_npc_travel`을 호출한다.
 - 다수 인원이 남은 아군 측, 이동 경로 부재, HP가 임계값 초과인 경우에는 자동 후퇴하지 않고 기존 전투 행동을 계속한다. 포로·항복·구금 상태 데이터와 처리는 아직 없어 항복은 구현하지 않는다.
 - 검증: GitHub Actions run `49062103165`: **1,159 passed / 0 failed**; JavaScript syntax, Docker build, container startup and `/health` smoke test 통과.
+
+- 후속 안전 보강: 후퇴 판정의 승리자 선정에서 HP 0 또는 회복되지 않은 전투 불능 부상자를 제외한다. GitHub Actions run `49062288076`: 1,159 passed / 0 failed.
