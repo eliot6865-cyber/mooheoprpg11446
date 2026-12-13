@@ -388,3 +388,11 @@
 - 전투 시작 사건에는 관계 근거 사건 ID, 적대/원한 수치, 임계값, 공격자 ID를 보존한다. 플레이어를 자동 전투 대상으로 포함하지 않는다.
 - 시작된 NPC 전투는 기존 `run_npc_only_combat_turns` 경로에서 턴 처리한다. 전술 선택·도주·항복은 별도 미완료 항목이다.
 - 검증: GitHub Actions run `49060747460`: 1,155 passed / 0 failed; JavaScript syntax, Docker build, container startup and /health smoke test 통과.
+
+
+## NPC 전용 전투의 취약 대상 우선 선택 (2026-12-13)
+
+- NPC 대 NPC 전투에서 공격자는 살아 있고 행동 불능이 아닌 상대 중 현재 HP가 가장 낮은 대상을 우선 공격한다. HP가 같으면 character_id 사전순으로 결정해 재현 가능성을 보장한다.
+- 플레이어가 해당 전투의 유효한 상대라면 기존 플레이어 명시 응답 흐름을 그대로 우선한다. NPC-only 전투에만 취약 대상 우선 선택을 적용한다.
+- 테스트는 NPC-only 다인 전투에서 낮은 HP 상대를 실제 공격 대상으로 선택하는지 검증한다.
+- 검증: GitHub Actions run `49061091104`: **1,156 passed / 0 failed**; JS syntax, Docker build, container startup and `/health` smoke test 통과.
