@@ -346,3 +346,16 @@ def test_travel_panel_offers_direct_route_choices_without_fabricating_map_coordi
     assert "direct_travel_destinations" in script.text
     assert "populatePlayerTravelDestinationOptions" in script.text
     assert "로컬 정본 엔진이 최단 경로와 소지 중량을 검증합니다." in script.text
+
+
+def test_first_launch_can_restore_external_save_without_creating_a_new_character():
+    page = (ROOT / "app" / "static" / "index.html").read_text(encoding="utf-8")
+    script = (ROOT / "app" / "static" / "app.js").read_text(encoding="utf-8")
+
+    assert 'id="campaign-save-import-controls"' in page
+    assert 'id="campaign-save-import-file"' in page
+    assert 'id="campaign-save-import-result"' in page
+    assert 'campaignSaveImportFile.addEventListener("change"' in script
+    assert "window.localGameEngine.importSave(await file.text())" in script
+    assert "외부 세이브 파일에서 플레이 상태 복원됨" in script
+    assert "세이브 파일의 형식·체크섬·정본 버전을 확인하고 있습니다..." in script
