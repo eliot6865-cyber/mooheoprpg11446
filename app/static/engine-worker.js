@@ -56,7 +56,16 @@ import json
 import secrets
 from app.domain.models import GameState, SaveRecord
 from app.services.session import GameSession
-from app.services.player_character_creation_actions import PlayerCharacterCreationActions
+from app.services.player_character_creation_actions import PlayerCharacterCreationActionsfrom uuid import uuid4
+from app.domain.calendar import format_world_datetime
+from app.domain.models import EventRecord
+from app.services.player_quest_actions import PlayerQuestActions
+from app.services.player_progression_actions import PlayerProgressionActions
+from app.services.player_travel_actions import PlayerTravelActions
+from app.services.player_training_actions import PlayerTrainingActions
+from app.services.player_opportunity_actions import PlayerOpportunityActions
+from app.services.player_injury_actions import PlayerInjuryActions
+from app.services.player_combat_actions import PlayerCombatActions
 from app.services.character_creation import STARTING_BACKGROUNDS, available_starting_backgrounds
 from app.services.character_creation_preview import preview_character_rolls
 from types import SimpleNamespace
@@ -210,6 +219,84 @@ def _local_dispatch(raw_request):
         _local_last_save_id = record.save_id
         return _local_snapshot()
 
+    if action == "recover":
+        PlayerProgressionActions(_local_session).recover(request["activity"], request["elapsed_shijin"], expected_world_tick=expected_tick)
+        return {"recovered": True, "activity": request["activity"], "elapsed_shijin": request["elapsed_shijin"], "player": _local_session.read_player_view()}
+    if action == "accept_quest":
+        PlayerQuestActions(_local_session).accept(request["quest_id"], expected_world_tick=expected_tick)
+        return {"accepted": True, "quest_id": request["quest_id"], "player": _local_session.read_player_view()}
+    if action == "abandon_quest":
+        PlayerQuestActions(_local_session).update_participation(request["quest_id"], "포기", expected_world_tick=expected_tick)
+        return {"abandoned": True, "quest_id": request["quest_id"], "player": _local_session.read_player_view()}
+    if action == "complete_quest":
+        state = PlayerQuestActions(_local_session).complete_from_evidence(request["quest_id"], expected_world_tick=expected_tick)
+        quest = next(item for item in state.quests if item.quest_id == request["quest_id"])
+        participant = next(item for item in state.quest_participations if item.quest_id == request["quest_id"] and item.character_id == state.player.character_id)
+        return {"completed": True, "participant_status": participant.status, "quest_status": quest.status, "player": _local_session.read_player_view()}
+    if action == "claim_quest_item_reward":
+        state = PlayerQuestActions(_local_session).claim_canonical_item_reward(request["quest_id"], expected_world_tick=expected_tick)
+        player_id = state.player.character_id
+        quest = next(item for item in state.quests if item.quest_id == request["quest_id"])
+        reward_ids = set(quest.rewards.get("item_reward_definition_ids", [])) if isinstance(quest.rewards, dict) else set()
+        claims = [item.model_dump() for item in state.quest_item_reward_claims if item.quest_id == request["quest_id"] and item.character_id == player_id and item.reward_definition_id in reward_ids]
+        claimed_ids = {item["item_id"] for item in claims if item["item_id"] is not None}
+        items = [item.model_dump() for item in state.items if item.item_id in claimed_ids]
+        return {"claimed": True, "quest_id": request["quest_id"], "claims": claims, "items": items, "claim": claims[0] if len(claims) == 1 else None, "item": items[0] if len(items) == 1 else None, "player": _local_session.read_player_view()}
+    if action == "train":
+        PlayerTrainingActions(_local_session).train(request["training_type"], request["target_id"], elapsed_shijin=request["elapsed_shijin"], technique_id=request.get("technique_id"), expected_world_tick=expected_tick)
+        return {"trained": True, "elapsed_shijin": request["elapsed_shijin"], "training_type": request["training_type"], "target_id": request["target_id"], "player": _local_session.read_player_view()}
+    if action == "travel_start":
+        PlayerTravelActions(_local_session).start_travel(request["destination_location_id"], quest_id=request.get("quest_id"), expected_world_tick=expected_tick)
+        return {"travel_started": True, "player": _local_session.read_player_view()}
+    if action == "travel_stop":
+        PlayerTravelActions(_local_session).stop_travel(expected_world_tick=expected_tick)
+        return {"travel_stopped": True, "player": _local_session.read_player_view()}
+    if action == "opportunity_discover":
+        PlayerOpportunityActions(_local_session).discover(request["opportunity_id"], quest_id=request.get("quest_id"), expected_world_tick=expected_tick)
+        return {"discovered": True, "opportunity_id": request["opportunity_id"], "player": _local_session.read_player_view()}
+    if action == "opportunity_acquire":
+        PlayerOpportunityActions(_local_session).acquire(request["opportunity_id"], quest_id=request.get("quest_id"), expected_world_tick=expected_tick)
+        return {"acquired": True, "opportunity_id": request["opportunity_id"], "player": _local_session.read_player_view()}
+    if action == "injury_record_condition":
+        PlayerInjuryActions(_local_session).record_medical_treatment_condition(request["injury_id"], request["condition"], expected_world_tick=expected_tick)
+        return {"recorded": True, "injury_id": request["injury_id"], "condition": request["condition"], "player": _local_session.read_player_view()}
+    if action == "injury_use_item":
+        PlayerInjuryActions(_local_session).use_treatment_item(request["injury_id"], request["condition"], request["item_id"], expected_world_tick=expected_tick)
+        return {"item_consumed": True, "injury_id": request["injury_id"], "condition": request["condition"], "item_id": request["item_id"], "player": _local_session.read_player_view()}
+    if action == "injury_begin_treatment":
+        PlayerInjuryActions(_local_session).begin_treatment(request["injury_id"], expected_world_tick=expected_tick)
+        return {"treatment_started": True, "injury_id": request["injury_id"], "player": _local_session.read_player_view()}
+    if action == "injury_complete_treatment":
+        PlayerInjuryActions(_local_session).complete_treatment(request["injury_id"], expected_world_tick=expected_tick)
+        return {"treatment_completed": True, "injury_id": request["injury_id"], "player": _local_session.read_player_view()}
+    if action == "combat_start":
+        state = _local_session.snapshot()
+        opponent_ids = [request["target_id"], *(request.get("opponent_ids") or [])]
+        targets = {npc.character_id: npc for npc in state.npcs if npc.character_id in set(opponent_ids)}
+        if set(targets) != set(opponent_ids): raise ValueError("one or more opponent NPCs were not found")
+        location = state.player.location
+        location_id = location if isinstance(location, str) else (location.get("location_id") if isinstance(location, dict) else None)
+        if not isinstance(location_id, str) or not location_id: raise ValueError("player location is not resolved")
+        PlayerCombatActions(_local_session).start_encounter(encounter_id="player-combat:" + str(uuid4()), participant_ids=[state.player.character_id, *opponent_ids], location_id=location_id, occurred_at=format_world_datetime(state.world_tick_shijin), quest_id=request.get("quest_id"), expected_world_tick=expected_tick)
+        return {"started": True, "participant_count": len(opponent_ids) + 1, "player": _local_session.read_player_view()}
+    if action == "combat_attack":
+        PlayerCombatActions(_local_session).attack(encounter_id=request["encounter_id"], target_id=request["target_id"], martial_art_id=request["martial_art_id"], technique_id=request["technique_id"], quest_id=request.get("quest_id"), expected_world_tick=expected_tick)
+        return {"resolved": True, "player": _local_session.read_player_view()}
+    if action == "combat_activate_defense":
+        PlayerCombatActions(_local_session).activate_defense(encounter_id=request["encounter_id"], martial_art_id=request["martial_art_id"], technique_id=request["technique_id"], expected_world_tick=expected_tick)
+        return {"activated": True, "player": _local_session.read_player_view()}
+    if action == "combat_activate_passive_defense":
+        PlayerCombatActions(_local_session).activate_passive_defense(encounter_id=request["encounter_id"], martial_art_id=request["martial_art_id"], technique_id=request["technique_id"], expected_world_tick=expected_tick)
+        return {"activated": True, "player": _local_session.read_player_view()}
+    if action == "combat_npc_turn":
+        PlayerCombatActions(_local_session).take_npc_turn(encounter_id=request["encounter_id"], expected_world_tick=expected_tick)
+        return {"advanced": True, "player": _local_session.read_player_view()}
+    if action == "combat_respond":
+        PlayerCombatActions(_local_session).respond_to_npc_attack(encounter_id=request["encounter_id"], response=request["response"], martial_art_id=request.get("martial_art_id"), technique_id=request.get("technique_id"), counter_martial_art_id=request.get("counter_martial_art_id"), counter_technique_id=request.get("counter_technique_id"), expected_world_tick=expected_tick)
+        return {"resolved": True, "player": _local_session.read_player_view()}
+    if action == "combat_recover_status":
+        PlayerCombatActions(_local_session).recover_status_condition(encounter_id=request["encounter_id"], condition_id=request["condition_id"], expected_world_tick=expected_tick)
+        return {"resolved": True, "player": _local_session.read_player_view()}
     if action == "advance_time":
         amount = request.get("shijin", 1)
         if isinstance(amount, bool) or not isinstance(amount, int) or amount < 1:
