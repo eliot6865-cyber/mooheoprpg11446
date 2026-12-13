@@ -253,11 +253,11 @@ class PlayerCombatActions:
 
 
     def take_npc_turn(self, *, encounter_id: str, expected_world_tick: int | None = None) -> GameState:
-        """Run one opposing turn, batching misses inside a tactical enemy group.
+        """Run one autonomous NPC turn against a living opposing participant.
 
-        A hit pauses immediately for the player's explicit defensive response.
-        Every member still pays its own resources and receives an individual
-        CombatActionRecord; the group is only a tactical initiative unit.
+        Player-targeted hits pause for explicit player defense; NPC-targeted
+        hits resolve their own evasion, damage, status, and injury path. Tactical
+        groups share initiative only; every member retains an individual ledger.
         """
         def transition(state: GameState) -> GameState:
             if state.player is None:
@@ -274,7 +274,6 @@ class PlayerCombatActions:
                 raise ValueError("it is the player's turn")
             if state.player.character_id not in encounter.participant_ids:
                 raise ValueError("the active player must participate in the encounter")
-            actor_side = encounter.side_by_participant.get(actor_id, actor_id)
             if actor_id == state.player.character_id:
                 raise ValueError("it is the player's turn")
 
