@@ -488,3 +488,34 @@ body, button, input, select, textarea { font-family:"Noto Serif KR","Batang","Na
   .readable-list { grid-template-columns:1fr; }
   .preview-card form { grid-template-columns:1fr; }
 }
+
+/* Final mobile-first wuxia presentation pass */
+:root { --text:#f4efe5; --muted:#c6bdad; --surface:#1b2028; --surface-raised:#252c36; --border:#665d50; --accent:#d8b579; }
+html, body, button, input, select, textarea { font-family:"Noto Serif KR","Nanum Myeongjo","Batang",serif; }
+h1,h2,h3,h4,.panel-title,.menu-section-title,.game-title { font-family:"Noto Serif KR","Nanum Myeongjo","Batang",serif; letter-spacing:-.035em; }
+.player-panel-content { max-width:none; width:100%; }
+.readable-fields { grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr)); gap:9px; }
+.readable-field { padding:10px 12px; background:#1b222c; border-color:#4f5c6c; }
+.readable-label { font-family:"Noto Sans KR",sans-serif; font-size:11px; letter-spacing:0; }
+.readable-value { font-size:15px; line-height:1.5; }
+.readable-nested { margin-top:0; min-width:0; }
+.readable-item-card .readable-fields { grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+.readable-item-card .readable-field { padding:9px; }
+.readable-item-card .readable-value { font-size:13px; }
+.readable-identifier { display:none !important; }
+.readable-item-art { aspect-ratio:4/3; background:#111720; }
+.readable-item-art img { object-fit:contain; }
+.game-context-image { margin-bottom:16px; }
+.game-context-image img { max-height:320px; object-fit:cover; }
+.game-context-image figcaption { font-family:"Noto Sans KR",sans-serif; font-size:10px; }
+.preview-card form { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr)); gap:12px; align-items:end; }
+.preview-card form label { display:flex; flex-direction:column; gap:6px; min-width:0; font-size:14px; line-height:1.45; }
+.preview-card form input,.preview-card form select,.preview-card form textarea { width:100%; min-width:0; min-height:42px; }
+.preview-card form button { min-height:44px; }
+@media(max-width:520px) {
+  .readable-fields { grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+  .readable-field { padding:9px; }
+  .readable-value { font-size:13px; }
+  .readable-item-card .readable-fields { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .preview-card form { grid-template-columns:1fr; }
+}
