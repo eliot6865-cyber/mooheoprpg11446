@@ -400,6 +400,22 @@ try {
   await freshPage.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded" });
   await freshPage.waitForFunction(() => Boolean(window.localEngineReady && window.localGameEngine));
   await freshPage.locator("#campaign-create-card").waitFor({ state: "visible", timeout: 60_000 });
+  assert.equal(await freshPage.locator("#entry-hero-title").textContent().then(value => value.trim()), "風雲江湖",
+    "The first-entry title screen did not show the official Chinese game title");
+  const entryArtwork = await freshPage.locator("#entry-hero-art").evaluate(img => ({
+    complete: img.complete, naturalWidth: img.naturalWidth, naturalHeight: img.naturalHeight
+  }));
+  assert.ok(entryArtwork.complete && entryArtwork.naturalWidth > 0 && entryArtwork.naturalHeight > 0,
+    "The official ink-wash emblem did not load on the first-entry screen");
+  await freshPage.setViewportSize({ width: 390, height: 844 });
+  const entryMobileLayout = await freshPage.evaluate(() => ({
+    viewport: innerWidth, document: document.documentElement.scrollWidth,
+    heroColumns: getComputedStyle(document.querySelector(".entry-hero")).gridTemplateColumns.trim().split(/\\s+/).length
+  }));
+  assert.ok(entryMobileLayout.document <= entryMobileLayout.viewport + 1,
+    "The first-entry screen overflows horizontally on mobile");
+  assert.equal(entryMobileLayout.heroColumns, 1, "The first-entry hero should stack on mobile");
+  await freshPage.setViewportSize({ width: 1280, height: 900 });
   await freshPage.locator("#campaign-create-form input[name='name']").fill("명시적 생성 검증인");
   await freshPage.locator("#campaign-create-form input[name='age']").fill("20");
   await freshPage.locator("#campaign-create-form input[name='gender']").fill("남성");
