@@ -165,3 +165,12 @@
 - 테스트: `test_private_information_warfare_state_survives_sqlite_restart_and_verified_restore`.
 - 검증: GitHub Actions run `49064881239`, commit `a1bcaad1a2b84a4b2c88a234e949c5109d6b90f3`: **1,185 passed / 0 failed**; browser JavaScript syntax, Docker build, container startup 및 `/health` smoke test 통과.
 - 이 검증은 SQLite 저장소 재개방/검증 복원까지이며, 외부 무료 호스팅 제공자에서의 실제 장기 운영/백업 복원은 아직 수행하지 않았다.
+
+
+## 계정 런타임 재기동 시 NPC 정보전 상태 복원 (2026-12-13)
+
+- 비공개 정보 원본, 타 세력 유출 전송, 같은 세력 방첩 탐지 사건, 내부 정보 중계 계획이 포함된 검증된 세이브를 실제 `AccountSessionRegistry`에 저장한다.
+- 새 프로세스에 해당하는 새 registry 인스턴스가 활성 규칙 해시/검증기 버전을 지정하고 동일 계정의 최신 검증본을 활성화하는지 확인한다. 비공개 정보 상태와 방첩 사건이 복원되고 pending validation이 남지 않는지 검증한다.
+- 테스트: `test_account_registry_restores_private_npc_information_warfare_after_process_restart`.
+- 검증: GitHub Actions run `49065178272`, commit `7a4ea9cb4f67ae45a6a0b328c5d2fc7a00577905`: **1,187 passed / 0 failed**; browser JavaScript syntax, Docker build, container startup 및 `/health` smoke test 통과.
+- 이는 계정 런타임의 로컬 SQLite 재기동 복원이다. 외부 호스팅의 VM 재시작/실제 백업 복원은 제공자 선택 후 검증해야 한다.
