@@ -292,3 +292,26 @@ def test_treatment_item_cannot_remove_unmatched_or_invalid_complication():
             "injury-leg-1", "지혈 처치", "hemostatic-herb", expected_world_tick=0,
         )
     assert invalid.snapshot().items[0].quantity == 1
+
+
+
+@pytest.mark.parametrize("provenance", ["missing", "private", "unlinked"])
+def test_treatment_item_rejects_missing_or_invalid_acquisition_evidence(provenance):
+    session = session_with_treatment_item()
+    def corrupt(state):
+        items = list(state.items)
+        events = list(state.events)
+        if provenance == "missing":
+            items[0] = items[0].model_copy(update={"acquisition_event_id": None})
+        elif provenance == "private":
+            events[-1] = events[-1].model_copy(update={"information_visibility": "비공개"})
+        else:
+            events[-1] = events[-1].model_copy(update={"related_entities": ["player", "another-item"]})
+        return state.model_copy(update={"items": items, "events": events})
+    session.apply(corrupt, expected_world_tick=0)
+    with pytest.raises(ValueError, match="acquisition evidence"):
+        PlayerInjuryActions(session).use_treatment_item(
+            "injury-leg-1", "지혈 처치", "hemostatic-herb", expected_world_tick=0,
+        )
+    assert session.snapshot().items[0].quantity == 1
+    assert session.snapshot().player.injuries[0]["satisfied_treatment_conditions"] == []
