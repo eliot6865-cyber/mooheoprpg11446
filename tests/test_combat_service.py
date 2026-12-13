@@ -87,6 +87,82 @@ def attack(state, **overrides):
     return resolve_attack_action(state, **args)
 
 
+def test_attack_applies_explicit_structured_status_and_records_application():
+    state = start(combat_state())
+    art = attacking_art()
+    status = {
+        "condition_id": "poisoned",
+        "name": "중독",
+        "severity": "경미",
+        "duration_unit": "시진",
+        "remaining_duration": 3,
+        "effects": {"hp_per_shijin": -1},
+    }
+    technique = art.techniques[0].model_copy(update={"effects": {"status_condition": status}})
+    art = art.model_copy(update={"techniques": [technique]})
+    player = state.player.model_copy(update={"martial_arts": [art]})
+    state = GameState.model_validate({**state.model_dump(), "player": player.model_dump()})
+
+    updated = attack(state)
+    condition = updated.npcs[0].status_conditions[0]
+    assert condition["condition_id"] == "poisoned"
+    assert condition["remaining_duration"] == 3
+    assert condition["source_event_id"] == "event-attack:status"
+    event = next(item for item in updated.events if item.event_id == "event-attack:status")
+    assert event.event_type == "상태 이상 적용"
+    assert event.conditions["refreshed"] is False
+
+
+def test_reapplying_same_status_refreshes_duration_without_removing_other_conditions():
+    state = start(combat_state())
+    npc = state.npcs[0].model_copy(update={"status_conditions": [
+        {
+            "condition_id": "poisoned",
+            "name": "중독",
+            "severity": "경미",
+            "duration_unit": "시진",
+            "remaining_duration": 1,
+            "effects": {"hp_per_shijin": -1},
+            "failed_recovery_attempts": 2,
+        },
+        {
+            "condition_id": "bleeding",
+            "name": "출혈",
+            "severity": "경미",
+            "duration_unit": "전투 라운드",
+            "remaining_duration": 2,
+            "effects": {},
+        },
+    ]})
+    status = {
+        "condition_id": "poisoned",
+        "name": "중독",
+        "severity": "경미",
+        "duration_unit": "시진",
+        "remaining_duration": 5,
+        "effects": {"hp_per_shijin": -1},
+    }
+    art = attacking_art()
+    technique = art.techniques[0].model_copy(update={"effects": {"status_condition": status}})
+    art = art.model_copy(update={"techniques": [technique]})
+    player = state.player.model_copy(update={"martial_arts": [art]})
+    state = GameState.model_validate({
+        **state.model_dump(),
+        "player": player.model_dump(),
+        "npcs": [npc.model_dump()],
+    })
+
+    updated = attack(state)
+    conditions = {item["condition_id"]: item for item in updated.npcs[0].status_conditions}
+    assert set(conditions) == {"poisoned", "bleeding"}
+    assert conditions["poisoned"]["remaining_duration"] == 5
+    assert conditions["poisoned"]["failed_recovery_attempts"] == 2
+    assert conditions["bleeding"]["remaining_duration"] == 2
+    event = next(item for item in updated.events if item.event_id == "event-attack:status")
+    assert event.event_type == "상태 이상 갱신"
+    assert event.conditions["refreshed"] is True
+
+
 def test_start_combat_calculates_round_ap_and_turn_order():
     state = start(combat_state())
     encounter = state.combat_encounters[0]
