@@ -3326,6 +3326,15 @@ def advance_world_time(
             updated, current_shijin=tick, occurred_at=timestamp,
         )
         updated = run_npc_only_combat_turns(updated, current_shijin=tick)
+        # Deadline checks run after scheduled actions at this shijin so a
+        # participant has the full final interval to complete their objective.
+        from app.services.quests import expire_due_quest_participations
+
+        updated = expire_due_quest_participations(
+            updated,
+            current_shijin=tick,
+            occurred_at=timestamp or "",
+        )
     return updated
 
 
