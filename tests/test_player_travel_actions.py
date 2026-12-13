@@ -77,6 +77,7 @@ def test_player_travel_resolves_existing_region_place_location_shape():
         world_preconditions_by_tick={},
     )
     assert arrived.player.location["location_id"] == "destination"
+    assert arrived.player.location["place"] == "destination"
 
 
 def test_player_travel_stop_and_invalid_or_stale_actions_are_atomic():
