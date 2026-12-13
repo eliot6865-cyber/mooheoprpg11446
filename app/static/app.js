@@ -450,6 +450,7 @@
     const aiStatus = document.createElement("p");
     aiStatus.className = "pending-footnote";
     aiStatus.setAttribute("role", "status");
+    let pendingAiTurn = gmAiSession.pendingTurn;
     const aiConfigured = Boolean(window.WuxiaGmAI && window.WuxiaGmAI.isConfigured());
     const aiRemoteConfigured = Boolean(window.WuxiaGmAI && window.WuxiaGmAI.remoteConfigured());
     aiStatus.textContent = aiRemoteConfigured
@@ -474,7 +475,6 @@
     aiPanel.append(aiHeading, aiTranscript, aiInput, aiControls, aiStatus);
 
     const aiHistory = gmAiSession.history;
-    let pendingAiTurn = gmAiSession.pendingTurn;
     function renderAiLine(speaker, content) {
       const line = document.createElement("p");
       const label = document.createElement("strong");
