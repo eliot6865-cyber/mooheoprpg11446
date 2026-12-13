@@ -35,9 +35,26 @@ def main() -> None:
         shutil.copy2(source, target)
         manifest.append(relative)
 
+    canonical_files = sorted(CANONICAL_DOCS.glob("*.md"), key=lambda item: item.name)
+    if len(canonical_files) != 7 or not APPROVED_ADDENDUM.is_file():
+        raise RuntimeError("canonical rule source set is incomplete")
+    digest = sha256()
+    for source in [*canonical_files, APPROVED_ADDENDUM]:
+        relative = source.relative_to(ROOT).as_posix()
+        digest.update(relative.encode("utf-8"))
+        digest.update(b"\\0")
+        digest.update(source.read_bytes())
+        digest.update(b"\\0")
+
     manifest_path = OUTPUT.parent / "python-files.json"
     manifest_path.write_text(
-        json.dumps({"schema_version": 1, "files": manifest}, ensure_ascii=False, indent=2) + "\n",
+        json.dumps({
+            "schema_version": 1,
+            "rule_version": "1.1",
+            "world_version": "2.0",
+            "rules_hash": f"sha256:{digest.hexdigest()}",
+            "files": manifest,
+        }, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
     print(f"Packaged {len(manifest)} Python source files into {OUTPUT.parent}")
