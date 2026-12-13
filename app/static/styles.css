@@ -450,3 +450,41 @@ body, button, input, select, textarea, .readable-value, .readable-label,
  .readable-item-art { grid-row:auto; min-height:180px; }
  .readable-item-art img { height:180px; }
 }
+
+/* Immersive wuxia presentation: compact, aligned Korean-first information hierarchy. */
+body, button, input, select, textarea { font-family:"Noto Serif KR","Batang","Nanum Myeongjo",serif; }
+.player-panel-content, .readable-panel { width:100%; max-width:none; }
+.readable-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr)); gap:9px; }
+.readable-field { padding:11px 13px; min-height:0; }
+.readable-label { font-size:12px; letter-spacing:-.025em; }
+.readable-value { font-size:15px; line-height:1.55; }
+.readable-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr)); gap:12px; }
+.readable-item { padding:14px; }
+.readable-item h4 { margin:0 0 10px; font-size:18px; }
+.readable-item-card { display:grid; grid-template-columns:minmax(0,1fr); align-content:start; }
+.readable-item-art { width:100%; aspect-ratio:4/3; overflow:hidden; border:1px solid #665337; border-radius:10px; background:#171d25; margin-bottom:12px; }
+.readable-item-art img { width:100%; height:100%; display:block; object-fit:contain; background:#171d25; }
+.readable-item-art a { display:block; padding:5px 8px; color:#cbb58f; font-size:10px; text-align:right; }
+.readable-item-art.image-unavailable { display:none; }
+.readable-identifier, .readable-id-field { display:none !important; }
+.readable-nested { min-width:0; }
+.readable-nested .readable-fields { grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr)); }
+.game-context-image { width:100%; margin:0 0 18px; }
+.game-context-image img { display:block; width:100%; max-height:360px; object-fit:cover; border-radius:12px; border:1px solid #665337; }
+.game-context-image figcaption { margin-top:6px; color:#a9b2bf; font-size:10px; text-align:right; }
+.game-context-image-fallback { display:none !important; }
+#player-data-description { display:none; }
+#player-data-panel { width:100%; }
+#player-data-title { margin-bottom:12px; }
+.preview-card { width:100%; max-width:none; }
+.preview-card form { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); align-items:end; gap:10px 12px; }
+.preview-card form label { display:flex; flex-direction:column; gap:7px; min-width:0; font-size:14px; line-height:1.5; }
+.preview-card form input, .preview-card form select, .preview-card form textarea { width:100%; max-width:100%; min-height:42px; }
+.preview-card form .preview-submit { margin:0; min-height:44px; }
+@media(max-width:520px) {
+  .readable-fields { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .readable-field { padding:10px; }
+  .readable-value { font-size:14px; }
+  .readable-list { grid-template-columns:1fr; }
+  .preview-card form { grid-template-columns:1fr; }
+}
