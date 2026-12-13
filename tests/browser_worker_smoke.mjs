@@ -76,9 +76,10 @@ const fixture = `<!doctype html>
     const panelMapMatch = appSource.match(/const playerPanelData = \\{([\\s\\S]*?)\\n  \\};/);
     if (!panelMapMatch) throw new Error("Existing 29-panel read binding map was not found");
     const panelBindings = [...panelMapMatch[1].matchAll(/^\\s*(\\d+): \\["([^"]+)",/gm)]
-      .map(match => ({ index: Number(match[1]), path: match[2] }));
+      .map(match => ({ index: Number(match[1]), path: match[2] }))
+      .filter(binding => binding.index !== 16);
     if (panelBindings.length !== 27) {
-      throw new Error("Expected 27 data-bound panels plus dedicated save/help panels");
+      throw new Error("Expected 27 data-bound panels; save and help panels use dedicated views");
     }
     const unresolvedPanelBindings = panelBindings.filter(({ path: bindingPath }) => {
       let value = playerReadModel;
