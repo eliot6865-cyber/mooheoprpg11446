@@ -62,8 +62,9 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/browser-smoke" --no-save --no-package-lock playwright@1.58.2
           export PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/playwright-browsers"
-          "$RUNNER_TEMP/browser-smoke/node_modules/.bin/playwright" install --with-deps chromium
-          PLAYWRIGHT_PACKAGE_DIR="$RUNNER_TEMP/browser-smoke/node_modules/playwright" node tests/browser_worker_smoke.mjs
+          "$RUNNER_TEMP/browser-smoke/node_modules/.bin/playwright" install --with-deps chromium webkit
+          PLAYWRIGHT_PACKAGE_DIR="$RUNNER_TEMP/browser-smoke/node_modules/playwright" PLAYWRIGHT_BROWSER_ENGINE=chromium node tests/browser_worker_smoke.mjs
+          PLAYWRIGHT_PACKAGE_DIR="$RUNNER_TEMP/browser-smoke/node_modules/playwright" PLAYWRIGHT_BROWSER_ENGINE=webkit node tests/browser_worker_smoke.mjs
 
       - name: Install project and test dependencies
         run: |
