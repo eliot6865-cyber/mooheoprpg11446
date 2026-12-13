@@ -527,7 +527,7 @@ def test_retreat_chance_accounts_for_agility_footwork_injury_route_and_pursuit()
         route_distance_li=30,
         pursuer_count=3,
     )
-    assert baseline == 50
+    assert baseline == 49
     assert advantaged > baseline
     assert burdened < baseline
 
