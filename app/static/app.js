@@ -1662,75 +1662,39 @@
       return;
     }
     randomRollButton.disabled = true;
-    previewResult.textContent = "서버에서 D100/D1000 판정을 진행하는 중...";
+    previewResult.textContent = "로컬 엔진에서 주사위 판정을 진행하는 중...";
     try {
-      const response = await fetch("/api/v1/character/roll-preview/random", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ weapon_type: weaponType, background_id: backgroundSelect.value })
-      });
-      const result = await response.json();
-      if (!response.ok) {
-        throw new Error(typeof result.detail === "string" ? result.detail : JSON.stringify(result.detail));
-      }
+      const result = await window.localGameEngine.randomCharacterRollPreview(weaponType, backgroundSelect.value || null);
       const rolls = {
-        talent_roll: result.talent.roll,
-        STR: result.core_stats.STR.roll,
-        AGI: result.core_stats.AGI.roll,
-        STA: result.core_stats.STA.roll,
-        DUR: result.core_stats.DUR.roll,
-        SENSE: result.core_stats.SENSE.roll,
-        weapon_affinity_roll: result.weapon_affinity.roll,
-        constitution_roll: result.constitution_rarity.roll,
+        talent_roll: result.talent.roll, STR: result.core_stats.STR.roll, AGI: result.core_stats.AGI.roll,
+        STA: result.core_stats.STA.roll, DUR: result.core_stats.DUR.roll, SENSE: result.core_stats.SENSE.roll,
+        weapon_affinity_roll: result.weapon_affinity.roll, constitution_roll: result.constitution_rarity.roll,
         yin_yang_roll: result.yin_yang_tendency.roll
       };
-      Object.entries(rolls).forEach(([name, value]) => {
-        previewForm.elements.namedItem(name).value = value;
-      });
+      Object.entries(rolls).forEach(([name, value]) => { previewForm.elements.namedItem(name).value = value; });
       previewResult.textContent = renderCharacterPreview(result);
-    } catch (error) {
-      previewResult.textContent = `주사위 판정 실패: ${error.message}`;
-    } finally {
-      randomRollButton.disabled = false;
-    }
+    } catch (error) { previewResult.textContent = "주사위 판정 실패: " + error.message; }
+    finally { randomRollButton.disabled = false; }
   });
-
   previewForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (!previewForm.reportValidity()) return;
     const values = new FormData(previewForm);
     const payload = {
       talent_roll: Number(values.get("talent_roll")),
-      core_stat_rolls: {
-        STR: Number(values.get("STR")),
-        AGI: Number(values.get("AGI")),
-        STA: Number(values.get("STA")),
-        DUR: Number(values.get("DUR")),
-        SENSE: Number(values.get("SENSE"))
-      },
+      core_stat_rolls: { STR: Number(values.get("STR")), AGI: Number(values.get("AGI")), STA: Number(values.get("STA")), DUR: Number(values.get("DUR")), SENSE: Number(values.get("SENSE")) },
       weapon_type: String(values.get("weapon_type")).trim(),
       background_id: backgroundSelect.value || undefined,
       weapon_affinity_roll: Number(values.get("weapon_affinity_roll")),
       constitution_roll: Number(values.get("constitution_roll")),
       yin_yang_roll: Number(values.get("yin_yang_roll"))
     };
-    previewResult.textContent = "판정 중...";
+    previewResult.textContent = "로컬 규칙으로 판정 중...";
     try {
-      const response = await fetch("/api/v1/character/roll-preview", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify(payload)
-      });
-      const result = await response.json();
-      if (!response.ok) {
-        throw new Error(typeof result.detail === "string" ? result.detail : JSON.stringify(result.detail));
-      }
+      const result = await window.localGameEngine.previewCharacterRolls(payload);
       previewResult.textContent = renderCharacterPreview(result);
-    } catch (error) {
-      previewResult.textContent = `판정 실패: ${error.message}`;
-    }
+    } catch (error) { previewResult.textContent = "판정 실패: " + error.message; }
   });
-
   connectApi();
   connectAccount();
 })();
