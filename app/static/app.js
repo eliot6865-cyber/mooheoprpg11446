@@ -1032,10 +1032,12 @@
     return labels[value] || value;
   }
 
-  function renderReadablePanel(value) {
+  function renderReadablePanel(value, rootKey = "") {
     playerDataContent.replaceChildren();
     playerDataContent.classList.add("readable-panel");
-    playerDataContent.append(renderReadableValue(value));
+    // Preserve the semantic collection name at the root. Without this key,
+    // character_codex is rendered as an anonymous array and portrait lookup is skipped.
+    playerDataContent.append(renderReadableValue(value, rootKey));
   }
 
   function renderPlayerPanel(index) {
@@ -1187,7 +1189,7 @@
           : index === 27
           ? "플레이어 관련 사건 및 가족·가문 기록"
           : description;
-      renderReadablePanel(displayedValue ?? null);
+      renderReadablePanel(displayedValue ?? null, index === 6 ? "character_codex" : "");
     }
     playerDataPanel.hidden = false;
   }
