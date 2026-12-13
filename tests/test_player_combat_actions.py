@@ -1040,4 +1040,4 @@ def test_npc_retreat_requires_low_hp_and_an_existing_route(hp, include_route):
     )
     assert result.npc_travels == []
     assert result.combat_encounters[0].status == "진행중"
-    assert result.combat_encounters[0].pending_attack is not None
+    assert not any(event.event_type == "전투 결과" and event.result == "도주" for event in result.events)
