@@ -323,7 +323,7 @@
     if (conditions.includes(previousCondition)) injuryItemCondition.value = previousCondition;
     const heldItems = playerReadModel?.inventory?.held || [];
     const supportedItems = heldItems.filter((item) =>
-      item && item.item_id && item.holder_id === playerReadModel?.character?.character_id
+      item && item.item_id && item.holder_id === playerReadModel?.character_sheet?.identity?.character_id
       && Array.isArray(item.effect?.treatment_conditions)
       && item.effect.treatment_conditions.includes(injuryItemCondition.value)
     );
