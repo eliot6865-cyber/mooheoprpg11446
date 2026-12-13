@@ -790,9 +790,24 @@ try {
   assert.deepEqual(localApiRequests, [], "Local UI attempted to call a server API or account endpoint");
   assert.deepEqual(pageErrors, [], "Real local UI raised an uncaught browser error");
 
+  // Export the archived incompatible original through the real save panel before
+  // exporting the active campaign for a separate-device restoration check.
+  await page.locator("#panel-navigation").getByRole("button", { name: "저장 UI", exact: true }).click();
+  const archivedSaveSelect = page.locator('#player-data-content select[aria-label="보관된 세이브 원본 선택"]');
+  await archivedSaveSelect.waitFor({ state: "visible", timeout: 30_000 });
+  assert.ok(await archivedSaveSelect.locator("option").count() > 0,
+    "Save panel did not list the incompatible original preserved during import validation");
+  const [archivedDownload] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "보관본 원본 내보내기" }).click()
+  ]);
+  assert.match(archivedDownload.suggestedFilename(), /^wuxia-rpg-archived-save-/,
+    "Save panel did not export the archived original with a distinct backup filename");
+  const archivedSaveText = await readFile(await archivedDownload.path(), "utf8");
+  assert.ok(archivedSaveText.includes('"rules_hash"'),
+    "Archived original export did not contain the original save envelope");
   // Export through the actual save panel, then import into a fresh browser context
   // with an empty IndexedDB to verify first-launch cross-device restoration.
-  await page.locator("#panel-navigation").getByRole("button", { name: "저장 UI", exact: true }).click();
   const [download] = await Promise.all([
     page.waitForEvent("download"),
     page.getByRole("button", { name: "세이브 파일 내보내기" }).click()
