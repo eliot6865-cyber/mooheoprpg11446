@@ -496,3 +496,73 @@ def test_npc_only_encounter_advances_one_npc_turn_during_world_time(monkeypatch,
     assert (action.actor_id, action.target_id) == ("npc-a", "npc-b")
     assert advanced.combat_encounters[0].current_actor_id == "npc-b"
     assert advanced.combat_encounters[0].status == "진행중"
+
+
+
+def test_unarmed_npc_only_encounter_does_not_block_other_autonomous_battles(monkeypatch):
+    import app.services.player_combat_actions as actions_module
+    from app.services.npc_autonomy import advance_world_time
+
+    art_c = player_attack_art().model_copy(update={
+        "martial_art_id": "npc-sword-c",
+        "techniques": [
+            player_attack_art().techniques[0].model_copy(update={
+                "technique_id": "npc-slash-c",
+            })
+        ],
+    })
+    art_d = player_attack_art().model_copy(update={
+        "martial_art_id": "npc-sword-d",
+        "techniques": [
+            player_attack_art().techniques[0].model_copy(update={
+                "technique_id": "npc-slash-d",
+            })
+        ],
+    })
+    npc_a = fighter("npc-a", "무공을 갖추지 못한 NPC")
+    npc_b = fighter("npc-b", "상대 NPC", arts=[art_d])
+    npc_c = fighter("npc-c", "전투 가능한 NPC", arts=[art_c])
+    npc_d = fighter("npc-d", "다른 상대 NPC", arts=[art_d])
+    state = GameState(
+        player=None,
+        npcs=[npc_a, npc_b, npc_c, npc_d],
+        world_tick_shijin=7,
+    )
+    state = start_combat_encounter(
+        state,
+        encounter_id="blocked-npc-fight",
+        participant_ids=["npc-a", "npc-b"],
+        turn_order=["npc-a", "npc-b"],
+        side_by_participant={"npc-a": "side-a", "npc-b": "side-b"},
+        location_id="yard",
+        occurred_at="서기 900년 1월 2일 축시",
+        current_shijin=7,
+    )
+    state = start_combat_encounter(
+        state,
+        encounter_id="runnable-npc-fight",
+        participant_ids=["npc-c", "npc-d"],
+        turn_order=["npc-c", "npc-d"],
+        side_by_participant={"npc-c": "side-c", "npc-d": "side-d"},
+        location_id="yard",
+        occurred_at="서기 900년 1월 2일 축시",
+        current_shijin=7,
+    )
+    monkeypatch.setattr(actions_module.secrets, "randbelow", lambda upper: upper - 1)
+
+    advanced = advance_world_time(
+        state,
+        elapsed_shijin=1,
+        occurred_at_by_tick={8: "서기 900년 1월 2일 인시"},
+        world_preconditions_by_tick={8: {}},
+    )
+
+    encounters = {item.encounter_id: item for item in advanced.combat_encounters}
+    assert advanced.world_tick_shijin == 8
+    assert encounters["blocked-npc-fight"].current_actor_id == "npc-a"
+    assert encounters["blocked-npc-fight"].status == "진행중"
+    assert encounters["runnable-npc-fight"].current_actor_id == "npc-d"
+    assert encounters["runnable-npc-fight"].status == "진행중"
+    assert len(advanced.combat_actions) == 1
+    assert advanced.combat_actions[0].actor_id == "npc-c"
+    assert advanced.combat_actions[0].target_id == "npc-d"
