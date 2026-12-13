@@ -383,14 +383,32 @@ def test_incapacitating_injury_prevents_combat_entry_and_player_action():
 
 
 def test_incapacitated_combatant_is_skipped_when_turn_advances():
-    state = start(combat_state())
+    state = combat_state()
     npc = state.npcs[0].model_copy(update={"injuries": [{
         "injury_id": "stunned-npc", "name": "전투 불능 부상", "severity": "중상",
         "incapacitated": True,
     }]})
-    state = GameState.model_validate({**state.model_dump(), "npcs": [npc.model_dump()]})
-    updated = attack(state)
-    assert updated.combat_encounters[0].current_actor_id == "player"
+    additional_npc = fighter("npc-b", "丙")
+    state = GameState.model_validate({
+        **state.model_dump(),
+        "npcs": [npc.model_dump(), additional_npc.model_dump()],
+    })
+    state = start_combat_encounter(
+        state,
+        encounter_id="fight-1",
+        participant_ids=["player", "npc-a", "npc-b"],
+        turn_order=["player", "npc-a", "npc-b"],
+        side_by_participant={
+            "player": "player-side",
+            "npc-a": "enemy-side",
+            "npc-b": "enemy-side",
+        },
+        location_id="yard",
+        occurred_at="서기 900년 1월 2일 축시",
+        current_shijin=1,
+    )
+    updated = attack(state, target_id="npc-b")
+    assert updated.combat_encounters[0].current_actor_id == "npc-b"
     assert updated.combat_encounters[0].ap_remaining["npc-a"] == 2
 
 
