@@ -94,3 +94,21 @@ ChatGPT가 제안하는 명령은 다음과 같은 개념적 형식으로 제한
 - 2026-12-13: 행동별 payload schema 검증 완료. 26개 GM 행동 스키마가 Worker의 26개 플레이어 행동과 정확히 일치하며, 알 수 없는 필드와 잘못된 수량 타입을 거부한다. 브라우저 종단 테스트 통과.
 - 공개 read model의 민감 정보 경계는 기존 `player_views.py`와 `test_player_views.py`를 대조해 확인했다. 비공개 정보, 타 NPC의 내부 관계·일정, 미발견 기연의 위치/보상 등이 player read model에 그대로 포함되지 않도록 전용 projection과 회귀 테스트가 존재한다. 단, 실제 iPhone Safari에서 전달 흐름을 검증하는 단계는 남아 있다.
 - 공식 ChatGPT 자동 연결은 현재 Free 플랜에서 사용 가능한 비밀키 없는 경로를 확인하지 못했으므로, 비용 0원 제약을 유지하며 수동 핸드오프를 사용한다.
+
+
+## 3단계: 별도 AI GM 제공자 (2026-12-13)
+
+기존 ChatGPT 수동 핸드오프를 대체하지 않고, 별도 AI GM 경로를 추가한다. 선택한 제공자와 근거는 \`docs/AI_GM_PROVIDER_DECISION.md\`에 기록한다.
+
+- Cloudflare Workers AI의 \`@cf/zai-org/glm-4.7-flash\`를 사용하고 Workers Free 플랜의 무료 일일 할당량 안에서만 운용한다.
+- AI는 자유 서술 해석, 일반 NPC 대화, 상황 서술, 기존 엔진 행동 하나의 제안만 담당한다.
+- 일반 NPC 대화는 서술 전용이며 AP·시간·관계·호감도·아이템·퀘스트를 직접 변경하지 않는다.
+- 행동 제안은 기존 26개 행동 스키마와 정본/세계 시각을 브라우저에서 재검증한 뒤 로컬 엔진으로 전달한다.
+- 엔진 실행 후 AI에 전달하는 결과는 기존 action 이름, 전후 세계 시각, 갱신된 플레이어 공개 read model뿐이다. 원시 action result 또는 전체 GameState를 AI에 전달하지 않는다.
+- 브라우저에는 Cloudflare API 키나 토큰을 저장하지 않는다. Worker의 AI binding을 사용한다.
+- AI 연결이 설정되지 않았거나 무료 할당량을 소진해도 기존 수동 ChatGPT GM 핸드오프를 유지한다.
+- 실제 Worker 배포와 프런트엔드 endpoint 설정은 사용자의 Cloudflare Free 계정 연결이 필요하다. 유료 플랜·유료 초과 사용은 금지한다.
+
+### 보안 정정
+
+수동 GM 결과 반환에서도 원시 \`actionResult\`를 그대로 전달하지 않는다. 일부 Worker 응답은 \`state\` 스냅샷을 포함할 수 있으므로, 결과 반환은 실행된 action 이름·실행 상태·전후 세계 시각과 플레이어 공개 read model로 제한한다.
