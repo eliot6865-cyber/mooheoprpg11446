@@ -511,6 +511,14 @@ def test_unarmed_npc_only_encounter_does_not_block_other_autonomous_battles(monk
             })
         ],
     })
+    art_b = player_attack_art().model_copy(update={
+        "martial_art_id": "npc-sword-b",
+        "techniques": [
+            player_attack_art().techniques[0].model_copy(update={
+                "technique_id": "npc-slash-b",
+            })
+        ],
+    })
     art_d = player_attack_art().model_copy(update={
         "martial_art_id": "npc-sword-d",
         "techniques": [
@@ -520,7 +528,7 @@ def test_unarmed_npc_only_encounter_does_not_block_other_autonomous_battles(monk
         ],
     })
     npc_a = fighter("npc-a", "무공을 갖추지 못한 NPC")
-    npc_b = fighter("npc-b", "상대 NPC", arts=[art_d])
+    npc_b = fighter("npc-b", "상대 NPC", arts=[art_b])
     npc_c = fighter("npc-c", "전투 가능한 NPC", arts=[art_c])
     npc_d = fighter("npc-d", "다른 상대 NPC", arts=[art_d])
     state = GameState(
