@@ -128,8 +128,10 @@ export class LocalGameEngine {
     return this.request({ action: "preview_character_rolls", payload });
   }
 
-  randomCharacterRollPreview(backgroundId = null) {
-    return this.request({ action: "random_character_roll_preview", background_id: backgroundId });
+  randomCharacterRollPreview(weaponTypeOrBackgroundId = null, backgroundId = undefined) {
+    // Keep the earlier (weaponType, backgroundId) call shape while rolling every weapon family.
+    const selectedBackgroundId = backgroundId === undefined ? weaponTypeOrBackgroundId : backgroundId;
+    return this.request({ action: "random_character_roll_preview", background_id: selectedBackgroundId });
   }
 
   createDraft(details) {
