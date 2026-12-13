@@ -11,7 +11,7 @@ _SHIJIN_START_HOUR = {
 }
 _TIME_PATTERN = re.compile(r"^서기 (\d+)년 (\d+)월 (\d+)일 ([^ ]+)$")
 _LOW_CONFIDENCE = {"소문", "추정", "미검증"}
-_INFORMATION_EVENTS = {"정보 전달", "정보 전달 계획", "NPC 정보 전달 실행"}
+_INFORMATION_EVENTS = {"정보 전달", "정보 전달 계획"}
 
 
 def _event_tick(occurred_at: str) -> int | None:
