@@ -1205,6 +1205,11 @@
   const backgroundSelect = document.getElementById("starting-background");
   const backgroundDetails = document.getElementById("starting-background-details");
   const campaignCreateCard = document.getElementById("campaign-create-card");
+  const existingSaveChoice = document.getElementById("existing-save-choice");
+  const existingSaveDescription = document.getElementById("existing-save-description");
+  const existingSaveResult = document.getElementById("existing-save-result");
+  const resumeExistingGameButton = document.getElementById("resume-existing-game");
+  const startNewGameButton = document.getElementById("start-new-game");
   const campaignCreateForm = document.getElementById("campaign-create-form");
   const campaignCreateResult = document.getElementById("campaign-create-result");
   const campaignCreateSubmit = document.getElementById("campaign-create-submit");
@@ -1279,15 +1284,16 @@
       logoutButton.hidden = true;
       const player = initialized.snapshot && initialized.snapshot.player;
       if (player) {
-        playerReadModel = await engine.readPlayerView();
-        document.body.classList.add("game-active");
-        document.querySelector(".data-pending").hidden = true;
-        window.setGameMenuVisible?.(true);
+        const savedName = player.character_sheet?.identity?.name || player.dashboard?.character?.name || "저장된 캐릭터";
+        existingSaveDescription.textContent = savedName + "의 저장 기록이 이 기기에 있습니다. 이어서 플레이하거나, 기존 기록을 별도 보관한 뒤 새 캐릭터를 만들 수 있습니다.";
+        existingSaveChoice.hidden = false;
+        document.getElementById("starting-background-card").hidden = true;
         campaignCreateCard.hidden = true;
-        accountStatus.textContent = "이 기기의 로컬 저장본에서 플레이 상태 복원됨";
-        renderPlayerPanel(0);
+        accountStatus.textContent = "저장된 캐릭터 확인 · 시작 방식을 선택하세요";
         return;
       }
+      existingSaveChoice.hidden = true;
+      document.getElementById("starting-background-card").hidden = false;
       campaignCreateCard.hidden = false;
       const draftPayload = await engine.previewCharacterCreationDraft();
       if (draftPayload && draftPayload.draft) {
@@ -1303,6 +1309,51 @@
       campaignCreateCard.hidden = true;
     }
   }
+  resumeExistingGameButton.addEventListener("click", async () => {
+    resumeExistingGameButton.disabled = true;
+    startNewGameButton.disabled = true;
+    try {
+      playerReadModel = await window.localGameEngine.readPlayerView();
+      existingSaveChoice.hidden = true;
+      document.querySelector(".data-pending").hidden = true;
+      document.body.classList.add("game-active");
+      window.setGameMenuVisible?.(true);
+      accountStatus.textContent = "저장된 캐릭터로 이어서 플레이 중";
+      renderPlayerPanel(0);
+    } catch (error) {
+      existingSaveResult.textContent = "저장 기록을 불러오지 못했습니다: " + error.message;
+      resumeExistingGameButton.disabled = false;
+      startNewGameButton.disabled = false;
+    }
+  });
+  startNewGameButton.addEventListener("click", async () => {
+    resumeExistingGameButton.disabled = true;
+    startNewGameButton.disabled = true;
+    existingSaveResult.textContent = "기존 저장 기록을 보관하고 새 강호를 준비하고 있습니다...";
+    try {
+      await window.startNewLocalCampaign();
+      playerReadModel = null;
+      characterCreationDraft = null;
+      document.body.classList.remove("game-active");
+      document.querySelector(".data-pending").hidden = false;
+      existingSaveChoice.hidden = true;
+      document.getElementById("starting-background-card").hidden = false;
+      campaignCreateCard.hidden = false;
+      characterDraftControls.hidden = true;
+      campaignCreateSubmit.disabled = false;
+      for (const input of campaignCreateForm.querySelectorAll("input")) input.disabled = false;
+      campaignCreateForm.reset();
+      backgroundSelect.disabled = false;
+      backgroundSelect.value = "";
+      await loadStartingBackgrounds();
+      accountStatus.textContent = "새 캐릭터 생성 준비 완료 · 이전 저장 기록은 보관됨";
+      existingSaveResult.textContent = "이전 저장 기록을 보관했습니다.";
+    } catch (error) {
+      existingSaveResult.textContent = "새 캐릭터 시작 실패: " + error.message;
+      resumeExistingGameButton.disabled = false;
+      startNewGameButton.disabled = false;
+    }
+  });
   campaignSaveImportButton.addEventListener("click", () => campaignSaveImportFile.click());
   campaignSaveImportFile.addEventListener("change", async () => {
     const file = campaignSaveImportFile.files && campaignSaveImportFile.files[0];
@@ -1907,6 +1958,7 @@
     try {
       await window.localGameEngine.confirm(characterCreationDraft.created_at_shijin);
       characterCreationDraft = null;
+      existingSaveChoice.hidden = true;
       playerReadModel = await window.localGameEngine.readPlayerView();
       document.body.classList.add("game-active");
       campaignCreateCard.hidden = true;
