@@ -438,6 +438,7 @@ def test_public_api_does_not_expose_unbound_player_or_session_actions():
         ("/api/v1/player/actions/gift-currency", "POST"),
         ("/api/v1/player/actions/create-family", "POST"),
         ("/api/v1/player/actions/injuries/record-treatment-condition", "POST"),
+        ("/api/v1/player/actions/injuries/use-treatment-item", "POST"),
         ("/api/v1/player/actions/injuries/begin-treatment", "POST"),
         ("/api/v1/player/actions/injuries/complete-treatment", "POST"),
         ("/api/v1/player/saves/{save_id}/restore", "POST"),
