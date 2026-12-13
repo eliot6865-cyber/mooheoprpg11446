@@ -87,19 +87,25 @@
     1: ["character_sheet.growth", "능력치·경험치·통찰"],
     2: ["character_sheet.condition", "확인된 부상과 상태"],
     3: ["character_sheet.martial_arts", "보유 무공과 초식"],
+    4: ["inventory", "현재 보유·소유 중인 장비 후보 물품"],
     5: ["inventory", "인벤토리와 물품 보유 상태"],
     6: ["character_codex", "정본 공개 인물 프로필"],
+    7: ["character_sheet.martial_arts", "주인공이 실제 보유한 무공과 초식"],
+    8: ["inventory", "현재 확인 가능한 장비·물품 및 취득 이력"],
+    9: ["travel_destinations", "현재 이동 기록과 정본 경로 목적지"],
     10: ["relationships", "플레이어가 형성한 관계·은원 기록"],
     11: ["combat_history", "플레이어가 참여한 전투 기록"],
     12: ["faction_codex", "정본 공개 세력 목록"],
     13: ["quest_board", "공개 의뢰와 플레이어의 참여 기록"],
     14: ["public_rumors", "세계에 공개된 소문과 정보"],
+    15: ["messages", "주인공이 발신하거나 실제 전달받은 서신"],
     16: ["save_records", "계정별 저장본과 검증 상태"],
     17: ["character_sheet", "경지·체질·경맥·단전·능력치·무공 성장 정보"],
     18: ["economy", "개인 화폐 및 거래 기록"],
     19: ["player_travel", "현재 이동·경로·거리·시진·도착 기록"],
+    21: ["player_schedule", "주인공 본인의 일정과 현재 세계 시각"],
     22: ["combat_preparation", "진행 중 전투·내 AP/HP/MP·활성 방어·확인된 상대 정보"],
-
+    24: ["opportunity_journal", "발견한 기연과 플레이어가 확인한 단서"],
     25: ["opportunity_journal", "발견한 기연 및 단서"],
     26: ["known_information", "플레이어가 확인한 정보와 전달 가능한 정보"],
     27: ["chronicle", "종합 사건 연대기"]
@@ -303,7 +309,17 @@
     } else {
       const [path, description] = entry;
       const value = path.split(".").reduce((current, key) => current && current[key], playerReadModel);
-      const displayedValue = index === 19
+      const displayedValue = index === 4 || index === 8
+        ? { held_items: playerReadModel.inventory?.held || [], owned_elsewhere: playerReadModel.inventory?.owned_elsewhere || [], transfer_history: playerReadModel.inventory?.transfer_history || [], note: "장비 슬롯/장착 상태는 별도 정본 필드가 없어 추정하지 않습니다." }
+        : index === 9
+          ? { travel_records: playerReadModel.player_travel || [], route_destinations: value || [] }
+        : index === 15
+          ? { messages: value || [], known_information: playerReadModel.known_information || [] }
+        : index === 21
+          ? { player_schedule: value, world_clock: playerReadModel.dashboard.world_clock }
+        : index === 24
+          ? { opportunities: value || [], known_information: playerReadModel.known_information || [] }
+        : index === 19
         ? { travel_records: value, available_destinations: playerReadModel.travel_destinations || [] }
         : index === 13
         ? { available_quests: value, participation_journal: playerReadModel.quest_journal || [] }
@@ -322,7 +338,19 @@
           : index === 17
             ? { cultivation: playerReadModel.character_sheet.cultivation, growth: playerReadModel.character_sheet.growth, martial_arts: playerReadModel.character_sheet.martial_arts }
             : value;
-      playerDataDescription.textContent = index === 6
+      playerDataDescription.textContent = index === 4 || index === 8
+        ? "현재 소유하거나 보유한 물품과 공개된 취득 이력만 표시합니다. 데이터에 장비 슬롯/장착 상태가 없으므로 착용 여부를 추정하지 않습니다."
+        : index === 7
+          ? "주인공이 실제 보유한 무공과 초식만 표시합니다. 미습득 무공이나 숨겨진 비급 내용은 생성하지 않습니다."
+        : index === 9
+          ? "현재 플레이어 이동 기록과 정본 경로 목적지 목록을 표시합니다. 방문하지 않은 장소의 비밀·상세 지형은 공개하지 않습니다."
+        : index === 15
+          ? "주인공이 발신했거나 실제 전달받은 서신과 본인이 확인한 정보만 표시합니다."
+        : index === 21
+          ? "주인공 자신의 일정만 표시합니다. NPC의 비공개 일정이나 내부 목표는 노출하지 않습니다."
+        : index === 24
+          ? "발견한 기연 기록과 주인공이 실제 확인한 정보만 표시합니다. 미발견 기연·보상·비밀은 노출하지 않습니다."
+        : index === 6
         ? "정본 공개 명부의 이름·별호·소문상 경지·공개 소개만 표시합니다. 숨겨진 능력치·관계·일정은 표시하지 않습니다."
         : index === 10
           ? "플레이어 본인이 가진 방향성 관계 기록만 표시합니다. NPC가 주인공에 대해 숨긴 감정은 노출하지 않습니다."
