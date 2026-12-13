@@ -808,7 +808,7 @@ def test_passive_defense_reduces_damage_using_manual_defense_formula():
     player = state.player.model_copy(update={"martial_arts": [*state.player.martial_arts, guard]})
     npc_attack_art = attacking_art().model_copy(update={
         "martial_art_id": "npc-art-sword", "name": "상대 검법",
-        "techniques": [attacking_art().techniques[0].model_copy(update={"technique_id": "npc-tech-slash"})],
+        "techniques": [attacking_art().techniques[0].model_copy(update={"technique_id": "npc-tech-slash", "base_damage": 100})],
     })
     npc = state.npcs[0].model_copy(update={"martial_arts": [npc_attack_art]})
     encounter = state.combat_encounters[0].model_copy(update={
