@@ -275,6 +275,9 @@ class StatusConditionRecord(CanonicalModel):
         mp_cost_percent = self.effects.get("mp_cost_percent", 0)
         if isinstance(mp_cost_percent, bool) or not isinstance(mp_cost_percent, int) or not 0 <= mp_cost_percent <= 200:
             raise ValueError("status MP cost percent must be from 0 to 200")
+        circulation_blocked = self.effects.get("qi_circulation_blocked", False)
+        if not isinstance(circulation_blocked, bool):
+            raise ValueError("qi_circulation_blocked must be boolean")
         if any(not item.strip() for item in self.treatment_conditions):
             raise ValueError("status treatment conditions cannot be blank")
         return self
