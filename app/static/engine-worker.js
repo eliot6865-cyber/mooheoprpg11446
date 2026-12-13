@@ -55,6 +55,7 @@ async function initializeRuntime() {
 import json
 import secrets
 from app.domain.models import GameState, SaveRecord
+from app.rules.combat import WEAPON_AFFINITY_TYPES, WEAPON_AFFINITY_ROLL_FIELDS
 from app.services.session import GameSession
 from app.services.player_character_creation_actions import PlayerCharacterCreationActions
 from app.rules.economy import calculate_market_price_wen, calculate_barter_value_delta_wen
@@ -141,15 +142,15 @@ def _local_dispatch(raw_request):
         background = STARTING_BACKGROUNDS.get(background_id) if background_id else None
         if background_id and background is None:
             raise ValueError("unknown starting background")
-        weapon_type = request.get("weapon_type")
-        if not isinstance(weapon_type, str) or not weapon_type.strip():
-            raise ValueError("weapon_type cannot be blank")
-        if background is not None and weapon_type != background.weapon_type:
-            raise ValueError("weapon_type does not match the selected background")
+        weapon_type = background.weapon_type if background is not None else "검"
+        weapon_affinity_rolls = {
+            kind: secrets.randbelow(100) + 1 for kind in WEAPON_AFFINITY_TYPES
+        }
         rolls = {
             "talent_roll": secrets.randbelow(100) + 1,
             **{field: secrets.randbelow(100) + 1 for field in ("STR", "AGI", "STA", "DUR", "SENSE")},
-            "weapon_affinity_roll": secrets.randbelow(100) + 1,
+            "weapon_affinity_roll": weapon_affinity_rolls[weapon_type],
+            **{WEAPON_AFFINITY_ROLL_FIELDS[kind]: roll for kind, roll in weapon_affinity_rolls.items()},
             "constitution_roll": secrets.randbelow(1000) + 1,
             "yin_yang_roll": secrets.randbelow(100) + 1,
         }
@@ -158,6 +159,7 @@ def _local_dispatch(raw_request):
             core_stat_rolls={field: rolls[field] for field in ("STR", "AGI", "STA", "DUR", "SENSE")},
             weapon_type=weapon_type, background_id=background_id,
             weapon_affinity_roll=rolls["weapon_affinity_roll"],
+            weapon_affinity_rolls=weapon_affinity_rolls,
             constitution_roll=rolls["constitution_roll"], yin_yang_roll=rolls["yin_yang_roll"],
         )
         result = preview_character_rolls(payload)
@@ -177,6 +179,9 @@ def _local_dispatch(raw_request):
             weapon_type=background.weapon_type,
             background_id=draft.background_id,
             weapon_affinity_roll=rolls["weapon_affinity_roll"],
+            weapon_affinity_rolls={
+                kind: rolls[field] for kind, field in WEAPON_AFFINITY_ROLL_FIELDS.items()
+            } if all(field in rolls for field in WEAPON_AFFINITY_ROLL_FIELDS.values()) else {background.weapon_type: rolls["weapon_affinity_roll"]},
             constitution_roll=rolls["constitution_roll"],
             yin_yang_roll=rolls["yin_yang_roll"],
         )
