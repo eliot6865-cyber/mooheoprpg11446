@@ -8,6 +8,13 @@
     });
   };
 
+  const gmAiSession = window.__WUXIA_GM_AI_SESSION || (window.__WUXIA_GM_AI_SESSION = {
+    history: [],
+    transcript: [],
+    pendingTurn: null,
+    pendingCommand: null
+  });
+
   const panels = [
     ["기본 상태", "날짜·시각·연호·황제·계절·날씨·위치·경지·기혈·내력·화폐·상태·목표."],
     ["상세 능력치", "근력·민첩·체력·내구·감각의 수치·경험치·효과를 조회합니다."],
@@ -466,7 +473,7 @@
     aiTranscript.className = "preview-result";
     aiTranscript.setAttribute("role", "log");
     aiTranscript.setAttribute("aria-live", "polite");
-    aiTranscript.textContent = "AI GM 대화 기록이 여기에 표시됩니다.";
+    aiTranscript.textContent = gmAiSession.transcript.length ? "" : "AI GM 대화 기록이 여기에 표시됩니다.";
     const aiInput = document.createElement("textarea");
     aiInput.rows = 3;
     aiInput.maxLength = 3000;
@@ -497,6 +504,12 @@
       : "AI GM 서버 배포 후 연결 주소를 설정하면 사용할 수 있습니다. 현재 수동 GM 연동은 아래에서 계속 사용할 수 있습니다.";
     aiInput.disabled = !aiConfigured;
     aiSendButton.disabled = !aiConfigured;
+    if (pendingAiTurn && gmAiSession.pendingCommand) {
+      commandArea.value = JSON.stringify(gmAiSession.pendingCommand, null, 2);
+      aiExecuteButton.hidden = false;
+      aiCancelButton.hidden = false;
+      aiStatus.textContent = "이전에 제안된 행동이 실행 대기 중입니다.";
+    }
     aiControls.append(aiSendButton, aiExecuteButton, aiCancelButton);
     aiPanel.append(aiHeading, aiTranscript, aiInput, aiControls, aiStatus);
 
@@ -506,9 +519,9 @@
     manualSummary.textContent = "수동 GM 연동 (비상용)";
     manualDetails.append(manualSummary, exportButton, contextArea, commandLabel, commandArea, executeButton, resultArea);
 
-    const aiHistory = [];
-    let pendingAiTurn = null;
-    function appendAiLine(speaker, content) {
+    const aiHistory = gmAiSession.history;
+    let pendingAiTurn = gmAiSession.pendingTurn;
+    function renderAiLine(speaker, content) {
       const line = document.createElement("p");
       const label = document.createElement("strong");
       label.textContent = speaker + "：";
@@ -516,6 +529,13 @@
       aiTranscript.append(line);
       while (aiTranscript.childElementCount > 24) aiTranscript.firstElementChild.remove();
       aiTranscript.scrollTop = aiTranscript.scrollHeight;
+    }
+    for (const item of gmAiSession.transcript) renderAiLine(item.speaker, item.content);
+    function appendAiLine(speaker, content) {
+      const item = { speaker, content: String(content || "") };
+      gmAiSession.transcript.push(item);
+      while (gmAiSession.transcript.length > 24) gmAiSession.transcript.shift();
+      renderAiLine(item.speaker, item.content);
     }
     function pushAiHistory(role, content) {
       aiHistory.push({ role, content: String(content || "").slice(0, 1500) });
@@ -617,6 +637,8 @@
           validatePayload(command.action, command.payload);
           commandArea.value = JSON.stringify(command, null, 2);
           pendingAiTurn = { playerInput };
+          gmAiSession.pendingTurn = pendingAiTurn;
+          gmAiSession.pendingCommand = command;
           aiExecuteButton.hidden = false;
           aiCancelButton.hidden = false;
           aiStatus.textContent = "AI가 기존 엔진 행동 하나를 제안했습니다. 실행하거나 취소할 수 있습니다.";
@@ -648,6 +670,8 @@
     });
     aiCancelButton.addEventListener("click", () => {
       pendingAiTurn = null;
+      gmAiSession.pendingTurn = null;
+      gmAiSession.pendingCommand = null;
       commandArea.value = "";
       appendAiLine("안내", "플레이어가 행동 제안을 취소했습니다. 게임 상태는 변경되지 않았습니다.");
       pushAiHistory("assistant", "플레이어가 제안된 행동을 취소했다. 엔진 상태는 변경되지 않았다.");
@@ -702,6 +726,8 @@
         if (pendingAiTurn && window.WuxiaGmAI && window.WuxiaGmAI.isConfigured()) {
           const pending = pendingAiTurn;
           pendingAiTurn = null;
+          gmAiSession.pendingTurn = null;
+          gmAiSession.pendingCommand = null;
           try {
             const resolution = await window.WuxiaGmAI.turn({
               mode: "resolution",
@@ -731,6 +757,8 @@
         resultArea.textContent = "GM 명령 거부/실패: " + error.message + "\n게임 상태는 엔진의 검증을 통과한 경우에만 변경됩니다.";
         if (pendingAiTurn) {
           pendingAiTurn = null;
+          gmAiSession.pendingTurn = null;
+          gmAiSession.pendingCommand = null;
           aiExecuteButton.hidden = true;
           aiCancelButton.hidden = true;
           aiExecuteButton.disabled = false;
