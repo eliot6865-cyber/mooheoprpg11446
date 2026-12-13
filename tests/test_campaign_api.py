@@ -655,8 +655,8 @@ def test_player_travel_panel_exposes_destination_and_stop_controls():
     assert 'id="player-travel-stop"' in page.text
     assert "runAction(action, {" in script.text
     assert 'name="opportunity_action" value="acquire"' in page.text
-    assert 'runAction("travel_start"' in script.text
-    assert 'runAction("travel_stop"' in script.text
+    assert 'submitPlayerTravel("travel_start"' in script.text
+    assert 'submitPlayerTravel("travel_stop"' in script.text
     assert "expected_world_tick" in script.text
     assert "destination_location_id" in script.text
 
