@@ -315,9 +315,9 @@ def generate_npc_faction_information_plans(
                         if "already exists" in str(exc) or "already reserved" in str(exc):
                             continue
                         raise
-    # Public information can be circulated as a rumor to a hostile member of
-    # another established faction. The claim itself is not altered; only its
-    # confidence is downgraded. Private information is never used here.
+    # Public information can be circulated as a rumor or, when a confirmed
+    # statement has an explicit contrast clause, selectively distorted by
+    # omission. Private information is never used in propaganda.
     network_senders = sorted(
         (npc for npc in updated.npcs if _npc_faction_id(npc) in NPC_INFORMATION_NETWORK_FACTIONS),
         key=lambda item: item.character_id,
@@ -397,11 +397,26 @@ def generate_npc_faction_information_plans(
                     for tx in updated.information_transmissions
                 ):
                     continue
+                # Deliberate distortion is limited to selective omission from a
+                # confirmed multi-clause public statement. It never invents a
+                # replacement fact or rewrites a private/unverified source.
+                distorted_summary = None
+                if source.confidence == "확인":
+                    for marker in ("그러나", "하지만", "다만", "반면"):
+                        marker_index = source.summary.find(marker)
+                        if marker_index <= 0:
+                            continue
+                        candidate = source.summary[:marker_index].rstrip(" ,;:-")
+                        if len(candidate) >= 6 and candidate.endswith((".", "다", "요")):
+                            distorted_summary = candidate
+                            break
+                mode = "왜곡" if distorted_summary is not None else "소문"
+                mode_key = "distortion" if mode == "왜곡" else "rumor"
                 opaque_key = hashlib.sha256(
-                    f"rumor|{sender_faction}|{source.information_id}|{sender.character_id}|{recipient.character_id}".encode("utf-8")
+                    f"{mode_key}|{sender_faction}|{source.information_id}|{sender.character_id}|{recipient.character_id}".encode("utf-8")
                 ).hexdigest()[:24]
-                plan_id = f"npc-rumor:{opaque_key}:{current_shijin}"
-                result_id = f"npc-rumor-info:{opaque_key}:{current_shijin}"
+                plan_id = f"npc-{mode_key}:{opaque_key}:{current_shijin}"
+                result_id = f"npc-{mode_key}-info:{opaque_key}:{current_shijin}"
                 if any(info.information_id == result_id for info in updated.information):
                     continue
                 try:
@@ -412,13 +427,17 @@ def generate_npc_faction_information_plans(
                         sender_id=sender.character_id,
                         recipient_id=recipient.character_id,
                         source_information_id=source.information_id,
-                        mode="소문",
+                        mode=mode,
                         plan_event_id=f"{plan_id}:plan-event",
                         transmission_event_id=f"{plan_id}:send-event",
                         occurred_at=occurred_at,
                         current_shijin=current_shijin,
                         resulting_information_id=result_id,
-                        transmitted_summary=f"소문에 따르면, {source.summary}",
+                        transmitted_summary=(
+                            distorted_summary
+                            if distorted_summary is not None
+                            else f"소문에 따르면, {source.summary}"
+                        ),
                         recipient_belief="의심",
                     )
                 except ValueError as exc:
