@@ -27,7 +27,10 @@ function createLocal(options = {}) {
   const webllm = {
     async CreateMLCEngine(modelId, config) {
       engineCalls += 1;
-      assert.equal(modelId, "Qwen3.5-0.8B-q4f16_1-MLC");
+      const expectedModel = (options.adapterFeatures ?? ["shader-f16"]).includes("shader-f16")
+        ? "Qwen3.5-0.8B-q4f16_1-MLC"
+        : "Qwen3.5-0.8B-q4f32_1-MLC";
+      assert.equal(modelId, expectedModel);
       assert.equal(typeof config.initProgressCallback, "function");
       return {
         chat: {
@@ -48,7 +51,9 @@ function createLocal(options = {}) {
     gpu: {
       async requestAdapter() {
         adapterCalls += 1;
-        return options.adapter === null ? null : {};
+        return options.adapter === null ? null : {
+          features: new Set(options.adapterFeatures ?? ["shader-f16"])
+        };
       }
     }
   };
@@ -87,6 +92,22 @@ test("local model initializes once, reuses the engine, and returns a narration",
   assert.deepEqual(local.counts(), { adapterCalls: 1, engineCalls: 1, generationCalls: 2 });
 });
 
+
+test("local model selects the portable q4f32 build when shader-f16 is unavailable", async () => {
+  const local = createLocal({ adapterFeatures: [] });
+  const response = await local.api.turn({
+    mode: "turn",
+    player_input: "객잔에 들어간다.",
+    continuity_summary: "",
+    conversation_history: [],
+    player_visible_state: { dashboard: { world_clock: { tick: 1 } }, nearby_known_npcs: [] },
+    engine_metadata: { rule_version: "1", world_version: "1", rules_hash: "hash", expected_world_tick: 1 },
+    command_contract: { action_payload_schemas: {} }
+  });
+  assert.equal(response.provider, "device");
+  assert.equal(local.counts().engineCalls, 1);
+  assert.equal(local.counts().adapterCalls, 1);
+});
 
 test("large public scenes are reduced to the local model context budget", async () => {
   const local = createLocal();
