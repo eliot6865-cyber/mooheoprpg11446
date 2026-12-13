@@ -92,3 +92,19 @@ test("local fallback reports unsupported WebGPU devices clearly", async () => {
   await assert.rejects(client.api.turn(payload), /WebGPU/);
   assert.equal(client.counts().localCalls, 0);
 });
+
+test("temporary cloud capacity failures cool down remote retries while local narration continues", async () => {
+  const client = createClient({
+    response: {
+      ok: false,
+      status: 503,
+      async json() { return { code: "AI_CAPACITY_BUSY", error: "busy" }; }
+    }
+  });
+  const first = await client.api.turn(payload);
+  const second = await client.api.turn(payload);
+  assert.equal(first.provider, "device");
+  assert.equal(second.provider, "device");
+  assert.equal(client.counts().remoteCalls, 1);
+  assert.equal(client.counts().localCalls, 2);
+});
