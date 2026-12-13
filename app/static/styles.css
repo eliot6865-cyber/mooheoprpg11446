@@ -716,3 +716,67 @@ body { background:radial-gradient(ellipse at 50% -20%,#303a48 0%,#171d27 48%,#10
   .game-shortcuts { grid-template-columns:1fr; padding:16px; }
   .game-shortcut { min-height:50px; }
 }
+
+/* Unified, full-width presentation for all existing player-facing panels. */
+#player-data-panel:not(.game-dashboard-panel) {
+  width:100%; max-width:none; margin-top:22px; padding:clamp(16px,2.2vw,28px);
+  border:1px solid rgba(190,160,111,.3); border-radius:16px;
+  background:linear-gradient(165deg,rgba(27,34,44,.98),rgba(15,21,29,.98));
+  box-shadow:0 16px 42px rgba(0,0,0,.22);
+}
+#player-data-panel:not(.game-dashboard-panel) > h3 {
+  margin:0 0 9px; color:#f1dfbd; font-size:clamp(21px,2.4vw,29px); letter-spacing:.025em;
+}
+#player-data-panel:not(.game-dashboard-panel) > p {
+  max-width:1000px; margin:0 0 20px; color:#c4cbd3; font-size:13px; line-height:1.85;
+}
+#player-data-content.readable-panel { width:100%; min-width:0; margin:0; padding:0; }
+#player-data-content.readable-panel > .readable-section { display:block; width:100%; min-width:0; }
+#player-data-content.readable-panel .readable-fields {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:11px;
+}
+#player-data-content.readable-panel .readable-field {
+  min-width:0; padding:13px 15px; border:1px solid rgba(160,174,192,.2); border-radius:10px;
+  background:linear-gradient(145deg,rgba(35,44,56,.92),rgba(22,29,39,.94));
+}
+#player-data-content.readable-panel .readable-label { color:#c4ad86; font-size:11px; font-weight:700; }
+#player-data-content.readable-panel .readable-value { color:#f0eee8; font-size:14px; line-height:1.7; }
+#player-data-content.readable-panel .readable-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr)); gap:13px; }
+#player-data-content.readable-panel .readable-item {
+  min-width:0; padding:16px; border:1px solid rgba(190,160,111,.25); border-radius:12px;
+  background:linear-gradient(150deg,rgba(35,44,56,.96),rgba(20,27,36,.98));
+}
+#player-data-content.readable-panel .readable-item h4 { color:#f0d9b1; font-size:16px; line-height:1.5; }
+#player-data-content.readable-panel .readable-empty { padding:18px; border:1px dashed rgba(190,160,111,.25); border-radius:10px; color:#b9c1cb; }
+#player-data-panel > .preview-card {
+  width:100%; max-width:none; margin:16px 0 0; padding:clamp(15px,2vw,22px);
+  border:1px solid rgba(190,160,111,.28); border-radius:13px;
+  background:linear-gradient(150deg,rgba(32,41,53,.96),rgba(19,26,35,.98));
+}
+#player-data-panel > .preview-card > h4 { margin:0 0 8px; color:#f0d9b1; font-size:17px; }
+#player-data-panel > .preview-card > p { max-width:1100px; color:#c3cbd5; font-size:12px; line-height:1.8; }
+#player-data-panel > .preview-card form { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); align-items:end; gap:12px; }
+#player-data-panel > .preview-card form label { min-width:0; color:#d8c9ad; font-size:12px; }
+#player-data-panel > .preview-card form input,
+#player-data-panel > .preview-card form select,
+#player-data-panel > .preview-card form textarea {
+  width:100%; min-width:0; min-height:44px; padding:9px 11px; border:1px solid #596477;
+  border-radius:8px; background:#111923; color:#f4efe5; font:inherit;
+}
+#player-data-panel > .preview-card form input:focus-visible,
+#player-data-panel > .preview-card form select:focus-visible,
+#player-data-panel > .preview-card form textarea:focus-visible,
+#player-data-panel > .preview-card button:focus-visible { outline:2px solid #e4c58d; outline-offset:2px; }
+#player-data-panel > .preview-card .preview-submit { min-height:44px; padding:10px 16px; border:1px solid #e2c28b; border-radius:8px; background:linear-gradient(135deg,#e0c18a,#bd965e); color:#171b22; font-weight:800; }
+#player-data-panel > .game-context-image { width:100%; margin:0 0 18px; overflow:hidden; border:1px solid rgba(190,160,111,.3); border-radius:13px; background:#111923; }
+#player-data-panel > .game-context-image img { display:block; width:100%; max-height:340px; object-fit:cover; }
+#player-data-panel > .game-context-image figcaption { padding:8px 12px; color:#c4bdaf; font-size:10px; line-height:1.6; }
+#player-data-panel > .game-context-image figcaption a { color:#e0c18a; }
+@media(max-width:760px) {
+  #player-data-panel:not(.game-dashboard-panel) { margin-top:14px; padding:14px; }
+  #player-data-content.readable-panel .readable-fields,
+  #player-data-content.readable-panel .readable-list { grid-template-columns:minmax(0,1fr); }
+  #player-data-panel > .preview-card { padding:14px; }
+  #player-data-panel > .preview-card form { grid-template-columns:minmax(0,1fr); }
+  #player-data-panel > .game-context-image img { max-height:220px; }
+}
