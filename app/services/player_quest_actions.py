@@ -201,11 +201,12 @@ class PlayerQuestActions:
         *,
         expected_world_tick: int | None = None,
     ) -> GameState:
-        """Claim the sole canonical shared item pool without caller-supplied reward data.
+        """Claim every canonical shared item pool atomically, without caller-supplied reward data.
 
         The quest must already be finalized by a trusted adjudicator. Reward
-        definition, total quantity, recipient identity, current location, IDs,
-        and timestamp are all derived server-side.
+        definitions, total quantities, recipient identity, current location,
+        IDs, and timestamps are all derived server-side. Each pool uses the
+        existing contribution allocator and idempotency ledger.
         """
         def transition(state: GameState) -> GameState:
             player_id = self._player_id(state)
@@ -217,10 +218,11 @@ class PlayerQuestActions:
             if (
                 rewards.get("distribution") != "기여도 기반 공동 지급"
                 or not isinstance(reward_ids, list)
-                or len(reward_ids) != 1
-                or not isinstance(reward_ids[0], str)
+                or not reward_ids
+                or any(not isinstance(item, str) or not item.strip() for item in reward_ids)
+                or len(reward_ids) != len(set(reward_ids))
             ):
-                raise ValueError("quest does not have one canonical shared item reward pool")
+                raise ValueError("quest does not have valid canonical shared item reward pools")
             if quest.status != "완료":
                 raise ValueError("quest must be completed before reward claims")
             participant = next(
@@ -237,40 +239,59 @@ class PlayerQuestActions:
                 for item in state.quest_participations
             ):
                 raise ValueError("all quest participants must reach a terminal status before reward claims")
-            reward_id = reward_ids[0]
-            template = next(
-                (item for item in state.reward_definitions if item.reward_definition_id == reward_id),
-                None,
-            )
-            if template is None:
-                raise ValueError("canonical quest reward definition is unavailable")
+
+            templates = []
+            for reward_id in reward_ids:
+                template = next(
+                    (item for item in state.reward_definitions if item.reward_definition_id == reward_id),
+                    None,
+                )
+                if template is None:
+                    raise ValueError("canonical quest reward definition is unavailable")
+                templates.append(template)
+
             location = state.player.location
             location_id = location.get("location_id") if isinstance(location, dict) else location
             if not isinstance(location_id, str) or not location_id.strip():
                 raise ValueError("player must have a known current location to claim the item reward")
+
+            from app.services.rewards import distribute_integer_reward
+            from app.services.quests import refresh_quest_contributions_from_evidence
+            state = refresh_quest_contributions_from_evidence(state, quest_id=quest_id)
             completed = {
                 item.character_id: item.contribution
                 for item in state.quest_participations
                 if item.quest_id == quest_id and item.status == "완료"
             }
-            from app.services.rewards import distribute_integer_reward
-            share = distribute_integer_reward(template.quantity, completed).get(player_id, 0)
-            claim_id = str(uuid4())
-            item_id = str(uuid4()) if share > 0 else None
-            event_id = str(uuid4()) if share > 0 else None
-            return claim_quest_item_reward(
-                state,
-                quest_id=quest_id,
-                character_id=player_id,
-                reward_definition_id=reward_id,
-                total_quantity=template.quantity,
-                claim_id=claim_id,
-                item_id=item_id,
-                event_id=event_id,
-                occurred_at=format_world_datetime(state.world_tick_shijin),
-                location_id=location_id,
-                current_shijin=state.world_tick_shijin,
-            )
+            for template in templates:
+                share = distribute_integer_reward(template.quantity, completed).get(player_id, 0)
+                claim_quest_item_reward(
+                    state,
+                    quest_id=quest_id,
+                    character_id=player_id,
+                    reward_definition_id=template.reward_definition_id,
+                    total_quantity=template.quantity,
+                    claim_id=str(uuid4()),
+                    item_id=str(uuid4()) if share > 0 else None,
+                    event_id=str(uuid4()) if share > 0 else None,
+                    occurred_at=format_world_datetime(state.world_tick_shijin),
+                    location_id=location_id,
+                    current_shijin=state.world_tick_shijin,
+                )
+                state = claim_quest_item_reward(
+                    state,
+                    quest_id=quest_id,
+                    character_id=player_id,
+                    reward_definition_id=template.reward_definition_id,
+                    total_quantity=template.quantity,
+                    claim_id=str(uuid4()),
+                    item_id=str(uuid4()) if share > 0 else None,
+                    event_id=str(uuid4()) if share > 0 else None,
+                    occurred_at=format_world_datetime(state.world_tick_shijin),
+                    location_id=location_id,
+                    current_shijin=state.world_tick_shijin,
+                )
+            return state
 
         return self._session.apply(
             transition,
