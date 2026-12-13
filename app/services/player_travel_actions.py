@@ -16,7 +16,10 @@ def _location_id(location) -> str | None:
         return location
     if isinstance(location, dict):
         value = location.get("location_id")
-        return value if isinstance(value, str) else None
+        if isinstance(value, str):
+            return value
+        place = location.get("place")
+        return place if isinstance(place, str) else None
     return None
 
 
