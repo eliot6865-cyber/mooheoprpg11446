@@ -424,28 +424,58 @@ try {
   });
   assert.equal(stoppedTravel?.status, "중단", "Player travel stop control did not stop the active canonical travel");
 
+  // Start a second trip and let the canonical world clock carry it all the way to arrival.
+  await page.locator("#panel-navigation").getByRole("button", { name: "지도·이동", exact: true }).click();
+  await page.waitForFunction(() => document.querySelector("#panel-title")?.textContent === "지도·이동");
+  const secondTravelTick = await page.evaluate(async () => (await window.localGameEngine.snapshot()).state.world_tick_shijin);
+  await page.locator("#player-travel-destination").fill(travelChoice.destination);
+  await page.locator("#player-travel-form").getByRole("button", { name: "이동 시작" }).click();
+  await page.waitForFunction(() => {
+    const result = document.querySelector("#player-travel-result")?.textContent || "";
+    return result.includes("이동을 시작했습니다")
+      && document.querySelector("#player-travel-form button[type='submit']")?.disabled === false;
+  }, null, { timeout: 30_000 });
+  const inProgressTravel = await page.evaluate(async () => {
+    const view = await window.localGameEngine.readPlayerView();
+    const active = view.player_travel?.find(item => item.status === "이동중");
+    return {
+      active,
+      duration: active?.segments?.reduce((total, segment) => total + segment.travel_time_shijin, 0) || 0
+    };
+  });
+  assert.ok(inProgressTravel.active, "Second player trip did not become active");
+  assert.ok(inProgressTravel.duration > 0, "Canonical travel path did not expose a positive travel duration");
+
   await page.locator("#panel-navigation").getByRole("button", { name: "시간·일정·생활", exact: true }).click();
   await page.waitForFunction(() => document.querySelector("#panel-title")?.textContent === "시간·일정·생활");
   assert.equal(await page.locator("#player-recovery-controls").isVisible(), true,
     "시간·일정·생활 did not open the player recovery controls");
 
-  // Exercise a real player-facing action form, not only the AI GM route.
-  // Recovery must use the same authoritative Worker clock and refresh the UI read model.
+  // A player-facing rest action advances the same authoritative clock that resolves travel.
   const recoveryTickBefore = await page.evaluate(async () => (await window.localGameEngine.snapshot()).state.world_tick_shijin);
+  assert.equal(recoveryTickBefore, secondTravelTick, "Travel start unexpectedly advanced world time");
   await page.locator("#player-recovery-form").locator("select[name='activity']").selectOption("rest");
-  await page.locator("#player-recovery-form").locator("input[name='elapsed_shijin']").fill("1");
+  await page.locator("#player-recovery-form").locator("input[name='elapsed_shijin']").fill(String(inProgressTravel.duration));
   await page.locator("#player-recovery-form").getByRole("button", { name: "활동 진행 및 회복" }).click();
-  await page.waitForFunction(() => {
+  await page.waitForFunction((duration) => {
     const result = document.querySelector("#player-recovery-result")?.textContent || "";
-    return /일반 휴식 1시진 완료/.test(result)
+    return result.includes(`일반 휴식 ${duration}시진 완료`)
       && document.querySelector("#player-recovery-form button[type='submit']")?.disabled === false;
-  }, null, { timeout: 30_000 });
+  }, inProgressTravel.duration, { timeout: 30_000 });
   const recoverySnapshot = await page.evaluate(() => window.localGameEngine.snapshot());
-  assert.equal(recoverySnapshot.state.world_tick_shijin, recoveryTickBefore + 1,
-    "Player recovery action did not advance the authoritative world clock exactly once");
+  assert.equal(recoverySnapshot.state.world_tick_shijin, recoveryTickBefore + inProgressTravel.duration,
+    "Player recovery action did not advance the authoritative world clock by the selected travel duration");
   const recoveryReadModel = await page.evaluate(() => window.localGameEngine.readPlayerView());
-  assert.equal(recoveryReadModel.dashboard.world_clock.tick, recoveryTickBefore + 1,
+  assert.equal(recoveryReadModel.dashboard.world_clock.tick, recoveryTickBefore + inProgressTravel.duration,
     "Player recovery action did not refresh the authoritative player read model");
+  const arrivedTravel = recoveryReadModel.player_travel?.at(-1);
+  assert.equal(arrivedTravel?.status, "도착", "World clock did not complete the active player trip");
+  assert.equal(arrivedTravel?.elapsed_shijin, inProgressTravel.duration,
+    "Player travel arrival did not consume the canonical route duration");
+  assert.equal(recoveryReadModel.character_sheet?.identity?.location?.location_id, travelChoice.destination,
+    "Player location ID did not update after canonical travel arrival");
+  assert.equal(recoveryReadModel.character_sheet?.identity?.location?.place, travelChoice.destination,
+    "Player-visible place label did not update after canonical travel arrival");
   await page.locator("#panel-navigation").getByRole("button", { name: "종합 기록·통계", exact: true }).click();
   await page.waitForFunction(() => document.querySelector("#panel-title")?.textContent === "종합 기록·통계");
   assert.equal(await page.locator("#panel-number").textContent(), "PANEL 28 / 29");
