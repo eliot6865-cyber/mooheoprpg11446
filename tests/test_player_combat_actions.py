@@ -531,3 +531,40 @@ def test_authenticated_combat_api_waits_for_player_defensive_response(monkeypatc
     assert resolved.status_code == 200
     assert session.snapshot().combat_encounters[0].pending_attack is None
     assert len(session.snapshot().combat_actions) == 1
+
+
+
+def test_player_can_explicitly_activate_owned_passive_defense():
+    from app.domain.models import TechniqueRecord
+
+    session = combat_session_with_npc_evasion()
+    state = session.snapshot()
+    art = MartialArtRecord(
+        martial_art_id="player-passive-guard",
+        name="철포삼",
+        category="방어공",
+        grade="기본",
+        overall_mastery_stars=1,
+        techniques=[TechniqueRecord(
+            technique_id="passive-guard",
+            name="호신식",
+            kind="호신공",
+            mp_cost=8,
+            mastery_stars=1,
+            effects={"upkeep_mp_cost": 2},
+        )],
+    )
+    player = state.player.model_copy(update={"martial_arts": [*state.player.martial_arts, art]})
+    session = GameSession(state.model_copy(update={"player": player}))
+    result = PlayerCombatActions(session).activate_passive_defense(
+        encounter_id="player-fight",
+        martial_art_id="player-passive-guard",
+        technique_id="passive-guard",
+        expected_world_tick=7,
+    )
+    assert result.player.mp == 92
+    assert result.combat_encounters[0].passive_defenses["player"] == {
+        "martial_art_id": "player-passive-guard",
+        "technique_id": "passive-guard",
+    }
+    assert result.combat_encounters[0].current_actor_id == "npc"
