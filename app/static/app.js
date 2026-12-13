@@ -1364,7 +1364,7 @@
     const location = identity.location;
     const locationId = typeof location === "string"
       ? location
-      : location?.location_id || location?.id || location?.label || location?.location_name || "unknown-location";
+      : location?.location_id || location?.id || location?.label || location?.location_name || location?.place || "unknown-location";
     // Keep a stable image for the same game panel at the same canonical location,
     // including after reloads. A different location gets its own image record.
     return sceneImageStoragePrefix + encodeURIComponent(String(index) + "|" + String(locationId));
@@ -1394,7 +1394,7 @@
     target.querySelector(".game-context-image-fallback")?.remove();
     if (!playerReadModel || playerGameEnded) return;
     const location = playerReadModel.character_sheet?.identity?.location;
-    const locationName = typeof location === "string" ? location : location?.label || location?.location_name || "";
+    const locationName = typeof location === "string" ? location : location?.label || location?.location_name || location?.place || location?.location_id || "";
     // The 29 panels are not interchangeable scenes. Only panels with a useful
     // visual context receive a background; metadata-only panels stay uncluttered.
     const imageTopics = {
