@@ -317,7 +317,7 @@ export default {
     } catch (error) {
       const message = error instanceof Error ? error.message : "AI 요청을 처리하지 못했습니다.";
       const quotaExceeded = /(?:\b3036\b|used up your daily free allocation|daily free allocation of 10,000 neurons)/i.test(message);
-      const capacityBusy = /(?:\\b3040\\b|capacity temporarily exceeded)/i.test(message);
+      const capacityBusy = /(?:\b3040\b|capacity temporarily exceeded)/i.test(message);
       if (quotaExceeded) {
         return json({
           code: "AI_DAILY_QUOTA_EXCEEDED",
