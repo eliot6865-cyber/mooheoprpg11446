@@ -16,6 +16,13 @@
     pendingCommand: null
   });
   if (typeof gmAiSession.summary !== "string") gmAiSession.summary = "";
+  function resetGmAiSession() {
+    gmAiSession.history.length = 0;
+    gmAiSession.transcript.length = 0;
+    gmAiSession.summary = "";
+    gmAiSession.pendingTurn = null;
+    gmAiSession.pendingCommand = null;
+  }
 
   const panels = [
     ["기본 상태", "날짜·시각·연호·황제·계절·날씨·위치·경지·기혈·내력·화폐·상태·목표."],
@@ -298,6 +305,7 @@
       importButton.disabled = true; status.textContent = "세이브 파일의 형식·체크섬·정본 버전을 확인하고 있습니다...";
       try {
         const snapshot = await window.localGameEngine.importSave(await file.text());
+        resetGmAiSession();
         playerReadModel = snapshot.player;
         playerGameEnded = false;
         window.setGameMenuVisible?.(true);
@@ -1662,6 +1670,7 @@ remove manual details    const aiHistory = gmAiSession.history;
     existingSaveResult.textContent = "기존 저장 기록을 보관하고 새 강호를 준비하고 있습니다...";
     try {
       await window.startNewLocalCampaign();
+      resetGmAiSession();
       playerReadModel = null;
       characterCreationDraft = null;
       document.body.classList.remove("game-active");
@@ -1692,6 +1701,7 @@ remove manual details    const aiHistory = gmAiSession.history;
     campaignSaveImportResult.textContent = "세이브 파일의 형식·체크섬·정본 버전을 확인하고 있습니다...";
     try {
       const snapshot = await window.localGameEngine.importSave(await file.text());
+      resetGmAiSession();
       playerGameEnded = false;
       if (snapshot.player) {
         playerReadModel = snapshot.player;
@@ -2289,6 +2299,7 @@ remove manual details    const aiHistory = gmAiSession.history;
     characterDraftStatus.textContent = "정본 규칙으로 초기 세계를 구성하고 로컬 저장 중...";
     try {
       await window.localGameEngine.confirm(characterCreationDraft.created_at_shijin);
+      resetGmAiSession();
       characterCreationDraft = null;
       existingSaveChoice.hidden = true;
       playerReadModel = await window.localGameEngine.readPlayerView();
