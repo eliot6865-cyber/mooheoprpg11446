@@ -541,6 +541,9 @@
   const campaignCreateForm = document.getElementById("campaign-create-form");
   const campaignCreateResult = document.getElementById("campaign-create-result");
   const campaignCreateSubmit = document.getElementById("campaign-create-submit");
+  const campaignSaveImportButton = document.getElementById("campaign-save-import-button");
+  const campaignSaveImportFile = document.getElementById("campaign-save-import-file");
+  const campaignSaveImportResult = document.getElementById("campaign-save-import-result");
   const characterDraftControls = document.getElementById("character-draft-controls");
   const characterRerollField = document.getElementById("character-reroll-field");
   const characterRerollButton = document.getElementById("character-reroll-button");
@@ -617,6 +620,37 @@
       campaignCreateCard.hidden = true;
     }
   }
+  campaignSaveImportButton.addEventListener("click", () => campaignSaveImportFile.click());
+  campaignSaveImportFile.addEventListener("change", async () => {
+    const file = campaignSaveImportFile.files && campaignSaveImportFile.files[0];
+    if (!file) return;
+    campaignSaveImportButton.disabled = true;
+    campaignSaveImportResult.textContent = "세이브 파일의 형식·체크섬·정본 버전을 확인하고 있습니다...";
+    try {
+      const snapshot = await window.localGameEngine.importSave(await file.text());
+      playerGameEnded = false;
+      if (snapshot.player) {
+        playerReadModel = snapshot.player;
+        document.querySelector(".data-pending").hidden = true;
+        campaignCreateCard.hidden = true;
+        accountStatus.textContent = "외부 세이브 파일에서 플레이 상태 복원됨";
+        renderPlayerPanel(0);
+        campaignSaveImportResult.textContent = "세이브 파일을 검증하고 이 기기에 복원했습니다.";
+      } else {
+        campaignCreateCard.hidden = false;
+        const draftPayload = await window.localGameEngine.previewCharacterCreationDraft();
+        if (draftPayload && draftPayload.draft) displayCharacterCreationDraft(draftPayload);
+        accountStatus.textContent = "세이브 파일에서 캐릭터 생성 초안 복원됨";
+        campaignSaveImportResult.textContent = "캐릭터 생성 초안을 이 기기에 복원했습니다.";
+      }
+    } catch (error) {
+      campaignSaveImportResult.textContent = "가져오기 실패: " + error.message;
+    } finally {
+      campaignSaveImportButton.disabled = false;
+      campaignSaveImportFile.value = "";
+    }
+  });
+
   campaignCreateForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (!campaignCreateForm.reportValidity()) return;
