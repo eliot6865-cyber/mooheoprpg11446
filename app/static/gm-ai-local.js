@@ -79,7 +79,7 @@
   function compactValue(value, depth) {
     if (typeof value === "string") return value.slice(0, 80);
     if (value === null || typeof value === "number" || typeof value === "boolean") return value;
-    if (depth >= 2) return undefined;
+    if (depth >= 3) return undefined;
     if (Array.isArray(value)) return value.slice(-3).map(function (item) { return compactValue(item, depth + 1); });
     if (value && typeof value === "object") {
       const result = {};
