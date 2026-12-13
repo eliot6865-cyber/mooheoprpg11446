@@ -1091,3 +1091,12 @@
 - Chromium 종단 테스트에서 캐릭터 확정 뒤 로컬 읽기 모델의 캐릭터 이름을 검증하도록 확장했다. CI 결과는 아직 확인되지 않았으므로 실제 브라우저 통과 및 UI 연결 완료로 간주하지 않는다.
 - 기존 29개 UI 패널은 아직 서버 API 호출 경로가 남아 있다. 다음 단계는 기존 UI의 조회 계약을 패널별로 대조하고, 조회 전용 패널부터 로컬 브리지에 연결하는 것이다.
 - 진행률은 CI 및 UI 종단 검증 전까지 변경하지 않는다.
+
+
+## 2026-12-13 로컬 플레이어 읽기 모델 계약 검증 확대
+
+- Chromium Worker smoke에서 `GameSession.read_player_view()` 반환값이 기존 29개 패널의 플레이어 데이터 계약에 필요한 24개 최상위 필드를 모두 제공하는지 확인하도록 확장했다.
+- 필수 키: player_death, dashboard, character_sheet, inventory, economy, quest_board, quest_journal, relationships, character_codex, faction_codex, family_history, known_information, messages, player_schedule, public_rumors, opportunity_journal, combat_history, combat_preparation, reputation_history, crafting_research_history, chronicle, player_travel, travel_destinations, direct_travel_destinations.
+- 이는 로컬 Worker의 읽기 데이터 계약 검증을 강화한 것이며, 29개 UI 전체의 실제 연결 완료를 의미하지 않는다.
+- 변경 커밋: `8bb5a98ff1a8759312b216161005a0c9831beca4`. 해당 커밋의 CI 실행은 조회 시점에 아직 나타나지 않아 브라우저 테스트 통과는 대기 상태다.
+- 진행률은 CI 및 실제 UI 패널 연결 검증 전까지 변경하지 않는다.
