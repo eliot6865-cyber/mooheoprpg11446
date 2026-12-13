@@ -46,6 +46,7 @@ function envWith(responseFactory) {
           assert.equal(model, "@cf/zai-org/glm-4.7-flash");
           assert.ok(Array.isArray(options.messages));
           assert.ok(Array.isArray(options.tools));
+          assert.equal(options.tool_choice, "required");
           assert.equal(options.tools[0].name, "return_gm_turn");
           assert.deepEqual(options.tools[0].parameters.properties.command.properties.action.enum, Object.keys(validBody.command_contract.action_payload_schemas));
           return responseFactory(options);
