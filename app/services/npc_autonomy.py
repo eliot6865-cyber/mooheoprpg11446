@@ -2478,6 +2478,123 @@ def run_due_npc_schedules(
     return updated
 
 
+NPC_HOSTILITY_COMBAT_THRESHOLD = 80
+NPC_GRUDGE_COMBAT_THRESHOLD = 90
+
+
+def generate_npc_hostility_encounters(
+    state: GameState, *, current_shijin: int, occurred_at: str,
+) -> GameState:
+    """Start NPC-only encounters from event-backed, explicit high hostility."""
+    if (
+        isinstance(current_shijin, bool)
+        or not isinstance(current_shijin, int)
+        or current_shijin != state.world_tick_shijin
+    ):
+        raise ValueError("NPC hostility decisions must use the current world clock")
+    if not isinstance(occurred_at, str) or not occurred_at.strip():
+        return state
+
+    npcs = {npc.character_id: npc for npc in state.npcs}
+    traveling = {
+        travel.npc_id for travel in state.npc_travels if travel.status == "이동중"
+    }
+    active = {
+        character_id for encounter in state.combat_encounters
+        if encounter.status == "진행중"
+        for character_id in encounter.participant_ids
+    }
+    updated = state
+    engaged: set[str] = set()
+    from app.services.combat import start_combat_encounter
+
+    relationships = sorted(
+        state.relationships,
+        key=lambda item: (item.subject_id, item.target_id),
+    )
+    for relationship in relationships:
+        attacker_id, target_id = relationship.subject_id, relationship.target_id
+        if (
+            attacker_id == target_id
+            or attacker_id not in npcs
+            or target_id not in npcs
+            or attacker_id in engaged
+            or target_id in engaged
+            or attacker_id in traveling
+            or target_id in traveling
+            or attacker_id in active
+            or target_id in active
+        ):
+            continue
+        hostility = _relationship_score(relationship.hostility, 0)
+        grudge = _relationship_score(relationship.grudge, 0)
+        if (
+            hostility < NPC_HOSTILITY_COMBAT_THRESHOLD
+            and grudge < NPC_GRUDGE_COMBAT_THRESHOLD
+        ):
+            continue
+        source_event = next(
+            (event for event in updated.events if event.event_id == relationship.cause_event_id),
+            None,
+        )
+        if (
+            source_event is None
+            or source_event.event_type != "관계 변화"
+            or source_event.information_visibility == "비공개"
+            or not {attacker_id, target_id}.issubset(set(source_event.related_entities))
+        ):
+            continue
+        attacker, target = npcs[attacker_id], npcs[target_id]
+        location_id = _location_id(attacker.location)
+        if (
+            location_id is None
+            or location_id != _location_id(target.location)
+            or _npc_is_unable_to_act(updated, attacker)
+            or _npc_is_unable_to_act(updated, target)
+        ):
+            continue
+        encounter_id = f"npc-hostility:{attacker_id}:{target_id}:{current_shijin}"
+        if any(item.encounter_id == encounter_id for item in updated.combat_encounters):
+            continue
+        try:
+            updated = start_combat_encounter(
+                updated,
+                encounter_id=encounter_id,
+                participant_ids=[attacker_id, target_id],
+                side_by_participant={attacker_id: "공격측", target_id: "방어측"},
+                location_id=location_id,
+                occurred_at=occurred_at,
+                current_shijin=current_shijin,
+            )
+        except ValueError as exc:
+            # Incomplete combat sheets are not silently filled with invented stats.
+            if any(token in str(exc) for token in (
+                "combat AP requires", "combat requires HP", "cultivation realm",
+                "zero HP", "incapacitating injury",
+            )):
+                continue
+            raise
+        start_event_id = f"{encounter_id}:start"
+        events = list(updated.events)
+        for index, event in enumerate(events):
+            if event.event_id == start_event_id:
+                conditions = dict(event.conditions) if isinstance(event.conditions, dict) else {}
+                conditions["autonomous_hostility"] = {
+                    "relationship_event_id": relationship.cause_event_id,
+                    "hostility": hostility,
+                    "grudge": grudge,
+                    "hostility_threshold": NPC_HOSTILITY_COMBAT_THRESHOLD,
+                    "grudge_threshold": NPC_GRUDGE_COMBAT_THRESHOLD,
+                    "aggressor_id": attacker_id,
+                }
+                events[index] = event.model_copy(update={"conditions": conditions})
+                break
+        updated = _replace_state(updated, events=events)
+        engaged.update((attacker_id, target_id))
+        active.update((attacker_id, target_id))
+    return updated
+
+
 def run_npc_only_combat_turns(state: GameState, *, current_shijin: int) -> GameState:
     """Advance one due NPC turn block in each active encounter without the player.
 
@@ -2590,6 +2707,9 @@ def advance_world_time(
             occurred_at=timestamp,
             world_preconditions=preconditions,
         )
+        updated = generate_npc_hostility_encounters(
+            updated, current_shijin=tick, occurred_at=timestamp,
+        )
         updated = run_npc_only_combat_turns(updated, current_shijin=tick)
     return updated
 
@@ -2604,6 +2724,7 @@ __all__ = [
     "execute_npc_schedule",
     "run_due_npc_schedules",
     "run_npc_only_combat_turns",
+    "generate_npc_hostility_encounters",
     "advance_world_time",
     "create_npc_goal",
     "generate_npc_opportunity_goals",
