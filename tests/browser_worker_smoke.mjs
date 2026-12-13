@@ -400,8 +400,10 @@ try {
   await freshPage.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded" });
   await freshPage.waitForFunction(() => Boolean(window.localEngineReady && window.localGameEngine));
   await freshPage.locator("#campaign-create-card").waitFor({ state: "visible", timeout: 60_000 });
-  assert.equal(await freshPage.locator("#entry-hero-title").textContent().then(value => value.trim()), "風雲江湖",
-    "The first-entry title screen did not show the official Chinese game title");
+  assert.match(await freshPage.locator(".brand h1").textContent(), /풍운강호\s*:\s*장강후랑/,
+    "The first-entry title screen did not show the official Korean game title");
+  assert.equal(await freshPage.locator(".entry-hero-title-ko").textContent().then(value => value.replace(/\s+/g, " ").trim()), "풍운강호 · 장강후랑",
+    "The first-entry hero did not show the official Korean subtitle");
   const entryArtwork = await freshPage.locator("#entry-hero-art").evaluate(img => ({
     complete: img.complete, naturalWidth: img.naturalWidth, naturalHeight: img.naturalHeight
   }));
