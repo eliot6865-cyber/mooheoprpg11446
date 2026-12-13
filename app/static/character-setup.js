@@ -1,5 +1,12 @@
 (() => {
   "use strict";
+
+  const waitForLocalEngine = () => {
+    if (window.localEngineReady) return window.localEngineReady;
+    return new Promise((resolve, reject) => {
+      document.addEventListener("local-engine-ready", () => window.localEngineReady.then(resolve, reject), { once: true });
+    });
+  };
   const card = document.getElementById("starting-background-card");
   const select = document.getElementById("starting-background");
   const details = document.getElementById("starting-background-details");
@@ -121,7 +128,7 @@
 
   async function loadPresetSuggestions() {
     try {
-      const initialized = await window.localEngineReady;
+      const initialized = await waitForLocalEngine();
       const items = initialized.starting_backgrounds || [];
       window.__startingBackgroundData = items;
       populateSuggestions(items);
