@@ -615,6 +615,7 @@ def _matching_npc_opportunity_quest_id(
     npc_id: str,
     related_entity_ids: set[str],
     action_type: str,
+    expected_result_override: str | None = None,
 ) -> str | None:
     """Return one unambiguous active quest whose structured evidence matches this action."""
     actionable_events = {
@@ -624,6 +625,7 @@ def _matching_npc_opportunity_quest_id(
         "marry": {"혼인"},
         "trade": {"NPC 거래 실행"},
         "send_message": {"서신 발송"},
+        "share_information": {"NPC 정보 전달 실행"},
     }.get(action_type, set())
     if not actionable_events:
         return None
@@ -662,6 +664,7 @@ def _matching_npc_opportunity_quest_id(
                 "혼인": "혼인 성립",
                 "NPC 거래 실행": "거래 체결",
                 "서신 발송": "전달 대기",
+                "NPC 정보 전달 실행": expected_result_override,
             }[event_type]
             if requirement.get("result_equals") not in (None, expected_result):
                 continue
@@ -923,6 +926,13 @@ def generate_npc_information_goals(state: GameState, *, current_shijin: int) -> 
         sender = next((npc for npc in state.npcs if npc.character_id == plan.sender_id), None)
         if sender is None or _npc_is_unable_to_act(state, sender):
             continue
+        quest_id = _matching_npc_opportunity_quest_id(
+            state,
+            npc_id=plan.sender_id,
+            related_entity_ids={plan.plan_id},
+            action_type="share_information",
+            expected_result_override=plan.mode,
+        )
         goals.append(
             NpcGoalRecord(
                 goal_id=goal_id,
@@ -932,6 +942,7 @@ def generate_npc_information_goals(state: GameState, *, current_shijin: int) -> 
                 priority=60,
                 urgency=60,
                 created_at_shijin=current_shijin,
+                quest_id=quest_id,
                 action_type="share_information",
                 target_id=plan.plan_id,
                 precondition_key="information_ready",
