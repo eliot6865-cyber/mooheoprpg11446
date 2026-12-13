@@ -346,3 +346,32 @@
 - 장소 배경은 무협 세계관과 맞는 마을·객잔·시장·항구·사찰·산림·동굴 등을 선별한다. 단순히 판타지 배경이라는 이유로 전부 적용하지 않는다.
 - AI 생성 캐릭터·아이템·무기·무공 후보도 동일하게 수집하되, 실제 원본 페이지의 상업 이용 권한과 게임 배포 조건을 확인한다.
 - 이전의 'AI 생성/AI 보조는 전부 제외'라는 정책 문구는 이 변경으로 대체한다. 어시스턴트 자체 이미지 생성은 계속 하지 않는다.
+
+
+## AI 생성·AI 보조 현대 일러스트 후보 — 2차 수집분 (2026-12-14)
+
+이번 배치에서는 AI 사용을 명시한 무료 상업용 샘플과 대형 무료 팩을 추가했다. 수량은 '원본 고유 디자인 수'와 '파일 변형 수'를 분리한다. 스타일이 벡터/픽셀/아이콘 위주인 자료는 이미지 수가 많아도 캐릭터·배경 일러스트 목표에 합산하지 않는다.
+
+| 분류 | 작품/팩 | 출처 | 명시 수량 | 가격·권리 요약 | 제작 방식·선별 |
+|---|---|---|---:|---|---|
+| 아이템·무기·소모품 | 400 Fantasy RPG Item Icons | https://colorlesslab.itch.io/fantasy-rpg-item-icons-400 | 고유 아이콘 400종, PNG 5개 크기 = 2,000 파일 + 시트 | 무료, 상업/비상업 이용·수정 허용, 크레딧 불필요. 원본 이미지의 에셋 단독 재판매/재배포 금지 | AI 생성 후 육안 검수. 검·도끼·창·활·책·방어구·부적·물약·식량·약초·광석·보물·공격/지원 스킬 등. 원본 미리보기에서 현대 디지털 페인팅/무협풍 적합성을 개별 검토하고, 아이콘형 자료는 단독 아이템 후보로만 분류 |
+| 장소·환경 | 320 Fantasy Backgrounds: Towns, Forests & Castles | https://colorlesslab.itch.io/fantasy-backgrounds-towns-forests-castles | 80개 장소 × 4변형 = 320 파일 | 무료, 상업 이용·수정 허용, 크레딧 불필요. 이미지 단독 재배포 금지 | AI 생성 후 육안 검수. 장소 고유 수는 80으로 기록, 4개 변형은 별도 디자인으로 중복 집계하지 않음 |
+| 장소·환경 | 320 Fantasy Backgrounds: Dungeons & Ruins | https://colorlesslab.itch.io/fantasy-backgrounds-dungeons-ruins | 80개 장소 × 4변형 = 320 파일 | 무료, 상업 이용·수정 허용, 크레딧 불필요. 이미지 단독 재배포 금지 | AI 생성 후 육안 검수. 장소 고유 수 80. 동굴·지하도시·침수 사원·빙굴·폐허·미궁 등 중 무협 세계관에 맞는 장소만 선별 |
+| 인물·초상 | 300 Xianxia & Eastern Fantasy Character Portraits | https://hoantdz.itch.io/300-xianxia-character-portraits | 고유 인물 300명. 무료 샘플 12명 | 샘플 무료. 본편 유료. 상업 게임 사용·수정 허용, 독립 PNG/얼굴 시트 재배포 금지 | AI 생성 후 검수·크롭·리사이즈·프레이밍. 동양 판타지 인물로 분류 적합도가 높음. 무료 샘플 12명만 무지출 후보로 기록하고, 본편 300명은 구매하지 않음 |
+| 인물·초상 | 100 Xianxia Cultivators RPG Portraits — Righteous & Demonic | https://hoantdz.itch.io/100-xianxia-cultivators-rpg-portraits-righteous-demonic-factions | 고유 초상 100명. 무료 샘플 8명 | 샘플 무료. 본편 유료. 상업 게임 사용 및 수정 허용, 원본 파일/얼굴 시트 단독 재배포 금지 | AI 생성 후 검수·선별·크롭·리사이즈. 정파/마교 계열. 무료 샘플 8명만 후보 수량으로 기록 |
+| 무기 | Free Fantasy Weapon Icons — 32 RPG Weapon Icon Sampler | https://kovcrewq41.itch.io/free-fantasy-weapon-icons-32-rpg-weapon-icon-sampler | 32종 | 무료, 개인·상업 이용 허용, 아이콘 파일 단독 재배포/재판매 금지 | AI 생성 후 배경 제거·정리·리사이즈. 픽셀아트 태그가 있으므로 실제 미리보기에서 사용자 선호 화풍에 맞는지 확인 전까지 보류 |
+| 무기·방어구 | 38 Fantasy Weapon & Armor Icons — Royalty-Free Sampler | https://assetsmithy.itch.io/38-free-fantasy-weapons-armor-icons-rpg-sampler | 38종 | 무료 샘플, 상업 이용 가능, 출처 표기 불필요. 원본 에셋 재배포 금지 | AI 생성 후 Photoshop 수작업 보정. 무기 16종과 방어구 22종. 단독 아이콘 후보로 검토 |
+| 아이템·스킬 | Fantasy RPG Item Icons — Free Sample | https://relicforge.itch.io/fantasy-rpg-item-icons-free | 10종 | Name-your-own-price 무료 가능, 개인·상업 이용 허용, 출처 불필요. 독립 에셋 재판매/재배포 금지 | Stable Diffusion 생성 후 선별·정리·규격화. 검·투구·물약·식량·보석·마법서·해골·등불. AI 사용 명시 |
+| 아이템·스킬 | Free Dark Fantasy Sampler — 16 RPG Item & Spell Icons | https://allmightcreator.itch.io/free-dark-fantasy-sampler-16-rpg-item-spell-icons | 고유 디자인 16종, PNG 크기별 48파일 + 시트 | 무료, 개인·상업 이용 및 수정 허용, 출처 선택, 독립 에셋 재판매/재배포 금지 | AI 생성. 장비/전리품 8종, 주문/상태 8종. 다크 판타지 금속·마법 색채 스타일로 무협 아이템과 스킬 아이콘 후보 |
+| 아이템·스킬 | Vault — Fantasy RPG Item Icons Free Sampler | https://gen-xia.itch.io/rpg-item-icons-free-sampler | 고유 디자인 12종, SVG/PNG 여러 크기 | 무료, 상업 이용 허용, 원본 에셋 팩 재판매/재배포 금지 | 생성형 AI 보조로 제작한 벡터 아이콘. 포션·검·방패·동전·보석·열쇠·상자·서책·두루마리·횃불·지도. 벡터 스타일이므로 아이템 UI 참고용, 주요 일러스트 수량에는 합산하지 않음 |
+| 아이템·스킬 | Lootwell — RPG Icons Free Sample | https://ingne.itch.io/lootwell-rpg-icons-free-sample | 고유 디자인 20종, SVG 20개 + PNG 80개 | 무료 샘플, 상업 게임 이용 가능, 에셋 팩 단독 재배포 금지 | AI(Claude)가 생성한 벡터 코드 기반. 무기·방어구·소모품·재료·기타. 벡터 아이콘이므로 주력 일러스트 목표와 분리 |
+| 무기·방어구 | RPG Fantasy Icon Pack Vol. 2 — Weapons & Armor | https://samzerox.itch.io/rpg-fantasy-icon-pack-vol-2 | 18종 | 무료, 개인·상업 이용 및 수정 허용, 출처 권장이나 필수 아님, 독립 에셋 재배포 금지 | AI 보조 그래픽. 벡터 스타일이므로 아이템 UI 참고용, 주력 일러스트 수량과 분리 |
+| 배경 | AI Generated Fantasy Landscapes (CC0) | https://getassetpack.com/asset/ai-generated-fantasy-landscapes | 미리보기 6장, 다운로드 팩은 별도 확인 필요 | CC0, 상업 이용·수정·재배포 허용. 상표·초상 등 제3자 권리는 별도 | AI 생성 풍경. 서양 판타지/리얼리스틱 성향. 다운로드 파일 내부 실제 고유 이미지 수 확인 전 수량 합산 보류 |
+
+### 2차 수집분의 수량 처리
+
+- 장소 배경: Towns/Forests/Castles 80개 고유 장소 + Dungeons/Ruins 80개 고유 장소. 변형을 별도 장소로 세지 않는다.
+- 캐릭터: 동양풍 초상은 무료 샘플만 12명 + 8명 = 20명 후보. 본편 유료 300명/100명은 무료 획득이 아니므로 확보 수량에 포함하지 않는다.
+- 아이템·무기 아이콘은 고유 디자인 수로만 기록하며, 다중 해상도 PNG·스프라이트 시트는 중복 계산하지 않는다.
+- 픽셀아트/벡터 아이콘 자료는 현대 디지털 페인팅 캐릭터·배경 목표 수량과 분리한다.
+- 무료 다운로드 가능 여부와 상업적 이용 권리는 원본 페이지의 안내를 기준으로 1차 기록했으며, 실제 다운로드 ZIP 내부 라이선스 파일을 확인하기 전에는 게임 적용 확정으로 표시하지 않는다.
