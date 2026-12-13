@@ -15,7 +15,7 @@
 </head>
 <body>
   <header class="topbar">
-    <button type="button" id="menu-toggle" class="menu-toggle" aria-controls="game-sidebar" aria-expanded="true" aria-label="게임 메뉴 닫기">☰ 메뉴 닫기</button>
+    <button type="button" id="menu-toggle" class="menu-toggle" aria-controls="game-sidebar" aria-expanded="false" aria-label="게임 메뉴 열기" hidden>☰ 메뉴 열기</button>
     <div class="brand">
       <span class="brand-mark" aria-hidden="true">武</span>
       <div>
@@ -39,7 +39,7 @@
   <a class="skip-link" href="#main-content">본문으로 건너뛰기</a>
 
   <div class="workspace">
-    <aside id="game-sidebar" class="sidebar" aria-label="게임 메뉴">
+    <aside id="game-sidebar" class="sidebar" aria-label="게임 메뉴" hidden>
       <div class="sidebar-heading">
         <span>게임 메뉴</span>
         <span id="panel-count">29개</span>
@@ -450,22 +450,5 @@
       </section>
     </main>
   </div>
-  <script>
-    (() => {
-      const button = document.getElementById("menu-toggle");
-      const sidebar = document.getElementById("game-sidebar");
-      const workspace = document.querySelector(".workspace");
-      if (!button || !sidebar || !workspace) return;
-      const setMenuOpen = (open) => {
-        sidebar.hidden = !open;
-        workspace.classList.toggle("menu-collapsed", !open);
-        button.setAttribute("aria-expanded", String(open));
-        button.setAttribute("aria-label", open ? "게임 메뉴 닫기" : "게임 메뉴 열기");
-        button.textContent = open ? "☰ 메뉴 닫기" : "☰ 메뉴 열기";
-      };
-      setMenuOpen(true);
-      button.addEventListener("click", () => setMenuOpen(sidebar.hidden));
-    })();
-  </script>
 </body>
 </html>
