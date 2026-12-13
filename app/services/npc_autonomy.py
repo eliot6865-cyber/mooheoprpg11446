@@ -55,6 +55,133 @@ def _location_id(location) -> str | None:
 NPC_MARRIAGE_MIN_AGE = 16
 NPC_MARRIAGE_MUTUAL_AFFECTION_THRESHOLD = 80
 
+# Canonical factions whose established roles include intelligence networks,
+# information organizations, or information trading.
+NPC_INFORMATION_NETWORK_FACTIONS = frozenset({
+    "kunlun",
+    "beggars_guild",
+    "hyunmyeong_cult",
+    "blood_shadow_tower",
+    "seven_star_merchant",
+})
+
+
+def _npc_faction_id(npc: CharacterRecord) -> str | None:
+    faction = npc.faction
+    if isinstance(faction, str):
+        return faction
+    if isinstance(faction, dict):
+        value = faction.get("faction_id")
+        return value if isinstance(value, str) and value else None
+    value = getattr(faction, "faction_id", None)
+    return value if isinstance(value, str) and value else None
+
+
+def generate_npc_faction_information_plans(
+    state: GameState, *, current_shijin: int, occurred_at: str,
+) -> GameState:
+    """Create evidence-backed, same-faction information relays for canonical networks.
+
+    Only information already known by an NPC is relayed, only to another NPC
+    in the same canonically identified information-network faction, and only
+    when both are physically co-located. Private information remains private.
+    No recipient, source, rumor, distortion, or leak is invented.
+    """
+    if (
+        isinstance(current_shijin, bool)
+        or not isinstance(current_shijin, int)
+        or current_shijin != state.world_tick_shijin
+    ):
+        raise ValueError("faction information planning must use the current world clock")
+    if not isinstance(occurred_at, str) or not occurred_at.strip():
+        return state
+
+    from app.services.information import create_information_transmission_plan
+
+    npcs_by_faction: dict[str, list[CharacterRecord]] = {}
+    for npc in state.npcs:
+        faction_id = _npc_faction_id(npc)
+        if faction_id in NPC_INFORMATION_NETWORK_FACTIONS:
+            npcs_by_faction.setdefault(faction_id, []).append(npc)
+
+    updated = state
+    for faction_id in sorted(npcs_by_faction):
+        members = sorted(npcs_by_faction[faction_id], key=lambda item: item.character_id)
+        for sender in members:
+            if _npc_is_unable_to_act(updated, sender) or any(
+                travel.npc_id == sender.character_id and travel.status == "이동중"
+                for travel in updated.npc_travels
+            ):
+                continue
+            sender_location = _location_id(sender.location)
+            if sender_location is None:
+                continue
+            for source in sorted(updated.information, key=lambda item: item.information_id):
+                if sender.character_id not in source.known_by:
+                    continue
+                source_event = next(
+                    (event for event in updated.events if event.event_id == source.source_event_id),
+                    None,
+                )
+                if source_event is None:
+                    continue
+                if source.visibility == "비공개" and source_event.information_visibility != "비공개":
+                    continue
+                if source.visibility == "공개" and source_event.information_visibility == "비공개":
+                    continue
+                for recipient in members:
+                    if (
+                        recipient.character_id == sender.character_id
+                        or recipient.character_id in source.known_by
+                        or _location_id(recipient.location) != sender_location
+                        or _npc_is_unable_to_act(updated, recipient)
+                        or any(
+                            travel.npc_id == recipient.character_id and travel.status == "이동중"
+                            for travel in updated.npc_travels
+                        )
+                    ):
+                        continue
+                    prior = [
+                        plan for plan in updated.information_transmission_plans
+                        if plan.sender_id == sender.character_id
+                        and plan.recipient_id == recipient.character_id
+                        and plan.source_information_id == source.information_id
+                    ]
+                    if any(plan.status in {"대기", "전달"} for plan in prior) or any(
+                        tx.sender_id == sender.character_id
+                        and tx.recipient_id == recipient.character_id
+                        and tx.source_information_id == source.information_id
+                        for tx in updated.information_transmissions
+                    ):
+                        continue
+                    plan_id = (
+                        f"npc-network:{faction_id}:{source.information_id}:"
+                        f"{sender.character_id}:{recipient.character_id}:{current_shijin}"
+                    )
+                    try:
+                        updated = create_information_transmission_plan(
+                            updated,
+                            plan_id=plan_id,
+                            transmission_id=f"{plan_id}:tx",
+                            sender_id=sender.character_id,
+                            recipient_id=recipient.character_id,
+                            source_information_id=source.information_id,
+                            mode="정확전달",
+                            plan_event_id=f"{plan_id}:plan-event",
+                            transmission_event_id=f"{plan_id}:send-event",
+                            occurred_at=occurred_at,
+                            current_shijin=current_shijin,
+                        )
+                    except ValueError as exc:
+                        # A concurrent reservation or invalid source is skipped;
+                        # unrelated validation errors remain visible.
+                        if "already exists" in str(exc) or "already reserved" in str(exc):
+                            continue
+                        raise
+    return updated
+
+
+
 
 def _npc_has_active_marriage_consent(
     state: GameState,
@@ -2676,6 +2803,9 @@ def advance_world_time(
         updated = generate_npc_opportunity_goals(
             updated, current_shijin=updated.world_tick_shijin, occurred_at=timestamp,
         )
+        updated = generate_npc_faction_information_plans(
+            updated, current_shijin=updated.world_tick_shijin, occurred_at=timestamp or "",
+        )
         updated = generate_npc_information_goals(
             updated, current_shijin=updated.world_tick_shijin,
         )
@@ -2739,6 +2869,7 @@ __all__ = [
     "create_npc_goal",
     "generate_npc_opportunity_goals",
     "generate_npc_information_goals",
+    "generate_npc_faction_information_plans",
     "generate_npc_trade_goals",
     "generate_npc_message_goals",
     "generate_npc_marriage_goals",
