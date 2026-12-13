@@ -48,21 +48,6 @@ def test_structured_quest_objective_is_satisfied_by_explicit_canonical_event():
     assert state.model_dump() == before
 
 
-@pytest.mark.parametrize(
-    "event",
-    [
-        _event(related_entities=["opportunity-1"]),
-        _event(related_entities=["quest-1"]),
-        _event(information_visibility="비공개"),
-        _event(information_confidence="소문"),
-        _event(information_confidence="추정"),
-        _event(information_confidence="미검증"),
-        _event(event_type="정보 전달"),
-        _event(result="다른 결과"),
-        _event(occurred_at="시각"),
-        _event(occurred_at="서기 900년 1월 1일 축시"),
-    ],
-)
 def test_sanitized_npc_information_execution_marker_is_quest_evidence_without_private_content():
     event = _event(
         event_type="NPC 정보 전달 실행",
@@ -89,6 +74,21 @@ def test_sanitized_npc_information_execution_marker_is_quest_evidence_without_pr
     assert result["evidence"][0]["matched_event_ids"] == ["event-1"]
 
 
+@pytest.mark.parametrize(
+    "event",
+    [
+        _event(related_entities=["opportunity-1"]),
+        _event(related_entities=["quest-1"]),
+        _event(information_visibility="비공개"),
+        _event(information_confidence="소문"),
+        _event(information_confidence="추정"),
+        _event(information_confidence="미검증"),
+        _event(event_type="정보 전달"),
+        _event(result="다른 결과"),
+        _event(occurred_at="시각"),
+        _event(occurred_at="서기 900년 1월 1일 축시"),
+    ],
+)
 def test_ineligible_events_never_satisfy_quest_objective(event):
     result = evaluate_quest_objective(_state(events=[event]), "quest-1")
     assert result["status"] == "불충족"
