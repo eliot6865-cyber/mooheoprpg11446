@@ -11,28 +11,43 @@ from app.rules.character import (
     simultaneous_meditation_method_limit,
     resolve_initial_core_stats,
 )
-from app.rules.combat import classify_weapon_affinity_roll, weapon_affinity_numeric_modifier
+from app.rules.combat import (
+    classify_weapon_affinity_roll, weapon_affinity_numeric_modifier,
+    WEAPON_AFFINITY_TYPES, WEAPON_AFFINITY_ROLL_FIELDS,
+)
 from app.rules.calculations import calculate_max_hp, calculate_max_mp
 
 def preview_character_rolls(payload) -> dict:
     """Resolve only canonical D100 fields already supported by the rule engine."""
     talent = classify_talent_roll(payload.talent_roll)
     core_stats = resolve_initial_core_stats(payload.core_stat_rolls)
-    weapon_affinity = None
-    if payload.weapon_affinity_roll is not None:
-        grade = classify_weapon_affinity_roll(payload.weapon_affinity_roll)
+    supplied_affinity_rolls = getattr(payload, "weapon_affinity_rolls", None)
+    if supplied_affinity_rolls is None and payload.weapon_affinity_roll is not None:
+        supplied_affinity_rolls = {payload.weapon_type: payload.weapon_affinity_roll}
+    supplied_affinity_rolls = supplied_affinity_rolls or {}
+    weapon_affinities = []
+    for weapon_type in WEAPON_AFFINITY_TYPES:
+        roll = supplied_affinity_rolls.get(weapon_type)
+        if roll is None:
+            continue
+        grade = classify_weapon_affinity_roll(roll)
         modifier = weapon_affinity_numeric_modifier(grade)
-        weapon_affinity = {
-            "weapon_type": payload.weapon_type,
-            "roll": payload.weapon_affinity_roll,
+        weapon_affinities.append({
+            "weapon_type": weapon_type,
+            "roll": roll,
             "grade": grade.value,
             "modifier": {
                 "hit_bonus_percentage_points": modifier.hit_bonus_percentage_points,
                 "damage_bonus_percent": str(modifier.damage_bonus_percent),
             },
-        }
+        })
+    primary_weapon_type = getattr(payload, "weapon_type", None)
+    weapon_affinity = next(
+        (item for item in weapon_affinities if item["weapon_type"] == primary_weapon_type),
+        weapon_affinities[0] if weapon_affinities else None,
+    )
     unresolved = ["constitution", "yin_yang", "weapon_affinity", "origin_and_starting_location"]
-    if weapon_affinity is not None:
+    if weapon_affinities:
         unresolved.remove("weapon_affinity")
     if payload.constitution_roll is not None:
         unresolved.remove("constitution")
@@ -64,10 +79,10 @@ def preview_character_rolls(payload) -> dict:
             "detail": "STR·AGI·STA·DUR·SENSE 독립 D100 결과를 초기 능력치로 반영했습니다.",
         },
         "weapon_affinity": {
-            "status": "resolved" if weapon_affinity is not None else "unresolved",
+            "status": "resolved" if weapon_affinities else "unresolved",
             "detail": (
                 "선택한 무기 종류에 대한 정본 적성표와 보정값을 적용했습니다."
-                if weapon_affinity is not None
+                if weapon_affinities
                 else "무기 종류와 적성 D100 판정이 필요합니다."
             ),
         },
@@ -133,6 +148,7 @@ def preview_character_rolls(payload) -> dict:
             if selected_background is not None else None
         ),
         "weapon_affinity": weapon_affinity,
+        "weapon_affinities": weapon_affinities,
         "constitution_rarity": (
             {
                 "roll": payload.constitution_roll,
