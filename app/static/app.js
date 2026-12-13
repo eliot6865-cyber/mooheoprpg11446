@@ -1428,8 +1428,15 @@
     try {
       let photo = sceneImageCache.get(cacheKey) || readStoredSceneImage(cacheKey);
       if (!photo) {
-        const sceneQueries=[query+" hand drawn wuxia manhua webtoon 2D game background illustration",query+" Chinese wuxia webtoon environment concept art painterly 2D illustration",query+" illustrated ancient Chinese village street comic background art"];
-        const sceneScore=page=>{const title=(page.title||"").toLowerCase(),tags=(page.tags||"").toLowerCase(),combined=title+" "+tags;return ["wuxia","martial","chinese","illustration","drawing","artwork","manhua","webtoon","comic","concept art","game art","environment","hand drawn","painting"].reduce((n,w)=>n+(combined.includes(w)?7:0),0)-(/photograph|photography|photo|photorealistic|3d|render|statue|sculpture|cosplay|logo|screenshot|stock photo/i.test(combined)?160:0);};
+        const sceneQueries=[query+" hand drawn wuxia manhua webtoon 2D game background illustration",query+" Chinese wuxia webtoon environment concept art painterly 2D illustration",query+" illustrated Chinese wuxia scene background art"];
+        const relevanceTerms=topic.toLowerCase().split(/[^a-z0-9]+/).filter(word=>word.length>=4&&!["chinese","wuxia","webtoon","illustrated","illustration","background","traditional","ancient","game","hand","drawn","manhua","comic","concept","environment","adult","with","from","under","across","into"].includes(word));
+        const sceneScore=page=>{
+          const title=(page.title||"").toLowerCase(),tags=(page.tags||"").toLowerCase(),combined=title+" "+tags;
+          const styleScore=["wuxia","martial","chinese","illustration","drawing","artwork","manhua","webtoon","comic","concept art","game art","environment","hand drawn","painting"].reduce((n,w)=>n+(combined.includes(w)?7:0),0);
+          const contextScore=relevanceTerms.reduce((n,word)=>n+(combined.includes(word)?18:0),0);
+          const penalty=/photograph|photography|photo|photorealistic|3d|render|statue|sculpture|cosplay|logo|screenshot|stock photo/i.test(combined)?160:0;
+          return styleScore+contextScore-penalty;
+        };
         photo=await findOpenverseIllustration(sceneQueries,sceneScore,20);
         if(!photo){
           const params=new URLSearchParams({action:"query",generator:"search",gsrsearch:query+" wuxia manhua webtoon hand drawn game illustration -photograph -photorealistic -3D -render",gsrnamespace:"6",gsrlimit:"12",prop:"imageinfo",iiprop:"url|extmetadata",iiurlwidth:"1200",format:"json",origin:"*"});
@@ -1438,7 +1445,16 @@
           const data=await response.json(), pages=Object.values(data.query?.pages||{});
           const candidates=pages.filter(page=>page.imageinfo?.[0]?.thumburl?.startsWith("https://upload.wikimedia.org/")&&page.imageinfo?.[0]?.descriptionurl?.startsWith("https://commons.wikimedia.org/")&&reusableCommonsLicense(page.imageinfo?.[0]?.extmetadata||{})&&Math.max(Number(page.imageinfo?.[0]?.width||0),Number(page.imageinfo?.[0]?.height||0))>=600);
           if(!candidates.length) throw new Error("관련 이미지를 찾지 못했습니다.");
-          const chosen=candidates.sort((a,b)=>{const score=page=>{const title=(page.title||"").toLowerCase();return ["wuxia","martial","chinese","illustration","drawing","artwork","manhua","webtoon","comic","anime","woodblock","print","scroll","mural","hand drawn","game art"].reduce((n,w)=>n+(title.includes(w)?5:0),0)-(/photograph|photo|photorealistic|3d|render|statue|sculpture|cosplay|stock photo/i.test(title)?160:0);};return score(b)-score(a);})[0];
+          const chosen=candidates.sort((a,b)=>{
+            const score=page=>{
+              const title=(page.title||"").toLowerCase();
+              const styleScore=["wuxia","martial","chinese","illustration","drawing","artwork","manhua","webtoon","comic","anime","woodblock","print","scroll","mural","hand drawn","game art"].reduce((n,w)=>n+(title.includes(w)?5:0),0);
+              const contextScore=relevanceTerms.reduce((n,word)=>n+(title.includes(word)?16:0),0);
+              const penalty=/photograph|photo|photorealistic|3d|render|statue|sculpture|cosplay|stock photo/i.test(title)?160:0;
+              return styleScore+contextScore-penalty;
+            };
+            return score(b)-score(a);
+          })[0];
           const info=chosen.imageinfo[0],meta=info.extmetadata||{},license=reusableCommonsLicense(meta);
           photo={src:info.thumburl,page:info.descriptionurl,title:chosen.title.replace(/^File:/,""),artist:(meta.Artist?.value||"").replace(/<[^>]*>/g,"").trim(),provider:"Wikimedia Commons",license:license.name,licenseUrl:license.url};
         }
