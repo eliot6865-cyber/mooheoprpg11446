@@ -231,7 +231,7 @@ try {
   const idleSnapshot = await page.evaluate(() => window.localGameEngine.snapshot());
   assert.equal(idleSnapshot.state.world_tick_shijin, uiRestored.worldTick, "Idle browser time advanced the game world");
   await page.close();
-  await page.waitForTimeout(1_500);
+  await new Promise(resolve => setTimeout(resolve, 1_500));
   page = await browserContext.newPage();
   page.on("pageerror", error => pageErrors.push(error.message));
   page.on("request", request => {
