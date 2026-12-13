@@ -1009,3 +1009,35 @@ def test_low_hp_solo_npc_retreats_to_shortest_existing_route():
     retreat_event = next(event for event in result.events if event.event_type == "전투 결과")
     assert retreat_event.result == "도주"
     assert retreat_event.conditions["retreat_threshold_percent"] == 20
+
+
+
+@pytest.mark.parametrize(("hp", "include_route"), [(21, True), (20, False)])
+def test_npc_retreat_requires_low_hp_and_an_existing_route(hp, include_route):
+    from decimal import Decimal
+    from app.domain.npc_models import TravelRouteRecord, TravelSegmentRecord
+
+    base = npc_attack_session().snapshot()
+    npc = base.npcs[0].model_copy(update={"hp": hp, "max_hp": 100})
+    routes = []
+    if include_route:
+        routes.append(TravelRouteRecord(
+            route_id="retreat-route",
+            origin_location_id="yard",
+            destination_location_id="safe-haven",
+            segments=[TravelSegmentRecord(
+                origin_location_id="yard",
+                destination_location_id="safe-haven",
+                distance_li=Decimal("20"),
+                travel_time_shijin=2,
+                travel_mode="도보",
+            )],
+        ))
+    state = base.model_copy(update={"npcs": [npc], "travel_routes": routes})
+    result = PlayerCombatActions(GameSession(state)).take_npc_turn(
+        encounter_id="npc-fight",
+        expected_world_tick=7,
+    )
+    assert result.npc_travels == []
+    assert result.combat_encounters[0].status == "진행중"
+    assert result.combat_encounters[0].pending_attack is not None
