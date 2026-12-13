@@ -8,7 +8,10 @@ import net from "node:net";
 
 const packageDirectory = process.env.PLAYWRIGHT_PACKAGE_DIR;
 if (!packageDirectory) throw new Error("PLAYWRIGHT_PACKAGE_DIR is required");
-const { chromium } = await import(pathToFileURL(path.join(packageDirectory, "index.mjs")).href);
+const { chromium, webkit } = await import(pathToFileURL(path.join(packageDirectory, "index.mjs")).href);
+const browserEngine = process.env.PLAYWRIGHT_BROWSER_ENGINE || "chromium";
+const browserType = browserEngine === "webkit" ? webkit : browserEngine === "chromium" ? chromium : null;
+if (!browserType) throw new Error("PLAYWRIGHT_BROWSER_ENGINE must be chromium or webkit");
 
 async function reservePort() {
   const server = net.createServer();
@@ -280,7 +283,7 @@ try {
     await new Promise(resolve => setTimeout(resolve, 100));
   }
   assert.equal(ready, true, "Static test server did not start");
-  browser = await chromium.launch({ headless: true });
+  browser = await browserType.launch({ headless: true });
   const browserContext = await browser.newContext({ acceptDownloads: true });
   let page = await browserContext.newPage();
   const pageErrors = [];
@@ -857,7 +860,7 @@ try {
   assert.deepEqual(localApiRequests, [], "Cross-context save transfer attempted a server API or account endpoint");
   assert.deepEqual(pageErrors, [], "Cross-context save transfer raised an uncaught browser error");
   await transferContext.close();
-  console.log("Browser Worker + IndexedDB + real UI + offline pause + mobile + file transfer smoke passed:", JSON.stringify({
+  console.log("Browser Worker + IndexedDB + real UI + offline pause + mobile + file transfer smoke passed:", JSON.stringify({ browserEngine,
     ...result, panelCount: uiRestored.panelCount, closedTabTick: afterClosedTab.state.world_tick_shijin,
     mobileLayout, transferredWorldTick: transferredState.state.world_tick_shijin
   }));
