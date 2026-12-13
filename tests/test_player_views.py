@@ -1549,3 +1549,53 @@ def test_read_model_exposes_only_direct_travel_destinations_from_player_location
         {"location_id": "낙양", "route_count": 1},
         {"location_id": "소주", "route_count": 2},
     ]
+
+
+def test_nearby_known_npcs_only_exposes_public_profiles_for_living_npcs_at_player_location():
+    state = base_state()
+    dead_npc = CharacterRecord(
+        character_id="dead-npc",
+        name="사망한 인물",
+        location="장안",
+        life_status={"status": "사망", "cause": "기록된 사망"},
+    )
+    state = GameState.model_validate({
+        **state.model_dump(),
+        "npcs": [
+            CharacterRecord(character_id="npc", name="NPC", location="장안"),
+            CharacterRecord(character_id="npc2", name="다른 NPC", location="낙양"),
+            dead_npc,
+        ],
+        "records_and_codex": {
+            "public_npc_profiles": {
+                "npc": {
+                    "alias": "백의객",
+                    "public_profile": "플레이어가 확인한 공개 인물 소개",
+                    "hidden_stats": {"STR": 999},
+                    "private_schedule": "비공개 일정",
+                },
+                "npc2": {
+                    "alias": "낙양객",
+                    "public_profile": "다른 지역에 있는 공개 인물",
+                },
+                "dead-npc": {
+                    "alias": "고인",
+                    "public_profile": "사망한 인물의 공개 기록",
+                },
+                "unknown-hidden-npc": {
+                    "alias": "미확인",
+                    "public_profile": "실제 NPC 명부에 없는 인물",
+                },
+            }
+        },
+    })
+
+    nearby = get_player_read_model(state)["nearby_known_npcs"]
+    assert [item["character_id"] for item in nearby] == ["npc"]
+    assert nearby[0]["name"] == "NPC"
+    assert nearby[0]["alias"] == "백의객"
+    assert "hidden_stats" not in str(nearby)
+    assert "private_schedule" not in str(nearby)
+    assert "다른 NPC" not in str(nearby)
+    assert "사망한 인물" not in str(nearby)
+    assert "unknown-hidden-npc" not in str(nearby)
