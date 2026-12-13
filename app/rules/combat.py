@@ -409,6 +409,21 @@ def spend_counter_resources(
     return next_ap, next_mp, counter_chain_depth + 1
 
 
+def _validate_technique_effect_percent(name: str, value: int | None, *, maximum: int) -> int:
+    if value is None:
+        return 0
+    if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value <= maximum:
+        raise ValueError(f"{name} must be an integer from 0 to {maximum}")
+    return value
+
+
+def _critical_chance_with_bonus(agi: int, sense: int, bonus: int | None) -> int:
+    validated = _validate_technique_effect_percent(
+        "critical_chance_bonus_percent", bonus, maximum=30,
+    )
+    return min(30, calculate_critical_chance_percent(agi, sense) + validated)
+
+
 @dataclass(frozen=True)
 class AttackResolution:
     hit: bool
@@ -434,6 +449,8 @@ def resolve_attack(
     technique_mastered: bool,
     target_defense: int | object,
     weapon_affinity: WeaponAffinityGrade | str | None = None,
+    armor_penetration_percent: int | None = None,
+    critical_chance_bonus_percent: int | None = None,
 ):
     """Resolve one attack from supplied D100 results; never rolls randomness.
 
@@ -447,7 +464,17 @@ def resolve_attack(
         else hit_threshold
     )
     hit = is_hit(hit_roll, effective_hit_threshold)
-    chance = calculate_critical_chance_percent(attacker_agi, attacker_sense)
+    chance = _critical_chance_with_bonus(
+        attacker_agi, attacker_sense, critical_chance_bonus_percent,
+    )
+    penetration = _validate_technique_effect_percent(
+        "armor_penetration_percent", armor_penetration_percent, maximum=100,
+    )
+    effective_defense = (
+        target_defense
+        if penetration == 0
+        else Decimal(str(target_defense)) * Decimal(100 - penetration) / Decimal(100)
+    )
     if not hit:
         return AttackResolution(False, False, chance, 0, Decimal("0"))
     if critical_roll is None:
@@ -469,7 +496,7 @@ def resolve_attack(
     if critical:
         attack_damage = calculate_critical_damage(attack_damage)
     final_damage = resolve_damage_after_defense(
-        attack_damage, base_damage, target_defense
+        attack_damage, base_damage, effective_defense
     )
     return AttackResolution(hit, critical, chance, attack_damage, final_damage)
 
@@ -505,6 +532,8 @@ def resolve_attack_with_evasion(
     evasion_selected: bool,
     evasion_roll: int | None,
     weapon_affinity: WeaponAffinityGrade | str | None = None,
+    armor_penetration_percent: int | None = None,
+    critical_chance_bonus_percent: int | None = None,
 ) -> EvasionAttackResolution:
     """Resolve hit first, then an independently rolled AP-costing evasion.
 
@@ -524,7 +553,7 @@ def resolve_attack_with_evasion(
         missed = AttackResolution(
             False,
             False,
-            calculate_critical_chance_percent(attacker_agi, attacker_sense),
+            _critical_chance_with_bonus(attacker_agi, attacker_sense, critical_chance_bonus_percent),
             0,
             Decimal("0"),
         )
@@ -547,7 +576,7 @@ def resolve_attack_with_evasion(
             avoided = AttackResolution(
                 True,
                 False,
-                calculate_critical_chance_percent(attacker_agi, attacker_sense),
+                _critical_chance_with_bonus(attacker_agi, attacker_sense, critical_chance_bonus_percent),
                 0,
                 Decimal("0"),
             )
@@ -573,6 +602,8 @@ def resolve_attack_with_evasion(
         technique_mastered=technique_mastered,
         target_defense=target_defense,
         weapon_affinity=weapon_affinity,
+        armor_penetration_percent=armor_penetration_percent,
+        critical_chance_bonus_percent=critical_chance_bonus_percent,
     )
     return EvasionAttackResolution(attack, evasion_selected, evaded, remaining_ap)
 
