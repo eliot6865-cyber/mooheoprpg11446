@@ -54,12 +54,25 @@
       menuToggle.setAttribute("aria-label", shouldOpen ? "게임 메뉴 닫기" : "게임 메뉴 열기");
       menuToggle.textContent = shouldOpen ? "☰ 메뉴 닫기" : "☰ 메뉴 열기";
     };
-    setMenuOpen(!gameSidebar.hidden);
+    const setGameMenuVisible = (visible) => {
+      menuToggle.hidden = !visible;
+      if (!visible) {
+        gameSidebar.hidden = true;
+        workspace.classList.add("menu-collapsed");
+        menuToggle.setAttribute("aria-expanded", "false");
+        menuToggle.setAttribute("aria-label", "게임 메뉴 열기");
+        menuToggle.textContent = "☰ 메뉴 열기";
+      } else {
+        setMenuOpen(true);
+      }
+    };
+    setGameMenuVisible(false);
     menuToggle.addEventListener("click", (event) => {
       event.preventDefault();
       event.stopImmediatePropagation();
       setMenuOpen(gameSidebar.hidden);
     }, { capture: true });
+    window.setGameMenuVisible = setGameMenuVisible;
   }
 
   let playerReadModel = null;
