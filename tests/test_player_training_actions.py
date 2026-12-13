@@ -162,3 +162,88 @@ def test_training_api_calculates_xp_on_server_and_rejects_client_xp(monkeypatch)
     assert response.status_code == 200
     assert session.snapshot().player.xp["STR"] == 12
     assert session.snapshot().world_tick_shijin == 1
+
+def test_meditation_method_profile_controls_max_mp_and_recovery_atomically():
+    from app.services.player_progression_actions import PlayerProgressionActions
+
+    player = CharacterRecord(
+        character_id="player", name="주인공", talent="수재",
+        realm="삼류", realm_stage="초입",
+        hp=100, max_hp=100, mp=0, max_mp=90,
+        core_stats={"STR": 40, "AGI": 40, "STA": 40, "DUR": 40, "SENSE": 40},
+        location="yard",
+        meridians_dantian={"meridian_capacity": 10, "dantian_capacity": 10},
+        martial_arts=[MartialArtRecord(
+            martial_art_id="taixu-heart", name="태허심법", category="심법",
+            meditation_max_mp_override=120, meditation_recovery_per_shijin=15,
+        )],
+    )
+    session = GameSession(GameState(player=player, world_tick_shijin=0))
+    result = PlayerProgressionActions(session).recover(
+        "meditation", 2, meditation_method_id="taixu-heart", expected_world_tick=0,
+    )
+    assert result.world_tick_shijin == 2
+    assert result.player.max_mp == 120
+    assert result.player.mp == 30
+    assert result.player.meridians_dantian["active_meditation_method_id"] == "taixu-heart"
+
+
+def test_default_meditation_clears_active_method_and_restores_standard_max_mp():
+    from app.services.player_progression_actions import PlayerProgressionActions
+
+    player = CharacterRecord(
+        character_id="player", name="주인공", talent="수재",
+        realm="삼류", realm_stage="초입",
+        hp=100, max_hp=100, mp=0, max_mp=120,
+        core_stats={"STR": 40, "AGI": 40, "STA": 40, "DUR": 40, "SENSE": 40},
+        location="yard",
+        meridians_dantian={
+            "meridian_capacity": 10, "dantian_capacity": 10,
+            "active_meditation_method_id": "taixu-heart",
+        },
+        martial_arts=[MartialArtRecord(
+            martial_art_id="taixu-heart", name="태허심법", category="심법",
+            meditation_max_mp_override=120, meditation_recovery_per_shijin=15,
+        )],
+    )
+    session = GameSession(GameState(player=player, world_tick_shijin=0))
+    result = PlayerProgressionActions(session).recover(
+        "meditation", 2, meditation_method_id=None, expected_world_tick=0,
+    )
+    assert result.player.max_mp == 90
+    assert result.player.mp == 18
+    assert "active_meditation_method_id" not in result.player.meridians_dantian
+
+
+def test_meditation_rejects_unknown_or_non_meditation_method_without_advancing_time():
+    from app.services.player_progression_actions import PlayerProgressionActions
+
+    player = CharacterRecord(
+        character_id="player", name="주인공", talent="수재",
+        realm="삼류", realm_stage="초입",
+        hp=100, max_hp=100, mp=0, max_mp=90,
+        core_stats={"STR": 40, "AGI": 40, "STA": 40, "DUR": 40, "SENSE": 40},
+        location="yard",
+        meridians_dantian={"meridian_capacity": 10, "dantian_capacity": 10},
+        martial_arts=[MartialArtRecord(martial_art_id="sword-art", name="기초검법", category="검법")],
+    )
+    session = GameSession(GameState(player=player, world_tick_shijin=0))
+    actions = PlayerProgressionActions(session)
+    before = session.snapshot()
+    with pytest.raises(ValueError, match="known 심법"):
+        actions.recover("meditation", 1, meditation_method_id="missing", expected_world_tick=0)
+    with pytest.raises(ValueError, match="known 심법"):
+        actions.recover("meditation", 1, meditation_method_id="sword-art", expected_world_tick=0)
+    with pytest.raises(ValueError, match="only be selected for meditation"):
+        actions.recover("rest", 1, meditation_method_id="sword-art", expected_world_tick=0)
+    assert session.snapshot() == before
+
+
+def test_meditation_profile_fields_are_restricted_to_simbeop_records():
+    from pydantic import ValidationError
+
+    with pytest.raises(ValidationError, match="meditation profile fields require a 심법 category"):
+        MartialArtRecord(
+            martial_art_id="sword-art", name="기초검법", category="검법",
+            meditation_recovery_per_shijin=10,
+        )
