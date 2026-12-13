@@ -26,6 +26,7 @@ const projectSubpath = path.resolve("dist/mooheoprpg11446");
 const appSourceText = await readFile(path.resolve("app/static/app.js"), "utf8");
 const workerSourceText = await readFile(path.resolve("app/static/engine-worker.js"), "utf8");
 const gmAiClientText = await readFile(path.resolve("app/static/gm-ai-client.js"), "utf8");
+const gmAiLocalText = await readFile(path.resolve("app/static/gm-ai-local.js"), "utf8");
 const gmAiConfigText = await readFile(path.resolve("app/static/gm-ai-config.js"), "utf8");
 if (!appSourceText.includes("window.WuxiaGmAI.turn") || !appSourceText.includes("자유 서술 · NPC 대화")) {
   throw new Error("The in-game free-form AI GM conversation UI is not connected");
@@ -36,8 +37,12 @@ if (appSourceText.includes("engine_result: actionResult")) {
 if (!appSourceText.includes("buildAiPublicState") || !appSourceText.includes("player_visible_state_after_action: playerReadModel")) {
   throw new Error("The AI GM must receive only the player-facing read model");
 }
-if (!gmAiClientText.includes("/api/gm/turn") || !gmAiConfigText.includes("WUXIA_GM_AI_ENDPOINT")) {
-  throw new Error("The separate AI provider client or endpoint configuration is missing");
+if (!gmAiClientText.includes("/api/gm/turn") || !gmAiConfigText.includes("WUXIA_GM_AI_ENDPOINT")
+    || !gmAiLocalText.includes("Qwen3.5-0.8B-q4f16_1-MLC") || !gmAiLocalText.includes("navigator.gpu")) {
+  throw new Error("The cloud/local AI provider clients or endpoint configuration are missing");
+}
+if (!appSourceText.includes("AI GM 자동 서술") || appSourceText.includes("ChatGPT GM 연동")) {
+  throw new Error("The player UI must use automatic AI narration without the manual ChatGPT bridge");
 }
 if (/api[_-]?key|bearer\s+[A-Za-z0-9_-]{16,}/i.test(gmAiConfigText + gmAiClientText)) {
   throw new Error("An AI credential must never be placed in browser configuration");
@@ -340,52 +345,35 @@ try {
   assert.equal(codexPortraitContainers, expectedCodexEntries,
     "Character codex entries did not receive portrait image containers");
 
-  // Exercise the player-facing ChatGPT GM handoff using only the public read model.
+  // Verify the automatic cloud/local GM panel without downloading a model in CI.
   await page.locator("#panel-navigation").getByRole("button", { name: "도움말·게임 안내", exact: true }).click();
-  await page.waitForFunction(() => Boolean(document.querySelector('[aria-label="ChatGPT GM 연동"]')));
-  await page.getByRole("button", { name: "현재 게임 상태로 GM 컨텍스트 생성" }).click();
-  const gmContextArea = page.locator('textarea[aria-label="ChatGPT에 전달할 GM 컨텍스트"]');
-  await page.waitForFunction(() => {
-    const area = document.querySelector('textarea[aria-label="ChatGPT에 전달할 GM 컨텍스트"]');
-    return Boolean(area && area.value.trim());
-  });
-  const gmContext = JSON.parse(await gmContextArea.inputValue());
-  assert.equal(gmContext.format, "wuxia-rpg-gm-context");
-  assert.equal(gmContext.expected_world_tick, uiRestored.worldTick);
-  assert.ok(gmContext.player_visible_state?.dashboard, "GM context omitted the public player dashboard");
-  assert.equal(gmContext.command_contract?.format, "wuxia-rpg-gm-command", "GM context omitted the command contract");
-  assert.deepEqual(Object.keys(gmContext.command_contract.action_payload_schemas).sort(), gmActions,
-    "GM context did not include the complete supported action payload schemas");
-  assert.equal(Object.prototype.hasOwnProperty.call(gmContext, "snapshot"), false, "GM context exposed the complete engine snapshot");
-  assert.equal(Object.prototype.hasOwnProperty.call(gmContext, "state"), false, "GM context exposed the complete game state");
-
-  const gmCommandArea = page.locator('textarea[aria-label="ChatGPT 행동 명령 JSON"]');
-  const gmStatus = page.locator('[aria-label="ChatGPT GM 연동"] [role="status"]');
-  const gmCommandBase = {
-    format: "wuxia-rpg-gm-command",
-    format_version: 1,
-    rule_version: gmContext.rule_version,
-    world_version: gmContext.world_version,
-    rules_hash: gmContext.rules_hash,
-    expected_world_tick: gmContext.expected_world_tick
-  };
-  await gmCommandArea.fill(JSON.stringify({ ...gmCommandBase, action: "arbitrary_state_write", payload: {} }));
-  await page.getByRole("button", { name: "명령 검증 후 게임에 적용" }).click();
-  await page.waitForFunction(() => document.querySelector('[aria-label="ChatGPT GM 연동"] [role="status"]')?.textContent.includes("허용하지 않는 행동"));
-  let afterRejectedCommand = await page.evaluate(() => window.localGameEngine.snapshot());
-  assert.equal(afterRejectedCommand.state.world_tick_shijin, uiRestored.worldTick, "Unsupported GM action changed game time");
-
-  await gmCommandArea.fill(JSON.stringify({ ...gmCommandBase, action: "recover", payload: { activity: "rest", elapsed_shijin: 1, hidden_reward: 999 } }));
-  await page.getByRole("button", { name: "명령 검증 후 게임에 적용" }).click();
-  await page.waitForFunction(() => document.querySelector('[aria-label="ChatGPT GM 연동"] [role="status"]')?.textContent.includes("허용되지 않은 필드"));
-  afterRejectedCommand = await page.evaluate(() => window.localGameEngine.snapshot());
-  assert.equal(afterRejectedCommand.state.world_tick_shijin, uiRestored.worldTick, "GM payload with unknown fields changed game time");
-
-  await gmCommandArea.fill(JSON.stringify({ ...gmCommandBase, action: "recover", payload: { activity: "rest", elapsed_shijin: "1" } }));
-  await page.getByRole("button", { name: "명령 검증 후 게임에 적용" }).click();
-  await page.waitForFunction(() => document.querySelector('[aria-label="ChatGPT GM 연동"] [role="status"]')?.textContent.includes("1 이상의 정수"));
-  afterRejectedCommand = await page.evaluate(() => window.localGameEngine.snapshot());
-  assert.equal(afterRejectedCommand.state.world_tick_shijin, uiRestored.worldTick, "GM payload with an invalid numeric type changed game time");
+  await page.waitForFunction(() => Boolean(document.querySelector('[aria-label="AI GM 자동 서술"]')));
+  const gmPanel = page.locator('[aria-label="AI GM 자동 서술"]');
+  assert.equal(await gmPanel.isVisible(), true, "Automatic AI GM panel is not visible");
+  assert.equal(await gmPanel.locator('textarea[aria-label="자유 서술 또는 NPC에게 할 말"]').count(), 1,
+    "Free-form narration input is missing");
+  assert.equal(await gmPanel.getByRole("button", { name: "AI GM에게 말하기" }).count(), 1,
+    "Automatic AI GM submit button is missing");
+  assert.equal(await page.locator('textarea[aria-label="ChatGPT에 전달할 GM 컨텍스트"]').count(), 0,
+    "Manual ChatGPT context copy UI must be removed");
+  assert.equal(await page.locator('textarea[aria-label="ChatGPT 행동 명령 JSON"]').count(), 0,
+    "Manual ChatGPT command paste UI must be removed");
+  assert.equal(await page.getByRole("button", { name: "현재 게임 상태로 GM 컨텍스트 생성" }).count(), 0,
+    "Manual GM context export control must be removed");
+  assert.equal(await page.getByRole("button", { name: "명령 검증 후 게임에 적용" }).count(), 0,
+    "Manual GM command import control must be removed");
+  const gmAvailability = await page.evaluate(() => ({
+    remoteConfigured: window.WuxiaGmAI.remoteConfigured(),
+    localSupported: window.WuxiaGmLocalAI.isSupported(),
+    configured: window.WuxiaGmAI.isConfigured()
+  }));
+  assert.equal(gmAvailability.remoteConfigured, false, "CI fixture should not contain a deployed Cloudflare endpoint");
+  assert.equal(gmAvailability.configured, gmAvailability.localSupported,
+    "Local GM availability should match browser WebGPU support when no cloud endpoint is configured");
+  assert.equal(await gmPanel.getByRole("button", { name: "AI GM에게 말하기" }).isDisabled(), !gmAvailability.configured,
+    "AI GM input enablement does not match the available provider");
+  assert.ok((await gmPanel.getByRole("status").textContent()).length > 0,
+    "AI GM panel omitted provider availability guidance");
 
   // A GitHub Pages project site is served below /<repository>/; verify relative
   // asset and Worker URLs from that subpath, not only from the origin root.
