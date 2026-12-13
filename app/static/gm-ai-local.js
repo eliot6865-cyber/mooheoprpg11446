@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const MODEL_ID = "Qwen3.5-0.8B-q4f16_1-MLC";
+  const MODEL_IDS = { shaderF16: "Qwen3.5-0.8B-q4f16_1-MLC", portable: "Qwen3.5-0.8B-q4f32_1-MLC" };
   const PACKAGE_URL = "https://esm.run/@mlc-ai/web-llm@0.2.89";
   let enginePromise = null;
   let progressListener = function () {};
@@ -36,7 +36,7 @@
     }
     if (!enginePromise) {
       enginePromise = (async function () {
-        report("기기 내 무협 GM 모델을 준비하고 있습니다. 최초 실행 시 약 447MB 모델을 다운로드하며, 이후에는 브라우저 캐시를 재사용합니다.");
+        report("기기 내 무협 GM 모델을 준비하고 있습니다. 최초 실행 시 모델 파일을 다운로드하며, 이후에는 브라우저 캐시를 재사용합니다.");
         report("이 기기의 WebGPU 어댑터를 확인하고 있습니다...");
         const adapter = await navigator.gpu.requestAdapter();
         if (!adapter) {
@@ -46,7 +46,15 @@
         }
         const webllm = await import(PACKAGE_URL);
         if (typeof webllm.CreateMLCEngine !== "function") throw new Error("기기 내 AI 엔진을 불러오지 못했습니다.");
-        const instance = await webllm.CreateMLCEngine(MODEL_ID, {
+        const supportsShaderF16 = Boolean(
+          adapter.features && typeof adapter.features.has === "function"
+          && adapter.features.has("shader-f16")
+        );
+        const modelId = supportsShaderF16 ? MODEL_IDS.shaderF16 : MODEL_IDS.portable;
+        report(supportsShaderF16
+          ? "이 기기는 저메모리 FP16 경로를 지원합니다. 경량 모델을 준비합니다."
+          : "이 기기는 FP16 셰이더를 지원하지 않아 호환성이 높은 경량 모델 변형을 준비합니다.");
+        const instance = await webllm.CreateMLCEngine(modelId, {
           initProgressCallback: function (progress) {
             const fraction = Number(progress && progress.progress);
             const percent = Number.isFinite(fraction) ? Math.max(0, Math.min(100, Math.round(fraction * 100))) : null;
