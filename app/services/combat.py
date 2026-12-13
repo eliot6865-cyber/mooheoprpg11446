@@ -33,6 +33,9 @@ from app.rules.combat import (
     spend_action_resources,
     validate_technique_ap_cost,
     resolve_status_recovery_attempt,
+    calculate_total_manual_defense,
+    spend_defense_activation_resources,
+    apply_passive_defense_upkeep,
 )
 
 
@@ -432,6 +435,52 @@ def _advance_combat_round_statuses(
     npcs = list(state.npcs)
     events = list(state.events)
     changed = False
+    passive_defenses = {key: dict(value) for key, value in updated_encounter.passive_defenses.items()}
+    for character_id, defense in list(passive_defenses.items()):
+        character = characters[character_id]
+        art = next((item for item in character.martial_arts if item.martial_art_id == defense["martial_art_id"]), None)
+        technique = next((item for item in art.techniques if item.technique_id == defense["technique_id"]), None) if art else None
+        effects = technique.effects if technique is not None and isinstance(technique.effects, dict) else {}
+        upkeep = effects.get("upkeep_mp_cost")
+        allowed = not _has_incapacitating_injury(character) and character.hp is not None and character.hp > 0
+        active, next_mp = apply_passive_defense_upkeep(
+            passive_defense_active=True,
+            current_mp=character.mp,
+            upkeep_mp_cost=upkeep,
+            conditions_allow=allowed,
+        )
+        if active:
+            next_mp = apply_status_mp_cost(character, next_mp) if False else next_mp
+            replacement = character.model_copy(update={"mp": next_mp})
+            events.append(EventRecord(
+                event_id=f"passive-defense-upkeep:{previous_encounter.encounter_id}:{character_id}:{updated_encounter.round_number}",
+                occurred_at=occurred_at, location=previous_encounter.location_id,
+                cause=f"{character.name}의 수동 방어 유지",
+                related_entities=[previous_encounter.encounter_id, character_id, defense["martial_art_id"], defense["technique_id"]],
+                actor_id=character_id, event_type="전투 행동",
+                conditions={"upkeep_mp_cost": upkeep, "round_number": updated_encounter.round_number},
+                result=f"수동 방어 유지 MP {upkeep} 소모",
+            ))
+        else:
+            passive_defenses.pop(character_id, None)
+            replacement = character
+            events.append(EventRecord(
+                event_id=f"passive-defense-ended:{previous_encounter.encounter_id}:{character_id}:{updated_encounter.round_number}",
+                occurred_at=occurred_at, location=previous_encounter.location_id,
+                cause=f"{character.name}의 수동 방어 종료",
+                related_entities=[previous_encounter.encounter_id, character_id, defense["martial_art_id"], defense["technique_id"]],
+                actor_id=character_id, event_type="전투 행동",
+                conditions={"upkeep_mp_cost": upkeep, "reason": "기혈 운행 불가 또는 유지 MP 부족"},
+                result="수동 방어 자세 종료; 자동 재활성화하지 않음",
+            ))
+        if replacement != character:
+            if player is not None and player.character_id == character_id:
+                player = replacement
+            else:
+                npcs = [replacement if item.character_id == character_id else item for item in npcs]
+            characters[character_id] = replacement
+            changed = True
+        changed = True
     for character_id in previous_encounter.participant_ids:
         character = characters[character_id]
         remaining = []
@@ -482,8 +531,83 @@ def _advance_combat_round_statuses(
         **state.model_dump(),
         "player": player.model_dump() if player is not None else None,
         "npcs": [item.model_dump() for item in npcs],
+        "combat_encounters": [
+            updated_encounter.model_copy(update={"passive_defenses": passive_defenses}).model_dump()
+            if item.encounter_id == updated_encounter.encounter_id else item.model_dump()
+            for item in state.combat_encounters
+        ],
         "events": [item.model_dump() for item in events],
     })
+
+def activate_passive_defense(state: GameState, *, encounter_id: str, character_id: str, martial_art_id: str, technique_id: str, event_id: str, occurred_at: str, current_shijin: int) -> GameState:
+    """Explicitly activate a data-defined manual guard; never auto-activate it."""
+    if isinstance(current_shijin, bool) or not isinstance(current_shijin, int) or current_shijin != state.world_tick_shijin:
+        raise ValueError("passive defense time must match the current world clock")
+    if any(event.event_id == event_id for event in state.events):
+        raise ValueError("passive defense event ID already exists")
+    encounter = next((item for item in state.combat_encounters if item.encounter_id == encounter_id), None)
+    if encounter is None or encounter.status != "진행중":
+        raise ValueError("active combat encounter not found")
+    if encounter.current_actor_id != character_id or character_id not in encounter.participant_ids:
+        raise ValueError("passive defense can only be activated on the character's turn")
+    character = next(item for item in _characters(state) if item.character_id == character_id)
+    if _has_incapacitating_injury(character) or character.hp is None or character.hp <= 0:
+        raise ValueError("an incapacitated character cannot activate passive defense")
+    art = next((item for item in character.martial_arts if item.martial_art_id == martial_art_id), None)
+    if art is None or art.grade is None:
+        raise ValueError("passive defense requires a known martial art with an explicit grade")
+    technique = next((item for item in art.techniques if item.technique_id == technique_id), None)
+    if technique is None or technique.kind not in ("호신공", "수동 방어", "수동방어"):
+        raise ValueError("selected technique is not a manual passive defense")
+    effects = technique.effects if isinstance(technique.effects, dict) else {}
+    upkeep = effects.get("upkeep_mp_cost")
+    if isinstance(upkeep, bool) or not isinstance(upkeep, int) or upkeep < 0:
+        raise ValueError("passive defense requires an explicit non-negative upkeep_mp_cost")
+    if technique.mp_cost is None or art.overall_mastery_stars is None or technique.mastery_stars is None:
+        raise ValueError("passive defense requires explicit activation MP and mastery data")
+    status_effects = calculate_status_effects(character)
+    initial_mp = apply_status_mp_cost(
+        character,
+        calculate_technique_mp_cost(technique.mp_cost, art.overall_mastery_stars, art.overall_mastered),
+    )
+    ap_left, mp_left = spend_defense_activation_resources(
+        current_ap=encounter.ap_remaining[character_id],
+        current_mp=character.mp,
+        initial_mp_cost=initial_mp,
+    )
+    defenses = {key: dict(value) for key, value in encounter.passive_defenses.items()}
+    defenses[character_id] = {"martial_art_id": martial_art_id, "technique_id": technique_id}
+    updated_character = character.model_copy(update={"mp": mp_left})
+    player, npcs = _replace_character(state, updated_character)
+    ap_remaining = dict(encounter.ap_remaining)
+    ap_remaining[character_id] = ap_left - status_effects["ap_cost_increase"]
+    if ap_remaining[character_id] < 0:
+        raise ValueError("insufficient AP after status effects")
+    next_round, next_actor, ap_remaining = _next_turn(
+        encounter, ap_remaining, incapacitated_ids=_incapacitated_character_ids(state)
+    )
+    updated_encounter = encounter.model_copy(update={
+        "passive_defenses": defenses,
+        "ap_remaining": ap_remaining,
+        "round_number": next_round,
+        "current_actor_id": next_actor,
+    })
+    event = EventRecord(
+        event_id=event_id, occurred_at=occurred_at, location=encounter.location_id,
+        cause=f"{character.name}의 {technique.name}", related_entities=[encounter_id, character_id, martial_art_id, technique_id],
+        actor_id=character_id, event_type="전투 행동",
+        conditions={"passive_defense": defenses[character_id], "activation_ap_cost": 1 + status_effects["ap_cost_increase"], "activation_mp_cost": initial_mp, "upkeep_mp_cost": upkeep},
+        result=f"{technique.name} 발동: 다음 라운드부터 명시된 유지 MP를 지불하며 수동 방어 자세 유지",
+    )
+    updated_state = GameState.model_validate({
+        **state.model_dump(),
+        "player": player.model_dump() if player is not None else None,
+        "npcs": [npc.model_dump() for npc in npcs],
+        "combat_encounters": [updated_encounter.model_dump() if item.encounter_id == encounter_id else item.model_dump() for item in state.combat_encounters],
+        "events": [*state.events, event.model_dump()],
+    })
+    return _advance_combat_round_statuses(updated_state, previous_encounter=encounter, updated_encounter=updated_encounter, occurred_at=occurred_at)
+
 
 def activate_active_defense(state: GameState, *, encounter_id: str, character_id: str, martial_art_id: str, technique_id: str, event_id: str, occurred_at: str, current_shijin: int) -> GameState:
     """Activate a data-defined defense for its declared number of incoming attacks."""
