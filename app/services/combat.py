@@ -471,7 +471,7 @@ def _advance_combat_round_statuses(
         if active:
             replacement = character.model_copy(update={"mp": next_mp})
             events.append(EventRecord(
-                event_id=f"passive-defense-upkeep:{previous_encounter.encounter_id}:{actor_id}:{updated_encounter.round_number}",
+                event_id=f"passive-defense-upkeep:{previous_encounter.encounter_id}:{actor_id}:{len(events)}",
                 occurred_at=occurred_at, location=previous_encounter.location_id,
                 cause=f"{character.name}의 수동 방어 유지",
                 related_entities=[previous_encounter.encounter_id, actor_id, defense["martial_art_id"], defense["technique_id"]],
@@ -483,7 +483,7 @@ def _advance_combat_round_statuses(
             passive_defenses.pop(actor_id, None)
             replacement = character
             events.append(EventRecord(
-                event_id=f"passive-defense-ended:{previous_encounter.encounter_id}:{actor_id}:{updated_encounter.round_number}",
+                event_id=f"passive-defense-ended:{previous_encounter.encounter_id}:{actor_id}:{len(events)}",
                 occurred_at=occurred_at, location=previous_encounter.location_id,
                 cause=f"{character.name}의 수동 방어 종료",
                 related_entities=[previous_encounter.encounter_id, actor_id, defense["martial_art_id"], defense["technique_id"]],
