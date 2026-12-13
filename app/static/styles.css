@@ -519,3 +519,45 @@ h1,h2,h3,h4,.panel-title,.menu-section-title,.game-title { font-family:"Noto Ser
   .readable-item-card .readable-fields { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .preview-card form { grid-template-columns:1fr; }
 }
+
+/* Mobile reading layout: keep every record full-width and remove empty side columns. */
+@media (max-width: 760px) {
+  .readable-list,
+  .readable-fields {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .readable-item,
+  .readable-item-card,
+  .readable-field {
+    width: 100%;
+    min-width: 0;
+  }
+  .readable-item-card {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .readable-item-art {
+    grid-row: auto;
+    width: 100%;
+    min-height: 190px;
+    aspect-ratio: 16 / 9;
+  }
+  .readable-item-art img {
+    width: 100%;
+    height: 100%;
+    min-height: 190px;
+    object-fit: contain;
+  }
+  .main-content {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+}
+.readable-identifier { display: none !important; }
+.readable-item-art.image-unavailable {
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  color: #e4bd79;
+  font-size: 22px;
+  text-align: center;
+}
