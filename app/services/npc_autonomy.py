@@ -133,7 +133,6 @@ def generate_npc_faction_information_plans(
                     if (
                         recipient.character_id == sender.character_id
                         or recipient.character_id in source.known_by
-                        or _location_id(recipient.location) != sender_location
                         or _npc_is_unable_to_act(updated, recipient)
                         or any(
                             travel.npc_id == recipient.character_id and travel.status == "이동중"
