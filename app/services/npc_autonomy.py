@@ -157,6 +157,44 @@ def generate_npc_faction_information_plans(
                     opaque_key = hashlib.sha256(
                         f"{faction_id}|{source.information_id}|{sender.character_id}|{recipient.character_id}".encode("utf-8")
                     ).hexdigest()[:24]
+                    if sender_location != _location_id(recipient.location):
+                        if any(
+                            message.sender_id == sender.character_id
+                            and message.recipient_id == recipient.character_id
+                            and source.information_id in message.information_ids
+                            for message in updated.npc_messages
+                        ):
+                            continue
+                        routes = [
+                            route for route in updated.travel_routes
+                            if route.origin_location_id == sender_location
+                            and route.destination_location_id == _location_id(recipient.location)
+                        ]
+                        if not routes:
+                            continue
+                        route = min(
+                            routes,
+                            key=lambda item: (item.total_travel_time_shijin, item.route_id),
+                        )
+                        message_id = f"npc-network-message:{opaque_key}:{current_shijin}"
+                        if any(item.message_id == message_id for item in updated.npc_messages):
+                            continue
+                        message = NpcMessageRecord(
+                            message_id=message_id,
+                            sender_id=sender.character_id,
+                            recipient_id=recipient.character_id,
+                            route_id=route.route_id,
+                            origin_location_id=route.origin_location_id,
+                            destination_location_id=route.destination_location_id,
+                            information_ids=[source.information_id],
+                            sent_at_shijin=current_shijin,
+                            arrival_at_shijin=current_shijin + route.total_travel_time_shijin,
+                            sent=False,
+                        )
+                        updated = _replace_state(
+                            updated, npc_messages=[*updated.npc_messages, message],
+                        )
+                        continue
                     plan_id = f"npc-network:{opaque_key}:{current_shijin}"
                     try:
                         updated = create_information_transmission_plan(
