@@ -106,3 +106,26 @@ def test_medical_condition_rejects_duplicate_and_stale_world_tick():
         actions.record_medical_treatment_condition(
             "injury-leg-1", "지혈 처치", expected_world_tick=1,
         )
+
+
+def test_treatment_cannot_begin_after_the_local_medical_npc_leaves():
+    session = make_session()
+    actions = PlayerInjuryActions(session)
+    actions.record_medical_treatment_condition(
+        "injury-leg-1", "의원의 진찰", expected_world_tick=0,
+    )
+    actions.record_medical_treatment_condition(
+        "injury-leg-1", "지혈 처치", expected_world_tick=0,
+    )
+
+    def move_doctor(state):
+        moved = state.npcs[0].model_copy(update={"location": "elsewhere"})
+        return GameState.model_validate({
+            **state.model_dump(),
+            "npcs": [moved.model_dump()],
+        })
+
+    session.apply(move_doctor, expected_world_tick=0)
+    with pytest.raises(ValueError, match="no available medical NPC"):
+        actions.begin_treatment("injury-leg-1", expected_world_tick=0)
+    assert session.snapshot().player.injuries[0]["status"] == "진행중"
