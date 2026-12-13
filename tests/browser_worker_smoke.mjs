@@ -473,11 +473,13 @@ try {
         workspaceDisplay: workspaceStyle.display,
         workspaceFlexDirection: workspaceStyle.flexDirection,
         mainContentWidth: document.querySelector("#main-content").getBoundingClientRect().width,
-        navigationColumns: getComputedStyle(navigation).gridTemplateColumns.trim().split(/\s+/).length
+        navigationColumns: getComputedStyle(navigation).gridTemplateColumns.trim().split(/\s+/).length,
+        groupColumns: getComputedStyle(navigation.querySelector(".panel-group")).gridTemplateColumns.trim().split(/\s+/).length
       };
     });
     assert.equal(layout.workspaceColumns, 1, `Mobile layout should use one workspace column at ${width}px`);
-    assert.equal(layout.navigationColumns, 2, `Mobile navigation should use two columns at ${width}px`);
+    assert.equal(layout.navigationColumns, 1, `Mobile navigation groups should stack at ${width}px`);
+    assert.equal(layout.groupColumns, 2, `Each mobile navigation group should use two item columns at ${width}px`);
     assert.ok(layout.mainContentWidth >= layout.viewportWidth - 2,
       `Mobile game content did not use the viewport width at ${width}px`);
     assert.ok(layout.documentWidth <= layout.viewportWidth + 1, `Mobile layout has horizontal overflow at ${width}px`);
