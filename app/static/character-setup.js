@@ -137,4 +137,5 @@
     } catch (_error) { result.textContent = "로컬 시작 배경 자료를 불러오지 못했습니다."; }
   }
 
+  loadPresetSuggestions();
 })();
