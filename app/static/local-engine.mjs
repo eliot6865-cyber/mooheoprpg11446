@@ -128,8 +128,8 @@ export class LocalGameEngine {
     return this.request({ action: "preview_character_rolls", payload });
   }
 
-  randomCharacterRollPreview(weaponType, backgroundId = null) {
-    return this.request({ action: "random_character_roll_preview", weapon_type: weaponType, background_id: backgroundId });
+  randomCharacterRollPreview(backgroundId = null) {
+    return this.request({ action: "random_character_roll_preview", background_id: backgroundId });
   }
 
   createDraft(details) {
