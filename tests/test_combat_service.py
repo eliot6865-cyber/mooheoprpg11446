@@ -285,7 +285,7 @@ def test_combat_round_resets_ap_after_both_fighters_exhaust_their_turns():
         actor_id="player", target_id="npc-a", martial_art_id="art-sword",
         technique_id="tech-slash", hit_roll=100, critical_roll=100,
         evasion_selected=False, evasion_roll=None, event_id="event-player-2",
-        occurred_at="서기 900년 1월 1일 축시", current_shijin=1,
+        occurred_at="서기 900년 1월 2일 축시", current_shijin=1,
     )
     state = npc_attack(state, "npc-action-2", "event-npc-2")
     encounter = state.combat_encounters[0]
@@ -317,7 +317,7 @@ def test_round_based_statuses_decrement_and_expire_when_next_combat_round_begins
             actor_id="npc-a", target_id="player", martial_art_id="art-sword-npc",
             technique_id="tech-slash-npc", hit_roll=1, critical_roll=None,
             evasion_selected=False, evasion_roll=None, event_id=f"npc-event-{suffix}",
-            occurred_at="서기 900년 1월 1일 축시", current_shijin=1,
+            occurred_at="서기 900년 1월 2일 축시", current_shijin=1,
         )
         if suffix == "one":
             state = attack(state, action_id="player-action-two", event_id="player-event-two")
@@ -424,7 +424,7 @@ def test_status_recovery_failure_spends_ap_and_increments_only_failure_counter()
     updated = attempt_status_recovery(
         state, encounter_id="fight-1", character_id="player",
         condition_id="poison-1", d100_roll=100, event_id="event-recovery-fail",
-        occurred_at="서기 900년 1월 1일 축시", current_shijin=1,
+        occurred_at="서기 900년 1월 2일 축시", current_shijin=1,
     )
     assert updated.player.status_conditions[0]["failed_recovery_attempts"] == 1
     assert updated.combat_encounters[0].ap_remaining["player"] == 1
@@ -442,7 +442,7 @@ def test_status_recovery_success_removes_condition_and_resets_attempts():
     updated = attempt_status_recovery(
         state, encounter_id="fight-1", character_id="player",
         condition_id="poison-1", d100_roll=80, event_id="event-recovery-success",
-        occurred_at="서기 900년 1월 1일 축시", current_shijin=1,
+        occurred_at="서기 900년 1월 2일 축시", current_shijin=1,
     )
     assert updated.player.status_conditions == []
     assert updated.combat_encounters[0].ap_remaining["player"] == 1
@@ -456,7 +456,7 @@ def test_status_recovery_rejects_unknown_condition_without_spending_resources():
         attempt_status_recovery(
             state, encounter_id="fight-1", character_id="player",
             condition_id="missing", d100_roll=50, event_id="event-recovery-missing",
-            occurred_at="서기 900년 1월 1일 축시", current_shijin=1,
+            occurred_at="서기 900년 1월 2일 축시", current_shijin=1,
         )
     assert state.combat_encounters[0].ap_remaining["player"] == 2
     assert len(state.events) == 1
@@ -530,7 +530,7 @@ def test_status_recovery_rejects_encounter_with_incapacitated_opponent():
         attempt_status_recovery(
             state, encounter_id="fight-1", character_id="player",
             condition_id="poison-1", d100_roll=50, event_id="event-recovery-incapacitated",
-            occurred_at="서기 900년 1월 1일 축시", current_shijin=1,
+            occurred_at="서기 900년 1월 2일 축시", current_shijin=1,
         )
     assert state.combat_encounters[0].ap_remaining["player"] == 2
     assert state.player.status_conditions[0]["condition_id"] == "poison-1"
@@ -728,7 +728,7 @@ def test_active_defense_activation_spends_resources_and_records_duration():
     result = activate_active_defense(
         state, encounter_id="fight-1", character_id="player",
         martial_art_id="art-guard", technique_id="guard-stance",
-        event_id="event-guard", occurred_at="서기 900년 1월 1일 축시", current_shijin=1,
+        event_id="event-guard", occurred_at="서기 900년 1월 2일 축시", current_shijin=1,
     )
     assert result.combat_encounters[0].active_defenses["player"]["attacks_remaining"] == 2
     assert result.combat_encounters[0].active_defenses["player"]["damage_reduction_percent"] == 40
@@ -750,7 +750,7 @@ def test_active_defense_reduces_damage_and_expires_after_declared_hits():
     state = activate_active_defense(
         state, encounter_id="fight-1", character_id="player",
         martial_art_id="art-guard", technique_id="guard-stance",
-        event_id="event-guard", occurred_at="서기 900년 1월 1일 축시", current_shijin=1,
+        event_id="event-guard", occurred_at="서기 900년 1월 2일 축시", current_shijin=1,
     )
     encounter = state.combat_encounters[0].model_copy(update={"current_actor_id": "npc-a"})
     state = GameState.model_validate({**state.model_dump(), "combat_encounters": [encounter.model_dump()]})
@@ -758,7 +758,7 @@ def test_active_defense_reduces_damage_and_expires_after_declared_hits():
         state, action_id="npc-attack", encounter_id="fight-1", actor_id="npc-a", target_id="player",
         martial_art_id="art-sword-npc", technique_id="tech-slash-npc", hit_roll=100, critical_roll=100,
         evasion_selected=False, evasion_roll=None, event_id="event-npc-attack",
-        occurred_at="서기 900년 1월 1일 축시", current_shijin=1,
+        occurred_at="서기 900년 1월 2일 축시", current_shijin=1,
     )
     assert result.combat_encounters[0].active_defenses["player"]["attacks_remaining"] == 1
     assert result.player.hp > 0
@@ -807,7 +807,7 @@ def test_one_player_against_two_npcs_resolves_individual_turns_until_enemy_side_
         side_by_participant={
             "player": "player-side", "npc-a": "opponent-side", "npc-b": "opponent-side",
         },
-        location_id="yard", occurred_at="서기 900년 1월 1일 축시", current_shijin=1,
+        location_id="yard", occurred_at="서기 900년 1월 2일 축시", current_shijin=1,
     )
 
     def act(current, action_id, event_id, actor_id, target_id):
@@ -817,7 +817,7 @@ def test_one_player_against_two_npcs_resolves_individual_turns_until_enemy_side_
             martial_art_id=f"art-sword-{actor_id}",
             technique_id=f"tech-slash-{actor_id}",
             hit_roll=100, critical_roll=100, evasion_selected=False, evasion_roll=None,
-            event_id=event_id, occurred_at="서기 900년 1월 1일 축시", current_shijin=1,
+            event_id=event_id, occurred_at="서기 900년 1월 2일 축시", current_shijin=1,
         )
 
     state = act(state, "action-player-a", "event-player-a", "player", "npc-a")
