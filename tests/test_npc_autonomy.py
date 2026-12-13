@@ -4238,7 +4238,7 @@ def npc_hostility_state(*, hostility=85, grudge=10, location_a="inn", location_b
         target_id="npc-b",
         hostility=hostility,
         grudge=grudge,
-        cause_event_id=cause_id,
+        cause_event_id=cause_id if source_event else None,
     )
     return GameState(
         npcs=[first, second],
