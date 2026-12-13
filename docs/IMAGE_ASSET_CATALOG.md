@@ -126,3 +126,22 @@
 ### 400~500개 목표를 위한 수량 관리
 
 현재까지 문서에 기록된 기존 후보 레코드는 38개였으며, 이번 3차 추가분은 7개의 신규 원본/레코드 후보와 1개의 중복 연결 레코드를 포함한다. 실제 중복 제거 후의 고유 후보 수는 별도 검증해야 한다. 400개 목표 달성 여부는 검색 결과 건수가 아니라 각 원본 페이지와 라이선스 식별이 완료된 고유 자료로만 판정한다. 실제 바이너리 다운로드와 게임 적용 수량은 후보 수와 별도 집계한다.
+
+
+## 확장 수집 후보 — 4차 추가분
+
+| 임시 분류 | 작품 | 출처 | 확인된 권리 상태 | 적합도·처리 |
+|---|---|---|---|---|
+| 여성 인물 보충 | Madame Xian (冼夫人) | https://commons.wikimedia.org/wiki/File:Madame_Xian.jpg | Commons에 중국 저작권 만료 Public Domain 표시, 작가 불명 | 단독 여성 역사 인물 초상. W-03/W-07/W-22의 현대 웹툰풍과 다르며 저해상도(181×288)라 참고용 |
+| 여성 인물 보충 | Lady Zhen, Qing dynasty portrait | https://commons.wikimedia.org/wiki/File:Lady_Zhen_Qing_dynasty_portrait.jpg | Commons에 Public Domain Mark 표시, 저작자·원출처 설명이 제한적 | 삼국지 인물 초상. 고전 채색화/판화풍 보충 후보 |
+| 여성 인물 보충 | Portrait of Lady Gouyi (趙婕妤) | https://commons.wikimedia.org/wiki/File:Gou_yi_fu_ren.jpg | 청대 《百美新詠》 삽화로 기록, 원본 페이지 라이선스 세부 재확인 필요 | 단독 여성 초상. 권리 재확인 전 게임 적용 보류 |
+| 여성 인물/복식 참고 | Ladies of Imperial Chinese Court | https://commons.wikimedia.org/wiki/File:Ladies_of_Imperial_Chinese_Court.jpg | Commons에 Public Domain 표시, 작가 불명·사진 스캔 | 청말 만주족 복식 2인 장면. 단독 NPC 초상화가 아닌 복식 참고용 |
+| 남성 인물 보충 | A Ming officer | https://commons.wikimedia.org/wiki/File:A_Ming_officer.jpg | 2D 역사화 재현, Commons Public Domain 표시 | 명대 관복을 입은 단독 남성 초상, 2,075×3,652. M-11/M-12의 복식·실루엣 참고용 |
+| 남성 인물 보충 | Ming dynasty man | https://commons.wikimedia.org/wiki/File:Ming_dynasty_man.jpg | Commons structured data에 Public Domain 표시 | 명대 남성 초상. 403×556으로 저해상도 보충 후보 |
+| 노년 인물 보충 | Emperor Qianlong in Old Age | https://commons.wikimedia.org/wiki/File:乾隆皇帝老年肖像.jpg | Commons에 2D 역사화 Public Domain 표시, 원출처 웹사이트 | 노년 황제의 얼굴·관복 참고. E-01/E-03/E-04처럼 다양한 원로상 확장용 |
+| 노년 인물 보충 | He Changling (賀長齡) | https://commons.wikimedia.org/wiki/File:賀長齡.jpg | 청광서 7년 간행 자료, Public Domain 표시 | 청대 학자·관료 초상. 노년 학자형 후보, 고전 초상화풍 |
+| 남성 인물 보충 | Wang Yanzheng | https://commons.wikimedia.org/wiki/File:Wang_Yanzheng.jpg | 명대 초상화 재현, Public Domain 표시 | 역사적 남성 인물 초상. 낮은 해상도(307×438)로 보충 참고용 |
+| 무공 도해 | Chinese martial arts form: The Nine Ghosts Draw Their Sabres | https://wellcomecollection.org/works/smw6wmza | Wellcome Collection CC BY 4.0, 원본·출처·라이선스 표시 조건 | SKL 계열의 검/도 동작 도해. 상업적 이용 허용 |
+| 무공 도해 | Chinese martial arts form: Crouching Tiger Pounces on Prey | https://wellcomecollection.org/works/nru565hk | Wellcome Collection 페이지의 라이선스 표기 및 이미지별 다운로드 조건 적용 전 재확인 | 웅크린 뒤 도약하는 자세 도해. 동작 흐름 참고용, 권리 확인 전 적용 보류 |
+
+이번 묶음의 남성·여성·노년 초상은 과거 선택한 현대 웹툰풍 예시와 동일한 화풍이 아니다. 후보 수를 넓히기 위한 역사 삽화 보충군이며, 정본 NPC의 고정 이미지로 자동 배정하지 않는다. 장소와 단독 무기 이미지는 이번 검색에서 스타일·권리 기준을 함께 만족하는 신규 개별 원본을 충분히 확인하지 못해 억지로 추가하지 않았다.
