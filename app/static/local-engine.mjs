@@ -86,7 +86,24 @@ export class LocalGameEngine {
 
   async importSave(fileText) {
     if (!this.metadata) throw new Error("Initialize the local engine before importing a save");
-    const record = await decodeLocalSave(fileText, this.metadata);
+    let record;
+    try {
+      record = await decodeLocalSave(fileText, this.metadata);
+    } catch (error) {
+      if (error?.message !== "Save file was created for different canonical rules or world data") throw error;
+      let archiveKey;
+      try {
+        archiveKey = await this.saveStore.archive(fileText);
+      } catch (archiveError) {
+        throw new Error(`${error.message} (원본 보관 실패: ${archiveError.message})`, { cause: error });
+      }
+      const archivedError = new Error(
+        `${error.message}. 기존 캠페인은 변경하지 않았으며, 가져온 원본은 이 기기의 보관 영역에 저장했습니다.`
+      );
+      archivedError.name = "CanonicalSaveMismatchError";
+      archivedError.archiveKey = archiveKey;
+      throw archivedError;
+    }
     const previous = await this.saveStore.load();
     const snapshot = await this.request({ action: "import_save", record });
     try {
