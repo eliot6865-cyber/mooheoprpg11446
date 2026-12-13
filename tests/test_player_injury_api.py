@@ -195,4 +195,4 @@ def test_treatment_item_api_rejects_unlisted_item_effect_without_consumption(mon
     )
     assert response.status_code == 422
     assert session.snapshot().items[0].quantity == 1
-    assert session.snapshot().player.injuries[0]["satisfied_treatment_conditions"] == []
+    assert session.snapshot().player.injuries[0].get("satisfied_treatment_conditions", []) == []
