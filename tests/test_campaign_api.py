@@ -281,23 +281,23 @@ def test_character_preview_ui_exposes_server_roll_and_shared_result_renderer():
     assert script.status_code == 200
     assert 'id="campaign-create-card"' in page.text
     assert 'id="advance-world-time"' in page.text
-    assert "/api/v1/player/actions/advance-time" in script.text
+    assert "window.localGameEngine.advanceTime(1, expectedWorldTick)" in script.text
     assert 'id="player-recovery-form"' in page.text
-    assert "/api/v1/player/actions/recover" in script.text
+    assert 'runAction("recover"' in script.text
     assert 'id="campaign-create-form"' in page.text
-    assert "/api/v1/character-creation/draft" in script.text
-    assert "/api/v1/character-creation/draft/reroll" in script.text
-    assert "/api/v1/character-creation/confirm" in script.text
+    assert "window.localGameEngine.createDraft(" in script.text
+    assert "window.localGameEngine.reroll(" in script.text
+    assert "window.localGameEngine.confirm(" in script.text
     assert "캐릭터 생성 완료" in script.text
-    assert "SQLite 자동 저장" in page.text
-    assert "서버 재시작 후 복원은" in page.text
+    assert "이 기기의 브라우저 저장소에 자동 저장" in page.text
+    assert "서버 계정이나 클라우드 동기화는 사용하지 않습니다." in page.text
     assert 'id="random-character-roll"' in page.text
     assert 'id="character-roll-preview-form"' in page.text
     assert "const renderCharacterPreview" in script.text
     assert "renderCharacterPreview(payload.preview, true)" in script.text
     assert "renderCharacterPreview(result)" in script.text
-    assert "/api/v1/character/roll-preview/random" in script.text
-    assert "/api/v1/character/roll-preview" in script.text
+    assert "window.localGameEngine.randomCharacterRollPreview(" in script.text
+    assert "window.localGameEngine.previewCharacterRolls(payload)" in script.text
 
 
 def test_character_preview_reports_resolved_initial_hp_and_mp():
@@ -653,10 +653,10 @@ def test_player_travel_panel_exposes_destination_and_stop_controls():
     assert 'id="player-travel-controls"' in page.text
     assert 'id="player-travel-form"' in page.text
     assert 'id="player-travel-stop"' in page.text
-    assert "/api/v1/player/actions/opportunities/${action}" in script.text
+    assert "runAction(action, {" in script.text
     assert 'name="opportunity_action" value="acquire"' in page.text
-    assert "/api/v1/player/actions/travel/start" in script.text
-    assert "/api/v1/player/actions/travel/stop" in script.text
+    assert 'runAction("travel_start"' in script.text
+    assert 'runAction("travel_stop"' in script.text
     assert "expected_world_tick" in script.text
     assert "destination_location_id" in script.text
 
@@ -984,8 +984,8 @@ def test_quest_item_reward_claim_ui_is_connected_and_does_not_accept_reward_valu
     assert page.status_code == 200
     assert 'id="quest-claim-form"' in page.text
     assert "정본 물품 보상 수령" in page.text
-    assert "/api/v1/player/actions/claim-quest-item-reward" in script.text
-    assert 'body: JSON.stringify({ quest_id: questId, expected_world_tick: expectedWorldTick })' in script.text
+    assert 'runAction("claim_quest_item_reward"' in script.text
+    assert "expected_world_tick: playerReadModel.dashboard.world_clock.tick" in script.text
 
 
 def test_authenticated_player_completes_quest_only_from_actor_scoped_evidence(monkeypatch):
