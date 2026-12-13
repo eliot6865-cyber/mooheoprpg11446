@@ -17,7 +17,7 @@ jobs:
   pytest:
     name: Run test suite
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - name: Check out selected revision
         run: |
@@ -44,6 +44,13 @@ jobs:
       - name: Check game engine in Pyodide
         run: |
           PYODIDE_PACKAGE_DIR="$RUNNER_TEMP/pyodide-smoke/node_modules/pyodide" node tests/pyodide_runtime_smoke.mjs
+
+      - name: Check real browser Worker and IndexedDB
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser-smoke" --no-save --no-package-lock playwright@1.58.2
+          export PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/playwright-browsers"
+          "$RUNNER_TEMP/browser-smoke/node_modules/.bin/playwright" install --with-deps chromium
+          PLAYWRIGHT_PACKAGE_DIR="$RUNNER_TEMP/browser-smoke/node_modules/playwright" node tests/browser_worker_smoke.mjs
 
       - name: Install project and test dependencies
         run: |

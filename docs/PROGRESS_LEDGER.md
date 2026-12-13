@@ -1062,3 +1062,11 @@
 - IndexedDB 활성 저장본 자동 저장 및 재실행 복원 경로, 버전이 지정된 파일 envelope와 체크섬 검사, 잘못된 파일의 활성 세션 교체 거부를 구현했다.
 - 검증: GitHub Actions run `49069628443`, commit `ba4d1882703b174786f7b8dcd7b06384762c6578`: **1,212 passed / 0 failed**. Pyodide smoke, local save format, fake IndexedDB reopen, JavaScript syntax, Docker build 및 container `/health` 통과.
 - 이 수치는 기존 10단계의 공식 진행률을 변경하지 않는다. 새 통합 WBS의 패키지 범위와 가중치 감사가 아직 끝나지 않았다. 실제 브라우저 Worker, 29개 UI/행동 연결, iOS Safari/모바일, 파일 기기 간 이전, 전체 오프라인 정지 종단 검증은 남아 있다.
+
+
+## 2026-12-13 Chromium 실제 브라우저 Worker 검증 추가
+
+- 기존 Node/Emscripten smoke에 더해 Playwright Chromium 기반 브라우저 종단 테스트를 추가했다.
+- 검증 범위: 실제 module Worker 실행, Pyodide CDN 및 56개 Python 소스 적재, 기존 캐릭터 생성/정본 초기 세계 구성, IndexedDB 자동 저장, 세이브 파일 정상 왕복, 변조 파일 거부, 새 Worker에서 저장본 복원.
+- CI에 Playwright Chromium 설치 및 브라우저 smoke 단계를 추가했다. Playwright는 CI 임시 디렉터리에서만 설치하며 게임 배포 런타임 의존성으로 추가하지 않는다.
+- 이 커밋 시점에는 CI 실행 전이므로 브라우저 검증은 **구현/실행 대기**로 기록한다. 통과 전에는 실제 브라우저 Worker 검증 완료로 계산하지 않는다. iOS Safari, 다른 모바일 브라우저, 29개 UI 전체 연결은 여전히 미완료다.

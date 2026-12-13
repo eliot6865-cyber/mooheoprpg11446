@@ -1,0 +1,126 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { rm, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import net from "node:net";
+
+const packageDirectory = process.env.PLAYWRIGHT_PACKAGE_DIR;
+if (!packageDirectory) throw new Error("PLAYWRIGHT_PACKAGE_DIR is required");
+const { chromium } = await import(pathToFileURL(path.join(packageDirectory, "index.mjs")).href);
+
+async function reservePort() {
+  const server = net.createServer();
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const port = server.address().port;
+  await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+  return port;
+}
+
+const port = await reservePort();
+const fixtureName = "__local_worker_smoke__.html";
+const fixturePath = path.resolve("app/static", fixtureName);
+const fixture = `<!doctype html>
+<meta charset="utf-8">
+<title>Local worker smoke</title>
+<body>
+<script type="module">
+  import { LocalGameEngine } from "./local-engine.mjs";
+  const report = (status, details = {}) => {
+    window.__workerSmoke = { status, ...details };
+    document.body.dataset.status = status;
+  };
+  let engine;
+  try {
+    engine = new LocalGameEngine();
+    const initialized = await engine.initialize();
+    if (!initialized.starting_backgrounds?.length) throw new Error("No canonical starting backgrounds loaded");
+    const background = initialized.starting_backgrounds[0];
+    const tick = initialized.snapshot.state.world_tick_shijin;
+    const draft = await engine.createDraft({
+      background_id: background.background_id,
+      name: "브라우저 Worker 검증인",
+      age: 20,
+      gender: "남성",
+      expected_world_tick: tick
+    });
+    if (!draft.state.character_creation_draft) throw new Error("Character draft was not created");
+    const confirmed = await engine.confirm(draft.state.world_tick_shijin);
+    if (confirmed.state.player?.name !== "브라우저 Worker 검증인") {
+      throw new Error("Canonical campaign was not initialized");
+    }
+    const saveText = await engine.exportSave();
+    const imported = await engine.importSave(saveText);
+    if (imported.state.player?.name !== "브라우저 Worker 검증인") {
+      throw new Error("Valid save file did not round-trip");
+    }
+    const tampered = JSON.parse(saveText);
+    tampered.record.state.player.name = "변조된 이름";
+    let tamperRejected = false;
+    try { await engine.importSave(JSON.stringify(tampered)); }
+    catch (_error) { tamperRejected = true; }
+    if (!tamperRejected) throw new Error("Tampered save was accepted");
+    const beforeRestart = await engine.snapshot();
+    if (beforeRestart.state.player?.name !== "브라우저 Worker 검증인") {
+      throw new Error("Rejected import changed the active session");
+    }
+    engine.terminate();
+    await new Promise(resolve => setTimeout(resolve, 50));
+    engine = new LocalGameEngine();
+    const resumed = await engine.initialize();
+    if (!resumed.resumed || resumed.snapshot.state.player?.name !== "브라우저 Worker 검증인") {
+      throw new Error("IndexedDB save did not restore in a fresh Worker");
+    }
+    report("passed", {
+      resumed: resumed.resumed,
+      background: background.background_id,
+      worldTick: resumed.snapshot.state.world_tick_shijin,
+      tamperRejected,
+      playerName: resumed.snapshot.state.player.name
+    });
+  } catch (error) {
+    report("failed", { error: error?.stack || String(error) });
+  } finally {
+    engine?.terminate();
+  }
+</script>
+</body>`;
+let browser;
+let server;
+try {
+  await writeFile(fixturePath, fixture, { flag: "wx" });
+  server = spawn("python3", ["-m", "http.server", String(port), "--bind", "127.0.0.1"], {
+    cwd: path.resolve("app"),
+    stdio: "ignore"
+  });
+  const baseUrl = `http://127.0.0.1:${port}`;
+  let ready = false;
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    try {
+      const response = await fetch(baseUrl);
+      if (response.ok) { ready = true; break; }
+    } catch (_error) {}
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  assert.equal(ready, true, "Static test server did not start");
+  browser = await chromium.launch({ headless: true });
+  const page = await browser.newPage();
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
+  await page.goto(`${baseUrl}/static/${fixtureName}`, { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(
+    () => window.__workerSmoke?.status === "passed" || window.__workerSmoke?.status === "failed",
+    null,
+    { timeout: 240_000 }
+  );
+  const result = await page.evaluate(() => window.__workerSmoke);
+  assert.equal(result.status, "passed", result.error || "Browser Worker smoke failed");
+  assert.deepEqual(pageErrors, [], "Browser page raised an uncaught error");
+  console.log("Browser Worker + IndexedDB smoke passed:", JSON.stringify(result));
+} finally {
+  await browser?.close();
+  server?.kill("SIGTERM");
+  await rm(fixturePath, { force: true });
+}

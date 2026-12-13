@@ -121,3 +121,12 @@
 - 로컬 저장 레코드는 `validation_result="미검증"`으로 유지한다. 외부 서버 검증이나 서명을 받은 것처럼 표시하지 않는다. 서버의 기존 외부 검증 저장 복원 규칙과 로컬 전용 복원 규칙을 분리한다.
 - CI run `49069628443`, commit `ba4d1882703b174786f7b8dcd7b06384762c6578`: **1,212 passed / 0 failed**. Pyodide WASM 캠페인 생성/초기 세계/세계 시계/로컬 SaveRecord 왕복, 세이브 파일 체크섬 테스트, IndexedDB 닫기·재열기 테스트, JS 구문, Docker build 및 컨테이너 `/health` smoke 통과.
 - 현재는 Worker/저장 기반층과 첫 캠페인 생성 경로의 기술 검증 단계다. 기존 29개 패널/모든 행동 UI는 아직 Worker에 연결되지 않았고, 실제 브라우저 Worker·iOS Safari/모바일 종단 검증도 남아 있다. 따라서 서버/Kakao 경로를 제거하지 않았으며 `playable_beta=false` 유지. 새 통합 WBS는 패키지별 감사 전이므로 공식 진행률을 변경하지 않는다.
+
+
+## 2026-12-13 실제 브라우저 Worker 종단 검증 추가
+
+- `tests/browser_worker_smoke.mjs`를 추가해 Chromium의 실제 브라우저 환경에서 정적 자산 제공, module Worker 기동, Pyodide CDN 적재, 기존 Python 엔진/정본 배경 목록 로드를 검증한다.
+- 브라우저 테스트는 기존 캐릭터 생성 초안과 캠페인 확정 경로를 실행하고, 로컬 세이브 파일 왕복·변조 파일 거부·거부 후 활성 상태 보존을 확인한다.
+- Worker를 종료한 뒤 새 Worker를 생성해 동일 브라우저 IndexedDB의 저장본이 복원되는지도 검증한다.
+- CI는 Playwright Chromium을 임시 runner 경로에 설치해 테스트하며 프로젝트 의존성이나 게임 런타임에 Playwright를 포함하지 않는다. 유료 서비스나 외부 상시 서버를 추가하지 않는다.
+- 이 테스트는 Chromium 기준 기술 검증이며 iOS Safari/모바일 전체 호환성이나 29개 UI 연결을 완료로 의미하지 않는다.
