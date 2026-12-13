@@ -364,3 +364,34 @@ button:disabled, input:disabled, select:disabled, textarea:disabled {
   .readable-field, .readable-item, .game-resource, .game-summary-item,
   .game-stat, .preview-card { border-width:2px; }
 }
+
+/* Game navigation hierarchy and information density */
+.panel-navigation { display:flex; flex-direction:column; gap:14px; }
+.panel-group { display:grid; gap:4px; padding:0 0 10px; border-bottom:1px solid rgba(131,148,169,.22); }
+.panel-group-title { margin:0 8px 5px; color:#e4bd79; font-size:11px; letter-spacing:.08em; font-weight:800; }
+.panel-link { border-radius:8px; min-height:40px; padding:9px 12px; }
+.panel-link[aria-pressed="true"] { box-shadow:inset 3px 0 0 #e4bd79; }
+.readable-list { grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr)); align-items:start; }
+.readable-item { display:flex; flex-direction:column; gap:8px; padding:16px; }
+.readable-item h4 { margin:0 0 4px; padding-bottom:10px; border-bottom:1px solid rgba(131,148,169,.25); }
+.readable-item .readable-nested { margin:0; }
+.readable-item .readable-fields { grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:8px; }
+.readable-item .readable-field { min-height:0; padding:10px 12px; background:rgba(12,18,27,.42); }
+.readable-label { font-size:11px; letter-spacing:.02em; }
+.readable-value { line-height:1.55; overflow-wrap:anywhere; }
+.readable-id-field { grid-column:1/-1; padding:7px 10px !important; border-style:dashed !important; background:rgba(10,14,21,.25) !important; }
+.readable-id-field .readable-label { margin-bottom:3px; color:#9eacbd; }
+.readable-id-field .readable-value { color:#aeb9c7; font-size:11px; font-weight:500; }
+.game-context-image { position:relative; width:100%; margin:0 0 18px; overflow:hidden; border:1px solid #536174; border-radius:14px; background:#1b2430; }
+.game-context-image img { display:block; width:100%; max-height:310px; object-fit:cover; }
+.game-context-image figcaption { padding:8px 12px; color:#c3ccd8; font-size:11px; line-height:1.5; }
+.game-context-image a { color:#ffe2ae; text-decoration:underline; }
+.game-context-image-fallback { margin:0 0 12px; color:#aeb9c7; font-size:12px; }
+@media(max-width:760px) {
+ .panel-navigation { display:grid; grid-template-columns:1fr; gap:12px; }
+ .panel-group { grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px; }
+ .panel-group-title { grid-column:1/-1; }
+ .panel-link { min-width:0; text-align:left; font-size:12px; }
+ .readable-list { grid-template-columns:1fr; }
+ .game-context-image img { max-height:220px; }
+}
