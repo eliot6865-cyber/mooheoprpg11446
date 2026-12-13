@@ -2,7 +2,7 @@
 
 from fastapi.testclient import TestClient
 
-from app.domain.models import CharacterRecord, GameState, ItemRecord
+from app.domain.models import CharacterRecord, EventRecord, GameState, ItemRecord
 from app.main import app
 from app.services.session import GameSession
 
@@ -121,8 +121,21 @@ def test_treatment_item_api_consumes_only_declared_item_and_records_condition(mo
         holder_id="player",
         current_location="clinic",
         effect={"treatment_conditions": ["지혈 처치"]},
+        acquisition_event_id="herb-1:acquired",
     )
-    session.apply(lambda state: state.model_copy(update={"items": [item]}), expected_world_tick=0)
+    acquisition = EventRecord(
+        event_id="herb-1:acquired",
+        occurred_at="900-01-01T23:00",
+        location="clinic",
+        cause="약재 획득",
+        related_entities=["player", "herb-1"],
+        actor_id="player",
+        event_type="물품 획득",
+        result="지혈 약재 획득",
+    )
+    session.apply(lambda state: state.model_copy(update={
+        "items": [item], "events": [*state.events, acquisition],
+    }), expected_world_tick=0)
     monkeypatch.setattr("app.main.get_authenticated_game_session", lambda request: session)
 
     response = client.post(
@@ -154,8 +167,21 @@ def test_treatment_item_api_rejects_unlisted_item_effect_without_consumption(mon
         holder_id="player",
         current_location="clinic",
         effect={"treatment_conditions": ["내상 진찰"]},
+        acquisition_event_id="wrong-herb:acquired",
     )
-    session.apply(lambda state: state.model_copy(update={"items": [item]}), expected_world_tick=0)
+    acquisition = EventRecord(
+        event_id="wrong-herb:acquired",
+        occurred_at="900-01-01T23:00",
+        location="clinic",
+        cause="약재 획득",
+        related_entities=["player", "wrong-herb"],
+        actor_id="player",
+        event_type="물품 획득",
+        result="일반 약초 획득",
+    )
+    session.apply(lambda state: state.model_copy(update={
+        "items": [item], "events": [*state.events, acquisition],
+    }), expected_world_tick=0)
     monkeypatch.setattr("app.main.get_authenticated_game_session", lambda request: session)
 
     response = client.post(
