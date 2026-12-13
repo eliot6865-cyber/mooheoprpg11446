@@ -110,7 +110,7 @@ def test_game_art_search_uses_approved_wuxia_webtoon_directions():
     assert "CC BY-ND" not in script
     assert "wuxia-rpg-item-image-v8:" in script
     assert "wuxia-rpg-character-image-v5:" in script
-    assert "wuxia-rpg-context-image-v7:" in script
+    assert "wuxia-rpg-context-image-v8:" in script
 
 
 def test_ui_exposes_server_loaded_starting_background_selector():
@@ -394,3 +394,19 @@ def test_first_launch_can_restore_external_save_without_creating_a_new_character
     assert "window.localGameEngine.importSave(await file.text())" in script
     assert "외부 세이브 파일에서 플레이 상태 복원됨" in script
     assert "세이브 파일의 형식·체크섬·정본 버전을 확인하고 있습니다..." in script
+
+
+def test_context_illustrations_match_their_canonical_game_panels():
+    script = client.get("/static/app.js").text
+    assert '0: "Chinese wuxia webtoon game background art lively ancient village street wooden shops market illustration"' in script
+    assert '2: "Chinese wuxia illustrated traditional medicine clinic apothecary interior' in script
+    assert '3: "Chinese martial arts manual hand drawn illustrated sequence diagram' in script
+    assert '6: "Chinese wuxia manhua lively ancient Chinese street' in script
+    assert '11: "Chinese wuxia duel scene hand drawn manhua panel' in script
+    assert '13: "ancient Chinese jianghu mission notice board public quest postings' in script
+    assert '19: "Chinese wuxia mountain pass travel road 2D illustrated background' in script
+    assert '23: "traditional Chinese blacksmith workshop sword forging manhua background' in script
+    assert '25: "Chinese wuxia hidden mountain temple secret realm cave entrance' in script
+    assert "const topic = imageTopics[index];" in script
+    assert "if (!topic) return;" in script
+    assert "wuxia-rpg-context-image-v8:" in script
