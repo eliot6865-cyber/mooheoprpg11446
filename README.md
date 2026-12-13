@@ -18,6 +18,15 @@
 
 최근 승인된 확장 규칙은 [승인 규칙 추가 명세](docs/APPROVED_RULES_ADDENDUM_2026-12-11.md)에, 이전 대화/통합 규칙 자료와 대조한 누락 감사는 [기능 누락 감사](docs/audits/LEGACY_FEATURE_GAP_AUDIT.md)에 기록한다.
 
+## 로컬 실행 전환
+
+베타 목표는 계정·서버 저장 중심 구조가 아니라 기기 로컬 실행과 수동 세이브 파일 이전 방식이다. 기존 게임 규칙과 서비스 로직은 대체 구현 및 동등성 테스트가 끝나기 전까지 삭제하지 않는다.
+
+- 통합 10단계 실행 기준: [로컬 전환 실행 계획](docs/LOCAL_MIGRATION_EXECUTION_PLAN.md)
+- 브라우저 Python/WASM 호환성 조사: [로컬 런타임 호환성 감사](docs/LOCAL_RUNTIME_COMPATIBILITY_AUDIT.md)
+- 진행률은 [진행 원장](docs/PROGRESS_LEDGER.md)의 새 통합 WBS를 기준으로 재감사한다. 기존 서버 중심 91.0%는 역사적 수치이며 새 기준의 공식 진행률이 아니다.
+- Pyodide 실행 가능성은 자동화된 기술 검증 중이며, 검증이 끝나기 전 최종 런타임으로 확정하지 않는다.
+
 ## 로컬 실행
 
 Python 3.11 이상:
