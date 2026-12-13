@@ -44,7 +44,7 @@ def main() -> None:
             f'="./static/{asset}"',
             f"index asset {asset}",
         )
-    if "/static/" in index:
+    if 'href="/static/' in index or 'src="/static/' in index:
         raise RuntimeError("Static index still contains an origin-root asset path")
     (OUTPUT / "index.html").write_text(index, encoding="utf-8")
 
