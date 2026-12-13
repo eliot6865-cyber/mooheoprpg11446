@@ -51,6 +51,71 @@ def test_world_time_advance_generates_canonical_timestamps_and_persists_last_clo
     assert updated.world_state["last_known_shijin"] == 2
 
 
+def test_world_clock_applies_only_explicit_active_injury_hp_mp_effects():
+    state = GameState(
+        player=CharacterRecord(
+            character_id="player",
+            name="주인공",
+            hp=10,
+            max_hp=20,
+            mp=8,
+            max_mp=10,
+            injuries=[
+                {
+                    "injury_id": "bleeding",
+                    "name": "출혈성 몸통 부상",
+                    "severity": "중상",
+                    "body_part": "몸통",
+                    "effects": {"hp_per_shijin": -3, "mp_per_shijin": -1},
+                    "status": "진행중",
+                },
+                {
+                    "injury_id": "recovered-injury",
+                    "name": "회복한 부상",
+                    "severity": "경미",
+                    "effects": {"hp_per_shijin": -8},
+                    "status": "회복",
+                },
+            ],
+        ),
+    )
+    updated = advance_world_time_on_canonical_calendar(
+        state,
+        elapsed_shijin=2,
+        world_preconditions_by_tick={},
+    )
+    assert updated.player.hp == 4
+    assert updated.player.mp == 6
+    assert updated.player.injuries[0]["status"] == "진행중"
+    assert updated.player.injuries[1]["status"] == "회복"
+    events = [event for event in updated.events if event.event_type == "부상 효과"]
+    assert len(events) == 2
+    assert events[0].conditions["hp_delta"] == -3
+    assert events[0].conditions["mp_delta"] == -1
+    assert events[1].occurred_at == "서기 900년 1월 2일 축시"
+
+
+def test_world_clock_rejects_positive_or_noninteger_injury_tick_effects():
+    state = GameState(
+        player=CharacterRecord(
+            character_id="player",
+            name="주인공",
+            hp=10,
+            max_hp=20,
+            injuries=[{
+                "injury_id": "invalid-injury",
+                "name": "잘못된 부상 효과",
+                "severity": "경미",
+                "effects": {"hp_per_shijin": 1},
+            }],
+        ),
+    )
+    with pytest.raises(ValueError, match="non-positive integer"):
+        advance_world_time_on_canonical_calendar(
+            state, elapsed_shijin=1, world_preconditions_by_tick={},
+        )
+
+
 def test_zero_elapsed_world_clock_does_not_mutate_state():
     state = GameState(world_state={"weather": "맑음"})
     assert advance_world_time_on_canonical_calendar(
