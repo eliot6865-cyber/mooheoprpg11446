@@ -300,6 +300,16 @@
           </form>
           <p id="currency-gift-result" class="pending-footnote" role="status">잔액과 원장은 서버에서 검증·갱신됩니다.</p>
         </div>
+        <div id="inventory-transfer-controls" class="preview-card" hidden>
+          <h4>물품 증여</h4>
+          <p>현재 주인공이 소유하고 직접 보유하며 같은 장소에 있는 물품의 전체 수량만 다른 NPC에게 증여합니다. 분할·원격 이전·타인 소유 물품 이전은 지원하지 않습니다.</p>
+          <form id="inventory-transfer-form">
+            <label>증여할 물품 <select id="inventory-transfer-item" name="item_id" required></select></label>
+            <label>받는 NPC ID <input id="inventory-transfer-recipient" name="recipient_id" type="text" minlength="1" maxlength="128" required></label>
+            <button type="submit" class="preview-submit">물품 전체 수량 증여</button>
+          </form>
+          <p id="inventory-transfer-result" class="pending-footnote" role="status">서버에서 소유권·보유권·현재 위치를 확인합니다.</p>
+        </div>
         <div id="quest-claim-controls" class="preview-card" hidden>
           <h4>퀘스트 보상 수령</h4>
           <p>이미 정본 판정으로 완료된 퀘스트만 가능합니다. 보상 종류·수량·물품 ID·수령 위치는 서버가 정본 기록과 현재 상태에서 결정합니다.</p>
