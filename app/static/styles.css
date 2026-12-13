@@ -561,3 +561,20 @@ h1,h2,h3,h4,.panel-title,.menu-section-title,.game-title { font-family:"Noto Ser
   font-size: 22px;
   text-align: center;
 }
+
+
+/* Once the character enters the world, hide developer-console chrome. */
+body.game-active .breadcrumb,
+body.game-active #panel-number,
+body.game-active .read-only-tag,
+body.game-active .main-footer,
+body.game-active .connection-state,
+body.game-active .account-controls {
+  display: none !important;
+}
+body.game-active .panel-heading {
+  margin-top: 8px;
+}
+body.game-active .panel-heading h2 {
+  font-size: clamp(28px, 3vw, 38px);
+}
