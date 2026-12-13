@@ -6,12 +6,16 @@ function canonicalJson(value) {
     if (typeof value === "number" && !Number.isFinite(value)) {
       throw new TypeError("Save data contains a non-finite number");
     }
-    return JSON.stringify(value);
+    if (value === undefined) return "null";
+    const encoded = JSON.stringify(value);
+    if (encoded === undefined) throw new TypeError("Save data contains an unsupported value");
+    return encoded;
   }
   if (Array.isArray(value)) {
-    return `[${value.map(canonicalJson).join(",")}]`;
+    return `[${value.map(item => item === undefined ? "null" : canonicalJson(item)).join(",")}]`;
   }
-  const entries = Object.keys(value).sort().map(key =>
+  // Match JSON.stringify semantics: undefined object properties are omitted.
+  const entries = Object.keys(value).filter(key => value[key] !== undefined).sort().map(key =>
     `${JSON.stringify(key)}:${canonicalJson(value[key])}`
   );
   return `{${entries.join(",")}}`;
