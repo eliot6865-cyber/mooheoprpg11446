@@ -36,7 +36,7 @@
     }
     if (!enginePromise) {
       enginePromise = (async function () {
-        report("기기 내 무협 GM 모델을 준비하고 있습니다. 최초 실행 시 약 447MB 모델을 다운로드합니다.");
+        report("기기 내 무협 GM 모델을 준비하고 있습니다. 최초 실행 시 약 447MB 모델을 다운로드하며, 이후에는 브라우저 캐시를 재사용합니다.");
         report("이 기기의 WebGPU 어댑터를 확인하고 있습니다...");
         const adapter = await navigator.gpu.requestAdapter();
         if (!adapter) {
