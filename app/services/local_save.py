@@ -6,6 +6,7 @@ corruption but is not an external signature or anti-cheat attestation.
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import re
 from uuid import uuid4
 
 from app.domain.calendar import format_world_datetime
@@ -33,6 +34,8 @@ def create_local_save_record(
     ):
         if not isinstance(value, str) or not value.strip():
             raise ValueError(f"{name} must be a non-empty string")
+    if not re.fullmatch(r"sha256:[0-9a-f]{64}", rules_hash):
+        raise ValueError("rules_hash must be a lowercase SHA-256 digest")
     if isinstance(save_version, bool) or not isinstance(save_version, int) or save_version < 1:
         raise ValueError("save_version must be a positive integer")
     identifier = save_id or str(uuid4())
@@ -75,6 +78,10 @@ def restore_local_save_record(
     ):
         if not isinstance(expected, str) or not expected.strip():
             raise ValueError(f"{name} must be a non-empty string")
+    if not re.fullmatch(r"sha256:[0-9a-f]{64}", expected_rules_hash):
+        raise ValueError("expected_rules_hash must be a lowercase SHA-256 digest")
+    if record.save_version < 1:
+        raise ValueError("local save version must be positive")
     if record.rule_version != expected_rule_version:
         raise ValueError("local save rule version does not match the active rules")
     if record.world_version != expected_world_version:
