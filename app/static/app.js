@@ -228,86 +228,42 @@
 
   async function renderSavePanel() {
     const requestId = ++savePanelRequest;
-    playerDataDescription.textContent = "인증된 계정의 저장 메타데이터만 표시합니다. 검증 통과 저장본만 활성화하거나 롤백할 수 있습니다.";
-    playerDataContent.textContent = "계정별 저장본 목록을 불러오는 중...";
-    try {
-      const response = await fetch("/api/v1/player/saves", {
-        headers: { Accept: "application/json" },
-        credentials: "same-origin"
-      });
-      const result = await response.json();
-      if (requestId !== savePanelRequest || currentPanelIndex !== 16) return;
-      if (!response.ok) {
-        throw new Error(typeof result.detail === "string" ? result.detail : JSON.stringify(result.detail));
-      }
-      playerDataContent.replaceChildren();
-      const status = document.createElement("p");
-      status.textContent = result.activation_available
-        ? "검증 규칙이 연결되어 있습니다. 저장본의 검증 상태를 확인한 뒤 작업할 수 있습니다."
-        : (result.activation_blocker || "검증 규칙 설정이 필요합니다.");
-      playerDataContent.append(status);
-      const saves = Array.isArray(result.saves) ? result.saves : [];
-      if (saves.length === 0) {
-        const empty = document.createElement("p");
-        empty.textContent = "저장본이 없습니다.";
-        playerDataContent.append(empty);
-        return;
-      }
-      for (const save of saves) {
-        const card = document.createElement("section");
-        card.className = "data-record";
-        const heading = document.createElement("strong");
-        heading.textContent = `저장본 v${save.save_version} · ${save.validation_result}`;
-        const detail = document.createElement("p");
-        detail.textContent = `ID: ${save.save_id} · 생성: ${save.created_at} · 게임 시각: ${save.in_game_datetime || "미기록"}`;
-        card.append(heading, detail);
-        const isVerified = ["검증 통과", "롤백 완료"].includes(save.validation_result);
-        if (result.activation_available && isVerified) {
-          for (const [action, label] of [
-            ["restore", "검증본 활성화"],
-            ["rollback", "이 저장본으로 롤백"]
-          ]) {
-            const button = document.createElement("button");
-            button.type = "button";
-            button.className = "preview-submit";
-            button.textContent = label;
-            button.addEventListener("click", async () => {
-              const prompt = action === "rollback"
-                ? "선택한 검증 저장본으로 현재 진행 상태를 되돌릴까요? 롤백 이력은 새 저장본으로 남습니다."
-                : "선택한 검증 저장본을 현재 플레이 세션으로 활성화할까요?";
-              if (!window.confirm(prompt)) return;
-              button.disabled = true;
-              button.textContent = "처리 중...";
-              try {
-                const actionResponse = await fetch(`/api/v1/player/saves/${encodeURIComponent(save.save_id)}/${action}`, {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json", Accept: "application/json" },
-                  credentials: "same-origin",
-                  body: JSON.stringify({})
-                });
-                const actionResult = await actionResponse.json();
-                if (!actionResponse.ok) {
-                  throw new Error(typeof actionResult.detail === "string" ? actionResult.detail : JSON.stringify(actionResult.detail));
-                }
-                await renderSavePanel();
-              } catch (error) {
-                button.disabled = false;
-                button.textContent = label;
-                window.alert(`저장본 처리 실패: ${error.message}`);
-              }
-            });
-            card.append(button);
-          }
-        }
-        playerDataContent.append(card);
-      }
-    } catch (error) {
-      if (requestId === savePanelRequest && currentPanelIndex === 16) {
-        playerDataContent.textContent = `저장본 목록 조회 실패: ${error.message}`;
-      }
-    }
+    playerDataDescription.textContent = "이 기기의 브라우저 저장본을 관리합니다. 파일로 내보내거나 다른 기기에서 가져올 수 있습니다. 무결성 확인과 외부 검증은 구분됩니다.";
+    playerDataContent.replaceChildren();
+    const status = document.createElement("p");
+    status.textContent = "현재 저장 상태: 자동 저장 사용 · 외부 검증 상태: 미검증";
+    const exportButton = document.createElement("button");
+    exportButton.type = "button"; exportButton.className = "preview-submit"; exportButton.textContent = "세이브 파일 내보내기";
+    exportButton.addEventListener("click", async () => {
+      exportButton.disabled = true; status.textContent = "세이브 파일을 구성하고 있습니다...";
+      try {
+        const contents = await window.localGameEngine.exportSave();
+        const blob = new Blob([contents], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement("a"); anchor.href = url; anchor.download = "wuxia-rpg-save.json";
+        document.body.append(anchor); anchor.click(); anchor.remove(); URL.revokeObjectURL(url);
+        status.textContent = "세이브 파일을 내보냈습니다. 파일의 검증 상태는 미검증이며, 체크섬은 손상 여부 확인용입니다.";
+      } catch (error) { status.textContent = "내보내기 실패: " + error.message; }
+      finally { exportButton.disabled = false; }
+    });
+    const importInput = document.createElement("input"); importInput.type = "file"; importInput.accept = "application/json,.json"; importInput.hidden = true;
+    const importButton = document.createElement("button"); importButton.type = "button"; importButton.className = "preview-submit"; importButton.textContent = "세이브 파일 가져오기";
+    importButton.addEventListener("click", () => importInput.click());
+    importInput.addEventListener("change", async () => {
+      const file = importInput.files && importInput.files[0]; if (!file) return;
+      importButton.disabled = true; status.textContent = "세이브 파일의 형식·체크섬·정본 버전을 확인하고 있습니다...";
+      try {
+        const snapshot = await window.localGameEngine.importSave(await file.text());
+        playerReadModel = snapshot.player;
+        playerGameEnded = false;
+        status.textContent = "세이브 파일을 가져와 이 기기에 저장했습니다. 외부 검증 상태는 미검증입니다.";
+        renderPlayerPanel(0);
+      } catch (error) { status.textContent = "가져오기 실패: " + error.message; }
+      finally { importButton.disabled = false; importInput.value = ""; }
+    });
+    if (requestId !== savePanelRequest || currentPanelIndex !== 16) return;
+    playerDataContent.append(status, exportButton, importButton, importInput);
   }
-
   function renderHelpPanel() {
     const shortcuts = [
       ["전투 기록", 11],
@@ -1112,54 +1068,27 @@
 
   refreshPlayerViewButton.addEventListener("click", async () => {
     refreshPlayerViewButton.disabled = true;
-    worldTimeActionResult.textContent = "계정의 최신 플레이 상태를 조회하고 있습니다...";
+    worldTimeActionResult.textContent = "이 기기의 로컬 게임 상태를 조회하고 있습니다...";
     try {
-      const response = await fetch("/api/v1/player/view", {
-        headers: { Accept: "application/json" },
-        credentials: "same-origin"
-      });
-      const result = await response.json();
-      if (!response.ok) {
-        throw new Error(typeof result.detail === "string" ? result.detail : JSON.stringify(result.detail));
-      }
-      playerReadModel = result;
-      worldTimeActionResult.textContent =
-        `플레이 상태를 새로 불러왔습니다. 현재: ${playerReadModel.dashboard.world_clock.datetime}`;
+      playerReadModel = await window.localGameEngine.readPlayerView();
+      worldTimeActionResult.textContent = "로컬 플레이 상태를 새로 불러왔습니다. 현재: " + playerReadModel.dashboard.world_clock.datetime;
       renderPlayerPanel(currentPanelIndex);
-    } catch (error) {
-      worldTimeActionResult.textContent = `새로고침 실패: ${error.message}`;
-    } finally {
-      refreshPlayerViewButton.disabled = false;
-    }
+    } catch (error) { worldTimeActionResult.textContent = "새로고침 실패: " + error.message; }
+    finally { refreshPlayerViewButton.disabled = false; }
   });
-
   advanceWorldTimeButton.addEventListener("click", async () => {
     if (!playerReadModel) return;
     const expectedWorldTick = playerReadModel.dashboard.world_clock.tick;
     advanceWorldTimeButton.disabled = true;
-    worldTimeActionResult.textContent = "정본 세계 시계와 NPC 일정을 처리하고 있습니다...";
+    worldTimeActionResult.textContent = "로컬 정본 세계 시계와 NPC 일정을 처리하고 있습니다...";
     try {
-      const response = await fetch("/api/v1/player/actions/advance-time", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        credentials: "same-origin",
-        body: JSON.stringify({ elapsed_shijin: 1, expected_world_tick: expectedWorldTick })
-      });
-      const result = await response.json();
-      if (!response.ok) {
-        throw new Error(typeof result.detail === "string" ? result.detail : JSON.stringify(result.detail));
-      }
+      const result = await window.localGameEngine.advanceTime(1, expectedWorldTick);
       playerReadModel = result.player;
-      worldTimeActionResult.textContent =
-        `세계 시계가 ${result.elapsed_shijin}시진 진행되었습니다. 현재: ${playerReadModel.dashboard.world_clock.datetime}`;
+      worldTimeActionResult.textContent = "세계 시계가 1시진 진행되었습니다. 현재: " + playerReadModel.dashboard.world_clock.datetime;
       renderPlayerPanel(currentPanelIndex);
-    } catch (error) {
-      worldTimeActionResult.textContent = `시간 진행 실패: ${error.message}`;
-    } finally {
-      advanceWorldTimeButton.disabled = false;
-    }
+    } catch (error) { worldTimeActionResult.textContent = "시간 진행 실패: " + error.message; }
+    finally { advanceWorldTimeButton.disabled = false; }
   });
-
   playerRecoveryForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (!playerRecoveryForm.reportValidity() || !playerReadModel) return;
