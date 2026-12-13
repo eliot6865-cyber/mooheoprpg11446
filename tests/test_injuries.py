@@ -1,6 +1,6 @@
 import pytest
 
-from app.domain.models import CharacterRecord, GameState
+from app.domain.models import CharacterRecord, EventRecord, GameState
 from app.services.combat import start_combat_encounter
 from app.services.injuries import begin_injury_treatment, complete_injury_treatment
 
@@ -27,10 +27,28 @@ def treatment_state(*, severity="중상", incapacitated=True):
     )
 
 
+def with_treatment_evidence(state, *, conditions=("정골의 진찰", "고정 처치")):
+    events = [
+        EventRecord(
+            event_id=f"evidence-{index}",
+            occurred_at="서기 900년 1월 2일 축시",
+            related_entities=["player", "injury-1", "npc"],
+            actor_id="npc",
+            event_type=condition,
+            result="확인",
+            information_visibility="공개",
+        )
+        for index, condition in enumerate(conditions)
+    ]
+    return GameState.model_validate({
+        **state.model_dump(),
+        "events": [*state.events, *[event.model_dump() for event in events]],
+    })
+
+
 def begin(state, **overrides):
     args = {
         "character_id": "player", "injury_id": "injury-1",
-        "satisfied_conditions": ["정골의 진찰", "고정 처치"],
         "event_id": "treatment-start", "occurred_at": "서기 900년 1월 2일 축시",
         "current_shijin": 1,
     }
@@ -38,19 +56,40 @@ def begin(state, **overrides):
     return begin_injury_treatment(state, **args)
 
 
-def test_injury_treatment_requires_all_and_only_declared_conditions():
-    state = treatment_state()
-    with pytest.raises(ValueError, match="all and only"):
-        begin(state, satisfied_conditions=["정골의 진찰"])
-    with pytest.raises(ValueError, match="all and only"):
-        begin(state, satisfied_conditions=["정골의 진찰", "고정 처치", "임의 약초"])
+def test_injury_treatment_requires_all_declared_conditions_as_linked_server_events():
+    state = with_treatment_evidence(treatment_state(), conditions=("정골의 진찰",))
+    with pytest.raises(ValueError, match="lack linked event evidence"):
+        begin(state)
+    unrelated = EventRecord(
+        event_id="unrelated-treatment",
+        occurred_at="서기 900년 1월 2일 축시",
+        related_entities=["npc", "injury-1"],
+        actor_id="npc",
+        event_type="고정 처치",
+        result="다른 인물의 처치",
+        information_visibility="공개",
+    )
+    private = EventRecord(
+        event_id="private-treatment",
+        occurred_at="서기 900년 1월 2일 축시",
+        related_entities=["player", "injury-1", "npc"],
+        actor_id="npc",
+        event_type="고정 처치",
+        result="비공개 처치",
+        information_visibility="비공개",
+    )
+    forged = GameState.model_validate({
+        **state.model_dump(),
+        "events": [*state.events, unrelated.model_dump(), private.model_dump()],
+    })
+    with pytest.raises(ValueError, match="lack linked event evidence"):
+        begin(forged)
     from app.domain.models import InjuryRecord
-    assert InjuryRecord.model_validate(state.player.injuries[0]).status == "진행중"
-    assert state.events == []
+    assert InjuryRecord.model_validate(treatment_state().player.injuries[0]).status == "진행중"
 
 
 def test_injury_treatment_records_evidence_without_automatic_hp_or_mp_healing():
-    state = treatment_state()
+    state = with_treatment_evidence(treatment_state())
     updated = begin(state)
     injury = updated.player.injuries[0]
     assert injury["status"] == "치료중"
@@ -63,7 +102,7 @@ def test_injury_treatment_records_evidence_without_automatic_hp_or_mp_healing():
 
 
 def test_completed_treatment_marks_injury_recovered_and_lifts_explicit_incapacitation():
-    state = begin(treatment_state())
+    state = begin(with_treatment_evidence(treatment_state()))
     updated = complete_injury_treatment(
         state, character_id="player", injury_id="injury-1",
         event_id="treatment-complete", occurred_at="서기 900년 1월 2일 축시",
