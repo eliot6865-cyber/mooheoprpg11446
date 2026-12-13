@@ -5,6 +5,7 @@ from uuid import uuid4
 from app.domain.models import CharacterCreationDraftRecord, GameState
 from app.rules.character import CHARACTER_ROLL_FIELD_DICE, apply_character_reroll
 from app.services.character_creation import STARTING_BACKGROUNDS, create_initial_campaign
+from app.rules.combat import WEAPON_AFFINITY_TYPES, WEAPON_AFFINITY_ROLL_FIELDS
 from app.services.initial_world import initialize_canonical_world
 from app.services.session import GameSession
 
@@ -18,11 +19,17 @@ class PlayerCharacterCreationActions:
         self._session = session
 
     @staticmethod
-    def _rolls() -> dict[str, int]:
+    def _rolls(background_id: str) -> dict[str, int]:
+        weapon_rolls = {
+            weapon_type: secrets.randbelow(100) + 1
+            for weapon_type in WEAPON_AFFINITY_TYPES
+        }
+        background = STARTING_BACKGROUNDS[background_id]
         return {
             "talent_roll": secrets.randbelow(100) + 1,
             **{field: secrets.randbelow(100) + 1 for field in ("STR", "AGI", "STA", "DUR", "SENSE")},
-            "weapon_affinity_roll": secrets.randbelow(100) + 1,
+            "weapon_affinity_roll": weapon_rolls[background.weapon_type],
+            **{WEAPON_AFFINITY_ROLL_FIELDS[kind]: roll for kind, roll in weapon_rolls.items()},
             "constitution_roll": secrets.randbelow(1000) + 1,
             "yin_yang_roll": secrets.randbelow(100) + 1,
         }
@@ -45,7 +52,7 @@ class PlayerCharacterCreationActions:
         if not isinstance(gender, str) or not gender.strip():
             raise ValueError("gender must not be blank")
 
-        rolls = self._rolls()
+        rolls = self._rolls(background_id)
 
         def transition(state: GameState) -> GameState:
             if state.player is not None:
@@ -99,6 +106,11 @@ class PlayerCharacterCreationActions:
                 new_roll=new_roll,
                 rerolled_fields=draft.rerolled_fields,
             )
+            if field.startswith("weapon_affinity_roll__"):
+                background = STARTING_BACKGROUNDS[draft.background_id]
+                selected_field = WEAPON_AFFINITY_ROLL_FIELDS[background.weapon_type]
+                if field == selected_field:
+                    rolls["weapon_affinity_roll"] = new_roll
             updated = draft.model_copy(update={
                 "rolls": rolls,
                 "rerolled_fields": sorted(rerolled),
@@ -128,6 +140,11 @@ class PlayerCharacterCreationActions:
                 talent_roll=rolls["talent_roll"],
                 core_stat_rolls={field: rolls[field] for field in ("STR", "AGI", "STA", "DUR", "SENSE")},
                 weapon_affinity_roll=rolls["weapon_affinity_roll"],
+                weapon_affinity_rolls=(
+                    {kind: rolls[field] for kind, field in WEAPON_AFFINITY_ROLL_FIELDS.items()}
+                    if all(field in rolls for field in WEAPON_AFFINITY_ROLL_FIELDS.values())
+                    else {STARTING_BACKGROUNDS[draft.background_id].weapon_type: rolls["weapon_affinity_roll"]}
+                ),
                 constitution_roll=rolls["constitution_roll"],
                 yin_yang_roll=rolls["yin_yang_roll"],
             )
