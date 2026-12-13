@@ -736,6 +736,7 @@ def calculate_retreat_success_chance(
     actor_movement_mastered: bool,
     pursuer_movement_mastered: bool,
     actor_agility_injury_penalty: int,
+    pursuer_agility_injury_penalty: int,
     route_travel_time_shijin: int,
     route_distance_li: Decimal | int | float,
     pursuer_count: int,
@@ -751,6 +752,7 @@ def calculate_retreat_success_chance(
         "actor_movement_mastery_stars": actor_movement_mastery_stars,
         "pursuer_movement_mastery_stars": pursuer_movement_mastery_stars,
         "actor_agility_injury_penalty": actor_agility_injury_penalty,
+        "pursuer_agility_injury_penalty": pursuer_agility_injury_penalty,
         "route_travel_time_shijin": route_travel_time_shijin,
         "pursuer_count": pursuer_count,
     }
@@ -780,12 +782,12 @@ def calculate_retreat_success_chance(
         10 * int(actor_movement_mastered)
         - 10 * int(pursuer_movement_mastered)
     )
-    injury_penalty = 5 * actor_agility_injury_penalty
+    injury_edge = 5 * (pursuer_agility_injury_penalty - actor_agility_injury_penalty)
     route_time_penalty = min(20, 3 * (route_travel_time_shijin - 1))
     distance_penalty = min(20, int(distance // Decimal("5")))
     pursuit_penalty = 5 * (pursuer_count - 1)
     chance = (
         50 + agility_edge + mastery_edge + mastery_completion_edge
-        - injury_penalty - route_time_penalty - distance_penalty - pursuit_penalty
+        + injury_edge - route_time_penalty - distance_penalty - pursuit_penalty
     )
     return max(5, min(95, chance))
