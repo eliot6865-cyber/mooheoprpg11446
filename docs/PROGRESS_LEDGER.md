@@ -1202,3 +1202,13 @@
 - 수정 커밋: `c98f8b1d5a2283d1bc8ce39dab9d6d112d52f8a9`.
 - GitHub Actions Tests run `49133559986`: **1,229 passed / 0 failed**. 정적 사이트 빌드, 브라우저 JavaScript 문법 검사, Pyodide 엔진 검사, 실제 Chromium Worker/IndexedDB 통합 검사, 의존성 설치, 배포 컨테이너 빌드 및 시작, `/health` smoke test, Python 전체 테스트가 모두 통과했다.
 - 이번 변경은 테스트 코드의 구문 오류 수정이며 게임 기능 완료 항목을 추가하지 않는다. 과거 서버 중심 WBS의 **91.3%**는 역사적 관리 수치로만 보존하며, 새 로컬 통합 WBS의 공식 진행률은 세부 패키지·가중치 재감사 전까지 미산정으로 유지한다. 실제 iOS Safari 기기 검증, 물리 기기 간 파일 이전, 구버전 정본 마이그레이션 및 장기 플레이 검증은 별도 미완료다. `playable_beta=false`, PR #1 Draft + Open, 미병합 상태를 유지한다.
+
+
+## 2026-12-13 WebGPU 기기 호환 모델 선택 및 Chromium·WebKit 종단 검증
+
+- 기기 내 AI 초기화 시 WebGPU adapter의 `shader-f16` 지원 여부를 확인해 모델을 선택한다. 지원 시 기존 `Qwen3.5-0.8B-q4f16_1-MLC`, 미지원 시 `Qwen3.5-0.8B-q4f32_1-MLC`를 사용한다.
+- 두 모델 ID가 고정된 WebLLM `@mlc-ai/web-llm@0.2.89`의 `src/config.ts` 내장 모델 레지스트리에 모두 등록된 것을 확인했다. 미지원 기기 경로의 회귀 테스트를 추가했다.
+- GitHub Actions Tests run `49134847329`, commit `0004d479a8a1725a6dbbb89aeadfbec7c7901137`: **1,229 passed / 0 failed**.
+- 동일 실행에서 정적 사이트 빌드, JavaScript 구문 및 AI provider 테스트, Pyodide 엔진 smoke, 실제 Chromium 및 WebKit의 Worker·IndexedDB·29개 UI·오프라인 시간 정지·모바일 viewport·세이브 파일 이전 smoke, 프로젝트 의존성 설치, Docker 이미지 빌드 및 컨테이너 `/health` smoke가 모두 통과했다.
+- 이 CI는 Chromium/WebKit 자동화 검증이다. 실제 iPhone Safari 기기, 사용자 기기 간 물리 파일 이전, 장기 플레이 및 실제 기기에서의 WebGPU 모델 다운로드·추론 성능은 별도 확인이 필요하다.
+- 이번 수정은 기존 기기 내 AI fallback 호환성 보완이며 신규 게임 시스템을 추가하지 않는다. 새 로컬 통합 WBS 세부 패키지·가중치 감사 전까지 공식 진행률은 미산정으로 유지한다. `playable_beta=false`, PR #1 Draft + Open, 미병합 상태를 유지한다.
