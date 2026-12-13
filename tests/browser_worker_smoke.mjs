@@ -410,7 +410,7 @@ try {
   await freshPage.setViewportSize({ width: 390, height: 844 });
   const entryMobileLayout = await freshPage.evaluate(() => ({
     viewport: innerWidth, document: document.documentElement.scrollWidth,
-    heroColumns: getComputedStyle(document.querySelector(".entry-hero")).gridTemplateColumns.trim().split(/\\s+/).length
+    heroColumns: getComputedStyle(document.querySelector(".entry-hero")).gridTemplateColumns.trim().split(/\s+/).length
   }));
   assert.ok(entryMobileLayout.document <= entryMobileLayout.viewport + 1,
     "The first-entry screen overflows horizontally on mobile");
