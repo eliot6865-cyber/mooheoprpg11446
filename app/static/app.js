@@ -1205,7 +1205,7 @@
       image.onerror=()=>{ container.remove(); };
       const credit=document.createElement("a");
       credit.href=photo.page; credit.target="_blank"; credit.rel="noopener noreferrer";
-      credit.textContent="그림 출처 · "+(photo.provider||"공개 이미지 자료")+(photo.title?" · "+photo.title:"");
+      credit.textContent="그림 출처 · "+(photo.artist||"작가 정보")+(photo.provider?" · "+photo.provider:"")+(photo.title?" · "+photo.title:"");
       const caption=document.createElement("small");caption.className="image-credit";
       caption.append(credit);appendLicenseCredit(caption,photo);
       container.replaceChildren(image,caption);
