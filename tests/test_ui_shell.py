@@ -112,7 +112,7 @@ def test_game_art_search_uses_approved_wuxia_webtoon_directions():
     assert "wuxia-rpg-character-image-v6:" in script
     assert "wuxia-rpg-context-image-v8:" in script
     assert "location?.place || location?.location_id" in script
-    assert "location?.place || \"unknown-location\"" in script
+    assert "location?.location_name || location?.place || \"unknown-location\"" in script
 
 
 def test_ui_exposes_server_loaded_starting_background_selector():
