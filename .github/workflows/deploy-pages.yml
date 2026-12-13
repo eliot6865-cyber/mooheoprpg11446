@@ -1,3 +1,4 @@
+# Deployment workflow is also registered on the default branch so GitHub Actions can discover it.
 name: Deploy free GitHub Pages beta
 
 on:
