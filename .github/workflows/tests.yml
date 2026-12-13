@@ -26,10 +26,15 @@ jobs:
           git fetch --no-tags --depth=1 origin "${GITHUB_SHA}"
           git checkout --detach FETCH_HEAD
 
+      - name: Package browser Python engine
+        run: python3 scripts/build_browser_engine.py
+
       - name: Check browser JavaScript syntax
         run: |
           node --check app/static/app.js
           node --check app/static/character-setup.js
+          node --check app/static/engine-worker.js
+          node --check app/static/local-engine.js
 
       - name: Check game engine in Pyodide
         run: |
