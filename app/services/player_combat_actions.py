@@ -306,6 +306,29 @@ class PlayerCombatActions:
                     participant_id for participant_id in current_encounter.participant_ids
                     if current_encounter.side_by_participant.get(participant_id, participant_id) == npc_side
                 ]
+                same_side_characters = {
+                    character.character_id: character
+                    for character in (
+                        ([working_state.player] if working_state.player is not None else [])
+                        + working_state.npcs
+                    )
+                }
+                # A surviving NPC may withdraw when it is the only capable
+                # fighter left on its side, even if defeated allies remain in
+                # the encounter roster. Unknown HP is treated as still capable.
+                same_side_active_ids = [
+                    participant_id for participant_id in same_side_ids
+                    if participant_id in same_side_characters
+                    and (
+                        same_side_characters[participant_id].hp is None
+                        or same_side_characters[participant_id].hp > 0
+                    )
+                    and not any(
+                        (injury.get("incapacitated") if isinstance(injury, dict) else getattr(injury, "incapacitated", False)) is True
+                        and (injury.get("status") if isinstance(injury, dict) else getattr(injury, "status", None)) != "회복"
+                        for injury in same_side_characters[participant_id].injuries
+                    )
+                ]
                 retreat_routes = [
                     route for route in working_state.travel_routes
                     if route.origin_location_id == (
@@ -319,7 +342,8 @@ class PlayerCombatActions:
                     for travel in working_state.npc_travels
                 )
                 if (
-                    len(same_side_ids) == 1
+                    len(same_side_active_ids) == 1
+                    and same_side_active_ids[0] == npc.character_id
                     and not already_traveling
                     and isinstance(npc.hp, int) and not isinstance(npc.hp, bool)
                     and isinstance(npc.max_hp, int) and not isinstance(npc.max_hp, bool)
