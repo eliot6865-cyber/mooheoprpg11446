@@ -3,6 +3,7 @@
   const endpoint = String(window.WUXIA_GM_AI_ENDPOINT || "").trim().replace(/\/+$/, "");
   const localAI = window.WuxiaGmLocalAI;
   let dailyQuotaExhausted = false;
+  let remoteFallbackUntil = 0;
   function remoteConfigured() {
     if (!endpoint) return false;
     try {
@@ -59,11 +60,15 @@
     );
   }
   async function turn(payload) {
-    if (remoteConfigured() && !dailyQuotaExhausted) {
+    if (remoteConfigured() && !dailyQuotaExhausted && Date.now() >= remoteFallbackUntil) {
       try {
-        return await remoteTurn(payload);
+        const result = await remoteTurn(payload);
+        remoteFallbackUntil = 0;
+        return result;
       } catch (error) {
         if (error && error.code === "AI_DAILY_QUOTA_EXCEEDED") dailyQuotaExhausted = true;
+        else if (error && error.code === "AI_CAPACITY_BUSY") remoteFallbackUntil = Date.now() + 60_000;
+        else if ((Number.isInteger(error && error.status) && error.status >= 500) || error instanceof TypeError) remoteFallbackUntil = Date.now() + 30_000;
         if (!canUseLocalFallback(error)) throw error;
       }
     }
