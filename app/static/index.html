@@ -379,6 +379,11 @@
             <label>연결할 퀘스트 ID (선택) <input id="player-travel-quest" name="quest_id" type="text" minlength="1" maxlength="128"></label>
             <button type="submit" class="preview-submit">이동 시작</button>
           </form>
+          <div id="player-travel-destination-options" class="pending-footnote">
+            <strong>현재 위치에서 직접 연결된 목적지</strong>
+            <div id="player-travel-destination-list" aria-live="polite"></div>
+            <p>목록은 직접 연결 경로만 보여줍니다. 다른 알려진 목적지는 목적지 ID를 직접 입력하면 서버가 전체 경로망에서 경로를 확인합니다.</p>
+          </div>
           <button type="button" id="player-travel-stop" class="preview-submit">현재 위치에서 이동 중단</button>
           <p id="player-travel-result" class="pending-footnote" role="status">이동 가능한 목적지는 지역 도감과 정본 경로 자료를 기준으로 확인하세요.</p>
         </div>
