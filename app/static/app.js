@@ -657,7 +657,8 @@
     notes:"비고",note:"비고",reason:"사유",result:"결과",outcome:"판정 결과"
   };
   function humanizeField(key) {
-    return fieldLabels[key] || String(key).replaceAll("_"," ").replace(/\\b[a-z]/g, c => c.toUpperCase());
+    const labels = { region:"권역",place:"장소",information_status:"정보 확인 상태",information_confidence:"정보 신뢰도",background:"출신 배경",faction:"소속 세력",starting_currency_wen:"초기 보유 은자",granted_item_ids:"지급 물품",deadline:"기한",quantity:"수량",weight_kg:"무게",weight:"무게",item_type:"물품 종류",item_category:"물품 분류",quality:"품질",grade:"등급",rarity:"희귀도",effects:"효과",effect:"효과",bonuses:"능력 보정",penalties:"불이익",requirements:"요구 조건",owner_id:"소유자",holder_id:"보유자",current_location:"현재 위치",acquired_at:"획득 시점",source:"출처",source_type:"획득 경위",confidence:"신뢰도",injuries:"부상",status_conditions:"신체 상태",severity:"심각도",body_part:"부위",recovery_status:"회복 상태",treatment_conditions:"치료 조건",duration:"지속 시간",martial_art:"무공",technique:"초식",weapon_type:"무기 종류",weapon_weight_kg:"무기 무게",clothing_name:"의복",training_name:"기초 수련",starting_location:"시작 위치",starting_region:"출신 권역",created_by:"생성 주체",schema_version:"자료 버전" };
+    return fieldLabels[key] || labels[key] || String(key).replaceAll("_"," ").replace(/\\b[a-z]/g, c => c.toUpperCase());
   }
   function renderReadableValue(value, key = "", depth = 0) {
     const wrap = document.createElement("div");
@@ -719,7 +720,7 @@
   function itemImageQuery(item) {
     const name = String(item?.name || item?.title || item?.display_name || item?.item_name || "");
     const type = String(item?.type || item?.category || item?.item_type || "");
-    if (/목봉|봉|staff/i.test(name + " " + type)) return "Chinese martial arts wooden staff traditional weapon";
+    if (/목봉|봉|staff/i.test(name + " " + type)) return "Muyedobotongji Korean staff weapon historical illustration wooden staff";
     if (/검|도|창|무기|sword|blade|spear/i.test(name + " " + type)) return "traditional Chinese martial arts weapon historical";
     if (/책|비급|서책|두루마리|manual|scroll/i.test(name + " " + type)) return "Chinese ancient martial arts book bamboo scroll";
     if (/약|환|단약|영약|herb|pill/i.test(name + " " + type)) return "traditional Chinese medicine herb pill porcelain";
@@ -744,8 +745,8 @@
         const params = new URLSearchParams({
           action:"query", generator:"search",
           gsrsearch:itemImageQuery(item) + " -anime -game -modern",
-          gsrnamespace:"6", gsrlimit:"15", prop:"imageinfo",
-          iiprop:"url|extmetadata", iiurlwidth:"720", format:"json", origin:"*"
+          gsrnamespace:"6", gsrlimit:"30", prop:"imageinfo",
+          iiprop:"url|extmetadata|size", iiurlwidth:"1200", format:"json", origin:"*"
         });
         const response = await fetch("https://commons.wikimedia.org/w/api.php?" + params.toString(), {headers:{"Accept":"application/json"}});
         if (!response.ok) throw new Error("image search unavailable");
@@ -771,27 +772,22 @@
       credit.textContent = "이미지 출처";
       container.replaceChildren(image, credit);
     } catch {
-      if (container.isConnected) {
-        container.classList.add("image-unavailable");
-        const itemName = String(item?.name || item?.title || "물품");
-        const isStaff = /목봉|봉|staff/i.test(itemName + " " + String(item?.type || ""));
-        const isBlade = /검|도|창|sword|blade|spear/i.test(itemName + " " + String(item?.type || ""));
-        const shape = isStaff
-          ? '<path d="M78 28 L145 218" stroke="#9b6739" stroke-width="15" stroke-linecap="round"/><path d="M75 27 L142 217" stroke="#e1b477" stroke-width="3" stroke-linecap="round"/><path d="M72 24 L84 20 M139 224 L151 220" stroke="#4c3324" stroke-width="7" stroke-linecap="round"/><path d="M96 80 L108 76 M119 144 L131 140" stroke="#5d3b26" stroke-width="4"/>'
-          : isBlade
-            ? '<path d="M68 205 L148 35 Q157 22 164 35 L96 212 Z" fill="#c7cbd0" stroke="#7e8791" stroke-width="3"/><path d="M80 210 L60 230" stroke="#9b6739" stroke-width="11" stroke-linecap="round"/><path d="M57 198 L99 215" stroke="#d7b77d" stroke-width="8" stroke-linecap="round"/>'
-            : '<path d="M65 70 Q110 30 155 70 L145 188 Q110 220 75 188 Z" fill="#a77a48" stroke="#e1c28f" stroke-width="4"/><path d="M82 91 Q110 65 138 91 M86 120 L134 120 M90 150 L130 150" stroke="#563d2b" stroke-width="4" fill="none"/>';
-        const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 250"><defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#303a43"/><stop offset="1" stop-color="#121820"/></linearGradient></defs><rect width="220" height="250" rx="16" fill="url(#bg)"/><path d="M18 215 Q90 180 202 222" stroke="#b18a55" opacity=".3" fill="none" stroke-width="2"/><g opacity=".96">' + shape + '</g><text x="110" y="240" text-anchor="middle" font-size="11" fill="#d9c39d">武林 · 物品圖鑑</text></svg>';
-        const image = document.createElement("img");
-        image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
-        image.alt = itemName + " 무협풍 삽화";
-        image.loading = "lazy";
-        const caption = document.createElement("span");
-        caption.textContent = "무협풍 물품 삽화";
-        container.replaceChildren(image, caption);
-      }
+      if (!container.isConnected) return;
+      const name = String(item?.name || item?.title || item?.display_name || "");
+      const type = String(item?.type || item?.category || item?.item_type || "");
+      const staff = /목봉|봉|곤|staff|gun/i.test(name + " " + type);
+      const fallback = staff ? {src:"https://upload.wikimedia.org/wikipedia/commons/0/08/Korean_staff.jpg",page:"https://commons.wikimedia.org/wiki/File:Korean_staff.jpg",title:"무예도보통지의 곤봉 무예 삽화",license:"Public Domain"} : null;
+      if (!fallback) { container.remove(); return; }
+      const image = document.createElement("img");
+      image.src = fallback.src; image.alt = name + " — 무예도보통지의 곤봉 삽화"; image.loading = "lazy";
+      image.onerror = () => { container.remove(); };
+      const credit = document.createElement("a");
+      credit.href = fallback.page; credit.target = "_blank"; credit.rel = "noopener noreferrer";
+      credit.textContent = "무예도보통지 고전 삽화 · 공공 영역";
+      container.replaceChildren(image, credit);
     }
   }
+
 
   const sceneImageCache = new Map();
   const sceneImageStoragePrefix = "wuxia-rpg-context-image-v2:";
@@ -900,8 +896,7 @@
       target.prepend(figure);
     } catch (error) {
       if (requestId !== sceneImageRequest) return;
-      const note = document.createElement("p"); note.className = "game-context-image-fallback"; note.textContent = "현재 상황에 맞는 무협 이미지를 찾지 못했습니다. 기존 게임 데이터는 그대로 유지됩니다.";
-      target.prepend(note);
+      // Keep the player scene free of technical image-search notices.
     }
   }
 
