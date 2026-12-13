@@ -890,7 +890,7 @@
   const characterImageCache = new Map();
   const characterImagePrefix = "wuxia-rpg-character-image-v4:";
   function scoreCharacterImage(page) {
-    const title = String(page.title || "").toLowerCase(); let score = 0;
+    const title = (String(page.title || "")+" "+String(page.tags || "")).toLowerCase(); let score = 0;
     if (/illustration|painting|drawing|artwork|manhua|manga|comic|anime|woodblock|mural|scroll|portrait|print|concept.?art|character.?design|digital.?art|video.?game|game.?art/i.test(title)) score += 55;
     if (/woman|female|lady|swordswoman|warrior|武女|女俠|女侠|仕女|美人|劍客|剑客/i.test(title)) score += 35;
     if (/sword|sabre|martial|武術|武术|劍|剑|刀/i.test(title)) score += 25;
