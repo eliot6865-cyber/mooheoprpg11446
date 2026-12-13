@@ -192,3 +192,86 @@ def test_account_session_registry_rejects_rollback_to_unverified_save_without_mu
 
     assert session.snapshot().world_state == {"stable": True}
     assert registry.save_count(account) == 1
+
+
+
+def test_account_registry_restores_private_npc_information_warfare_after_process_restart(tmp_path):
+    from app.domain.models import CharacterRecord, EventRecord, GameState, InformationRecord
+    from app.services.information import transmit_information
+    from app.services.npc_autonomy import generate_npc_faction_information_plans
+    from app.services.persistence import SQLiteSaveStore
+
+    database = tmp_path / "account-information-warfare.sqlite3"
+    account = "kakao:information-warfare"
+    sender = CharacterRecord(
+        character_id="account-leak-sender", name="정보망 발신자",
+        faction={"faction_id": "blood_shadow_tower"}, location="place-a", hp=100,
+    )
+    observer = CharacterRecord(
+        character_id="account-leak-observer", name="방첩 동료",
+        faction={"faction_id": "blood_shadow_tower"}, location="place-a", hp=100,
+    )
+    recipient = CharacterRecord(
+        character_id="account-leak-recipient", name="외부 수신자",
+        faction={"faction_id": "murim_alliance"}, location="place-a", hp=100,
+    )
+    source_event = EventRecord(
+        event_id="account-private-source", occurred_at="서기 900년 1월 1일 자시",
+        related_entities=[sender.character_id, "account-private-subject"],
+        event_type="비밀 정보", actor_id=sender.character_id,
+        information_visibility="비공개",
+    )
+    source = InformationRecord(
+        information_id="account-private-info", subject_id="account-private-subject",
+        source_event_id=source_event.event_id, confidence="확인",
+        visibility="비공개", summary="계정 복원 검증용 내부 비밀",
+        known_by=[sender.character_id, observer.character_id],
+    )
+    state = GameState(
+        npcs=[sender, observer, recipient], events=[source_event],
+        information=[source], world_tick_shijin=0,
+    )
+    state = transmit_information(
+        state,
+        transmission_id="account-private-leak",
+        source_information_id=source.information_id,
+        sender_id=sender.character_id,
+        recipient_id=recipient.character_id,
+        mode="유출",
+        event_id="account-private-leak-event",
+        occurred_at="서기 900년 1월 1일 자시",
+        current_shijin=0,
+        resulting_information_id="account-private-leak-copy",
+        transmitted_summary=source.summary,
+        recipient_belief="보류",
+    )
+    state = generate_npc_faction_information_plans(
+        state, current_shijin=0, occurred_at="서기 900년 1월 1일 자시",
+    )
+
+    first_process = AccountSessionRegistry(database)
+    first_process.get_or_create(account)
+    SQLiteSaveStore(database).save(
+        account,
+        _verified_save_record("account-information-war-save", 1, state),
+    )
+
+    restarted = AccountSessionRegistry(
+        database,
+        expected_rules_hash="sha256:active-canonical-rules",
+        expected_validator_version="validator-1",
+    )
+    restored = restarted.get_or_create(account).snapshot()
+    restored_source = next(item for item in restored.information if item.information_id == source.information_id)
+
+    assert restored_source.visibility == "비공개"
+    assert restored_source.summary == source.summary
+    assert recipient.character_id not in restored_source.known_by
+    assert any(item.mode == "유출" for item in restored.information_transmissions)
+    assert any(
+        event.event_type == "NPC 정보 유출 탐지"
+        and event.actor_id == observer.character_id
+        and event.information_visibility == "비공개"
+        for event in restored.events
+    )
+    assert restarted.pending_validation_count() == 0
