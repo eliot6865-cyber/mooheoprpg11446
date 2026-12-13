@@ -672,3 +672,146 @@ def test_authenticated_save_metadata_is_available_after_restart_without_activati
 
     unauthenticated = TestClient(app).get("/api/v1/player/saves")
     assert unauthenticated.status_code == 401
+
+
+def test_authenticated_item_gift_requires_player_ownership_and_same_location(monkeypatch):
+    from fastapi.testclient import TestClient
+    import app.main as main_module
+    from app.domain.models import CharacterRecord, EventRecord, GameState, ItemRecord
+    from app.services.account_runtime import AccountSessionRegistry
+    from app.services import kakao_auth
+
+    monkeypatch.setenv("KAKAO_REST_API_KEY", "test-rest-key")
+    monkeypatch.setenv("KAKAO_CLIENT_SECRET", "test-client-secret")
+    monkeypatch.setenv("KAKAO_REDIRECT_URI", "http://localhost:8000/api/v1/auth/kakao/callback")
+    monkeypatch.setenv("APP_SESSION_SECRET", "test-session-signing-secret-with-enough-entropy")
+    monkeypatch.setenv("COOKIE_SECURE", "false")
+    registry = AccountSessionRegistry()
+    monkeypatch.setattr(main_module, "_account_sessions", registry)
+    state = GameState(
+        player=CharacterRecord(
+            character_id="player-a",
+            name="주인공",
+            location="장안",
+        ),
+        npcs=[CharacterRecord(
+            character_id="npc-a",
+            name="동행인",
+            location="장안",
+        )],
+        items=[ItemRecord(
+            item_id="gift-item",
+            category="도구",
+            name="횃불",
+            quantity=2,
+            weight=1,
+            owner_id="player-a",
+            holder_id="player-a",
+            current_location="장안",
+            acquisition_event_id="gift-item:acquired",
+        )],
+        events=[EventRecord(
+            event_id="gift-item:acquired",
+            occurred_at="서기 900년 1월 1일 자시",
+            location="장안",
+            cause="획득",
+            related_entities=["gift-item", "player-a"],
+            event_type="물품 획득",
+            result="횃불 획득",
+        )],
+    )
+    registry.get_or_create("kakao:1001")._state = state
+    client = TestClient(app)
+    payload = {
+        "item_id": "gift-item",
+        "recipient_id": "npc-a",
+        "expected_world_tick": 0,
+    }
+
+    unauthenticated = TestClient(app).post(
+        "/api/v1/player/actions/transfer-item",
+        json=payload,
+    )
+    assert unauthenticated.status_code == 401
+
+    config = kakao_auth.load_config()
+    client.cookies.set(
+        kakao_auth.SESSION_COOKIE_NAME,
+        kakao_auth.issue_session_cookie("kakao:1001", config),
+        path="/",
+    )
+    forged = client.post(
+        "/api/v1/player/actions/transfer-item",
+        json={**payload, "new_owner_id": "attacker"},
+    )
+    assert forged.status_code == 422
+    assert registry.get_or_create("kakao:1001").snapshot().items[0].owner_id == "player-a"
+
+    transferred = client.post(
+        "/api/v1/player/actions/transfer-item",
+        json=payload,
+    )
+    assert transferred.status_code == 200
+    body = transferred.json()
+    assert body["transferred"] is True
+    assert body["transfer_kind"] == "증여"
+    assert (body["item"]["owner_id"], body["item"]["holder_id"]) == ("npc-a", "npc-a")
+    assert body["item"]["quantity"] == 2
+    assert body["player"]["inventory"]["held"] == []
+    assert body["player"]["inventory"]["transfer_history"][-1]["item_id"] == "gift-item"
+
+
+def test_item_gift_rejects_non_colocated_recipient_and_nonowned_item(monkeypatch):
+    from fastapi.testclient import TestClient
+    import app.main as main_module
+    from app.domain.models import CharacterRecord, GameState, ItemRecord
+    from app.services.account_runtime import AccountSessionRegistry
+    from app.services import kakao_auth
+
+    monkeypatch.setenv("KAKAO_REST_API_KEY", "test-rest-key")
+    monkeypatch.setenv("KAKAO_CLIENT_SECRET", "test-client-secret")
+    monkeypatch.setenv("KAKAO_REDIRECT_URI", "http://localhost:8000/api/v1/auth/kakao/callback")
+    monkeypatch.setenv("APP_SESSION_SECRET", "test-session-signing-secret-with-enough-entropy")
+    monkeypatch.setenv("COOKIE_SECURE", "false")
+    registry = AccountSessionRegistry()
+    monkeypatch.setattr(main_module, "_account_sessions", registry)
+    state = GameState(
+        player=CharacterRecord(character_id="player-a", name="주인공", location="장안"),
+        npcs=[CharacterRecord(character_id="npc-a", name="상대", location="낙양")],
+        items=[ItemRecord(
+            item_id="gift-item",
+            category="도구",
+            name="횃불",
+            quantity=1,
+            weight=1,
+            owner_id="player-a",
+            holder_id="player-a",
+            current_location="장안",
+            acquisition_event_id="gift-item:acquired",
+        )],
+    )
+    registry.get_or_create("kakao:1001")._state = state
+    config = kakao_auth.load_config()
+    client = TestClient(app)
+    client.cookies.set(
+        kakao_auth.SESSION_COOKIE_NAME,
+        kakao_auth.issue_session_cookie("kakao:1001", config),
+        path="/",
+    )
+    payload = {
+        "item_id": "gift-item",
+        "recipient_id": "npc-a",
+        "expected_world_tick": 0,
+    }
+    non_colocated = client.post("/api/v1/player/actions/transfer-item", json=payload)
+    assert non_colocated.status_code == 422
+    assert registry.get_or_create("kakao:1001").snapshot().items[0].owner_id == "player-a"
+
+    state = registry.get_or_create("kakao:1001").snapshot()
+    registry.get_or_create("kakao:1001")._state = state.model_copy(update={
+        "npcs": [state.npcs[0].model_copy(update={"location": "장안"})],
+        "items": [state.items[0].model_copy(update={"owner_id": "npc-a"})],
+    })
+    not_owned = client.post("/api/v1/player/actions/transfer-item", json=payload)
+    assert not_owned.status_code == 422
+    assert registry.get_or_create("kakao:1001").snapshot().items[0].owner_id == "npc-a"
