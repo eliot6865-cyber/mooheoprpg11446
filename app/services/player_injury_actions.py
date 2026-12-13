@@ -172,6 +172,107 @@ class PlayerInjuryActions:
             expected_world_tick=expected_world_tick,
         )
 
+    def use_treatment_item(
+        self,
+        injury_id: str,
+        condition: str,
+        item_id: str,
+        *,
+        expected_world_tick: int | None = None,
+    ) -> GameState:
+        """Consume one held, co-located item whose explicit effect grants this treatment condition."""
+        def transition(state: GameState) -> GameState:
+            player_id = self._player_id(state)
+            player = state.player
+            location_id = _location_id(player.location)
+            if not location_id:
+                raise ValueError("player must have a known location for medical treatment")
+            if any(item.player_id == player_id and item.status == "이동중" for item in state.player_travels):
+                raise ValueError("player cannot use treatment items while traveling")
+            if any(item.status == "진행중" and player_id in item.participant_ids for item in state.combat_encounters):
+                raise ValueError("player cannot use treatment items during active combat")
+            injury_index = next(
+                (i for i, raw in enumerate(player.injuries)
+                 if isinstance(raw, dict) and raw.get("injury_id") == injury_id),
+                None,
+            )
+            if injury_index is None:
+                raise ValueError("structured player injury not found")
+            injury = InjuryRecord.model_validate(player.injuries[injury_index])
+            if injury.status != "진행중":
+                raise ValueError("only an untreated active injury can receive treatment items")
+            if condition not in injury.treatment_conditions:
+                raise ValueError("treatment condition is not declared for this injury")
+            if condition in injury.satisfied_treatment_conditions:
+                raise ValueError("treatment condition has already been recorded")
+            item_index = next((i for i, item in enumerate(state.items) if item.item_id == item_id), None)
+            if item_index is None:
+                raise ValueError("unknown treatment item")
+            item = state.items[item_index]
+            if item.holder_id != player_id:
+                raise ValueError("player must currently hold the treatment item")
+            if item.owner_id not in {None, player_id}:
+                raise ValueError("player must own or be authorized to use the treatment item")
+            if _location_id(item.current_location) != location_id:
+                raise ValueError("treatment item must be at the player's current location")
+            effect = item.effect
+            supported = effect.get("treatment_conditions") if isinstance(effect, dict) else None
+            if not isinstance(supported, list) or condition not in supported:
+                raise ValueError("item effect does not explicitly support this treatment condition")
+            if not all(isinstance(value, str) and value.strip() for value in supported):
+                raise ValueError("item treatment condition metadata is invalid")
+            doctors = [
+                npc for npc in state.npcs
+                if _location_id(npc.location) == location_id
+                and any(term in _occupation_text(npc.occupation) for term in _MEDICAL_OCCUPATION_TERMS)
+                and not (isinstance(npc.hp, int) and npc.hp <= 0)
+                and not (isinstance(npc.life_status, str) and npc.life_status in {"사망", "사망 확정"})
+                and not _has_active_incapacitating_injury(npc)
+                and not any(t.npc_id == npc.character_id and t.status == "이동중" for t in state.npc_travels)
+                and not any(e.status == "진행중" and npc.character_id in e.participant_ids for e in state.combat_encounters)
+            ]
+            if not doctors:
+                raise ValueError("no available medical NPC is present at the player's location")
+            doctor = sorted(doctors, key=lambda npc: npc.character_id)[0]
+            event = EventRecord(
+                event_id=f"injury-treatment-item:{uuid4()}",
+                occurred_at=format_world_datetime(state.world_tick_shijin),
+                location=location_id,
+                cause=f"{doctor.name}이 {item.name}을 사용해 {condition} 시행",
+                related_entities=[player_id, injury_id, doctor.character_id, item.item_id],
+                actor_id=doctor.character_id,
+                event_type=condition,
+                conditions={
+                    "patient_id": player_id,
+                    "injury_id": injury_id,
+                    "doctor_id": doctor.character_id,
+                    "item_id": item.item_id,
+                    "item_name": item.name,
+                    "quantity_consumed": 1,
+                    "treatment_condition": condition,
+                },
+                result=f"{doctor.name}이 {item.name}을 1개 사용하여 {condition} 시행",
+                witnesses=[player_id],
+                information_visibility="공개",
+            )
+            updated_items = list(state.items)
+            if item.quantity == 1:
+                updated_items.pop(item_index)
+            else:
+                updated_items[item_index] = item.model_copy(update={"quantity": item.quantity - 1})
+            updated_injuries = list(player.injuries)
+            updated_injuries[injury_index] = injury.model_copy(update={
+                "satisfied_treatment_conditions": [*injury.satisfied_treatment_conditions, condition],
+            }).model_dump()
+            updated_player = player.model_copy(update={"injuries": updated_injuries})
+            return GameState.model_validate({
+                **state.model_dump(),
+                "player": updated_player.model_dump(),
+                "items": [item.model_dump() for item in updated_items],
+                "events": [*state.events, event.model_dump()],
+            })
+        return self._session.apply(transition, expected_world_tick=expected_world_tick)
+
     def complete_treatment(
         self,
         injury_id: str,
