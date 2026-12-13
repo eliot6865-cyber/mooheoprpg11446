@@ -442,7 +442,12 @@ def _advance_combat_round_statuses(
         technique = next((item for item in art.techniques if item.technique_id == defense["technique_id"]), None) if art else None
         effects = technique.effects if technique is not None and isinstance(technique.effects, dict) else {}
         upkeep = effects.get("upkeep_mp_cost")
-        allowed = not _has_incapacitating_injury(character) and character.hp is not None and character.hp > 0
+        allowed = (
+            not _has_incapacitating_injury(character)
+            and character.hp is not None
+            and character.hp > 0
+            and not calculate_status_effects(character)["qi_circulation_blocked"]
+        )
         effective_upkeep = apply_status_mp_cost(character, upkeep) if isinstance(upkeep, int) and not isinstance(upkeep, bool) else upkeep
         active, next_mp = apply_passive_defense_upkeep(
             passive_defense_active=True,
@@ -553,6 +558,8 @@ def activate_passive_defense(state: GameState, *, encounter_id: str, character_i
     character = next(item for item in _characters(state) if item.character_id == character_id)
     if _has_incapacitating_injury(character) or character.hp is None or character.hp <= 0:
         raise ValueError("an incapacitated character cannot activate passive defense")
+    if calculate_status_effects(character)["qi_circulation_blocked"]:
+        raise ValueError("qi circulation is blocked; passive defense cannot be activated")
     art = next((item for item in character.martial_arts if item.martial_art_id == martial_art_id), None)
     if art is None or art.grade is None:
         raise ValueError("passive defense requires a known martial art with an explicit grade")
