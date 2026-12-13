@@ -423,6 +423,7 @@ def test_public_api_does_not_expose_unbound_player_or_session_actions():
         ("/api/v1/player/actions/combat/activate-passive-defense", "POST"),
         ("/api/v1/player/actions/combat/npc-turn", "POST"),
         ("/api/v1/player/actions/combat/respond", "POST"),
+        ("/api/v1/player/actions/combat/recover-status", "POST"),
         ("/api/v1/player/actions/train", "POST"),
         ("/api/v1/player/actions/opportunities/discover", "POST"),
         ("/api/v1/player/actions/opportunities/acquire", "POST"),
