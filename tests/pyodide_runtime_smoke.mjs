@@ -5,9 +5,7 @@ import { fileURLToPath } from "node:url";
 import { loadPyodide } from "pyodide";
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const pyodide = await loadPyodide({
-  indexURL: "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/",
-});
+const pyodide = await loadPyodide();
 
 await pyodide.loadPackage("pydantic");
 
