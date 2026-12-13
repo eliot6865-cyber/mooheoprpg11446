@@ -112,6 +112,10 @@ export class LocalGameEngine {
     return this.request({ action: "snapshot" });
   }
 
+  readPlayerView() {
+    return this.request({ action: "read_player_view" });
+  }
+
   createDraft(details) {
     return this.applyMutation({ action: "create_draft", ...details });
   }
