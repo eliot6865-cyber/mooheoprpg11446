@@ -806,7 +806,10 @@ def test_passive_defense_reduces_damage_using_manual_defense_formula():
     state = start(combat_state())
     guard = passive_guard_art()
     player = state.player.model_copy(update={"martial_arts": [*state.player.martial_arts, guard]})
-    npc_attack_art = attacking_art().model_copy(update={"martial_art_id": "npc-art-sword", "name": "상대 검법"})
+    npc_attack_art = attacking_art().model_copy(update={
+        "martial_art_id": "npc-art-sword", "name": "상대 검법",
+        "techniques": [attacking_art().techniques[0].model_copy(update={"technique_id": "npc-tech-slash"})],
+    })
     npc = state.npcs[0].model_copy(update={"martial_arts": [npc_attack_art]})
     encounter = state.combat_encounters[0].model_copy(update={
         "current_actor_id": "npc-a",
@@ -822,7 +825,7 @@ def test_passive_defense_reduces_damage_using_manual_defense_formula():
     })
     args = {
         "encounter_id": "fight-1", "actor_id": "npc-a", "target_id": "player",
-        "martial_art_id": "npc-art-sword", "technique_id": "tech-slash",
+        "martial_art_id": "npc-art-sword", "technique_id": "npc-tech-slash",
         "hit_roll": 100, "critical_roll": 100, "evasion_selected": False,
         "evasion_roll": None, "occurred_at": "서기 900년 1월 2일 축시", "current_shijin": 1,
     }
