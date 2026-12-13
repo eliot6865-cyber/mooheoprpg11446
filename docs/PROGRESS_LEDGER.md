@@ -834,3 +834,12 @@
 - 위조 행위자·비공개 사건·부상 연결 누락·조건 목록 변조 테스트 추가.
 - 검증: GitHub Actions run 49057292479 / commit 54b49a47a2049b32f535a493c249073f929b26a9: 1,126 passed / 0 failed; JavaScript syntax, Docker build, container startup and /health smoke test 통과.
 - 전체 진행률 89.6% 유지. 남은 치료 도구/약재 소비와 실제 회복 효과·기간은 정본 데이터가 아직 미정이므로 구현 완료로 계산하지 않는다.
+
+
+## 2026-12-13 심각도별 치료 기간 및 완료 UI/API 연결
+
+- 기존 부상 치료 생애주기의 미완성 구간을 닫았다. 치료 시작 시 세계 시진을 사건에 보존하고, 경미 1시진/중상 6시진/중증 18시진/위중 36시진의 최소 경과 시간을 서버에서 판정한다. 영구 부상은 일반 치료 완료 불가.
+- 치료 완료 API 및 플레이어 신체 상태 패널을 연결했다. 플레이어 이동/전투 중, 현지 의료 NPC 부재, 최소 경과 시간 미충족이면 거부한다. 실제 완료 사건이 남아야만 회복 상태로 바뀐다.
+- HP/MP 회복과 후유증 제거는 별도 판정으로 유지한다. 정본에 없는 약재·치료 도구 효과를 만들어 붙이지 않았다.
+- 검증: GitHub Actions run 49057802488 / commit 5c4e01aa882296ddc561685c0358bb6a5f48e8ff: 1,130 passed / 0 failed; JavaScript syntax, Docker build, container startup and /health smoke test 통과.
+- 전체 진행률 89.6% 추정치 유지. 이 하위 작업은 기존 치료 생애주기/API/UI의 종단 연결을 보강했으나, 치료 물품 소비·후유증별 회복 판정과 전체 WBS 감사는 미완료다.
