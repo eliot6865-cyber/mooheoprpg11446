@@ -25,7 +25,9 @@ def _location_id(location) -> str | None:
 
 def _with_player_location(player, location_id: str):
     if isinstance(player.location, dict):
-        return player.model_copy(update={"location": {**player.location, "location_id": location_id}})
+        return player.model_copy(update={
+            "location": {**player.location, "place": location_id, "location_id": location_id}
+        })
     return player.model_copy(update={"location": location_id})
 
 
