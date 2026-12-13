@@ -131,6 +131,14 @@ const fixture = `<!doctype html>
       throw new Error("Existing panels reference missing local read data: " +
         unresolvedPanelBindings.map(item => item.index + ":" + item.path).join(", "));
     }
+    const marketQuote = await engine.marketQuote({ base_price_wen: 100, supply_index: 50, demand_index: 50, regional_price_index_percent: 100 });
+    if (marketQuote.quote_wen !== 100 || marketQuote.reference_only !== true) throw new Error("Local market quote did not use canonical economy calculation");
+    const barterQuote = await engine.barterCompare({ offered_values_wen: [80, 40], requested_values_wen: [100] });
+    if (barterQuote.offered_minus_requested_wen !== 20 || barterQuote.reference_only !== true) throw new Error("Local barter comparison did not use canonical economy calculation");
+    const recovery = await engine.runAction("recover", { activity: "rest", elapsed_shijin: 1, expected_world_tick: playerReadModel.dashboard.world_clock.tick });
+    if (!recovery.recovered || recovery.player.dashboard.world_clock.tick !== playerReadModel.dashboard.world_clock.tick + 1) throw new Error("Local recovery action did not advance the canonical world clock exactly once");
+    const persistedRecovery = await engine.readPlayerView();
+    if (persistedRecovery.dashboard.world_clock.tick !== recovery.player.dashboard.world_clock.tick) throw new Error("Local player action was not reflected in the read model after persistence");
     const saveText = await engine.exportSave();
     const imported = await engine.importSave(saveText);
     if (imported.state.player?.name !== "브라우저 Worker 검증인") {
