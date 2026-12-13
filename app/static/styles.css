@@ -325,3 +325,42 @@ body { min-height:100dvh; overflow-x:hidden; }
   .game-resource-grid,.game-summary-grid { grid-template-columns:1fr; }
   .connection-state { white-space:normal; }
 }
+
+/* High-contrast readability pass: preserve the dark wuxia theme while lifting text contrast. */
+:root {
+  --text: #f7f9fc;
+  --muted: #c3ccd8;
+  --border: #536174;
+  --surface: #1b2430;
+  --surface-raised: #293545;
+  --accent: #e4bd79;
+  --accent-soft: rgba(228,189,121,.18);
+}
+body, .main-content, .player-panel-content { color:#f7f9fc; }
+.brand p, .connection-state, .sidebar-heading, .breadcrumb,
+.panel-heading p:not(.eyebrow), .data-pending p, .readable-label,
+.game-character-meta, .game-resource-label, .game-summary-item span,
+.game-stat span, .roll-grid label, .main-footer, .sidebar-note {
+  color:#c3ccd8;
+}
+.panel-link { color:#e2e8f0; }
+.panel-link:hover, .panel-link[aria-pressed="true"] { color:#fff4dc; }
+.readable-value, .readable-item, .game-info-card, .game-character-card,
+.game-shortcuts, .preview-card { color:#f7f9fc; }
+.readable-item h4, .game-scene-subtitle, .game-shortcut,
+.account-button, .panel-link[aria-pressed="true"] { color:#ffe2ae; }
+.readable-field, .readable-item, .game-resource, .game-summary-item,
+.game-stat, .preview-card, .data-pending {
+  border-color:#536174;
+}
+button, input, select, textarea { color:#f7f9fc; }
+input::placeholder, textarea::placeholder { color:#b5c0ce; opacity:1; }
+button:disabled, input:disabled, select:disabled, textarea:disabled {
+  color:#c3ccd8; opacity:.78;
+}
+:focus-visible { outline-color:#ffe0a3; }
+@media (prefers-contrast: more) {
+  :root { --text:#fff; --muted:#e0e6ee; --border:#8290a3; }
+  .readable-field, .readable-item, .game-resource, .game-summary-item,
+  .game-stat, .preview-card { border-width:2px; }
+}
