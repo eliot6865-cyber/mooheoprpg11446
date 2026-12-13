@@ -24,3 +24,19 @@ test("IndexedDB local save survives store close and reopen", async () => {
   assert.equal(await second.load(), '{"save":"two"}');
   second.close();
 });
+
+test("archived local saves can be listed and read without changing the active save", async () => {
+  const databaseName = `wuxia-save-archive-test-${process.pid}`;
+  const store = new LocalSaveStore({ databaseName });
+  const activeSave = '{"save":"active"}';
+  const archivedSave = '{"save":"older-canonical-version"}';
+  await store.write(activeSave);
+  const archiveKey = await store.archive(archivedSave);
+  const archives = await store.listArchives();
+  assert.equal(archives.length, 1);
+  assert.equal(archives[0].key, archiveKey);
+  assert.equal(archives[0].size, archivedSave.length);
+  assert.equal(await store.readArchive(archiveKey), archivedSave);
+  assert.equal(await store.load(), activeSave);
+  store.close();
+});
