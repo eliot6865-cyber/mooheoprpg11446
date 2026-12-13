@@ -20,6 +20,7 @@
 <body>
   <header class="topbar">
     <button type="button" id="menu-toggle" class="menu-toggle" aria-controls="game-sidebar" aria-expanded="false" aria-label="게임 메뉴 열기" hidden>☰ 메뉴 열기</button>
+    <button type="button" id="ai-gm-shortcut" class="ai-gm-shortcut" hidden>✦ AI GM</button>
     <div class="brand">
       <img class="brand-mark" src="./static/brand/wind-cloud-river-mountains.svg" alt="풍운강호 수묵화 문장">
       <div>
@@ -159,28 +160,42 @@
           <h3>캐릭터 능력치 판정 미리보기</h3>
           <p>직접 굴린 결과를 입력하거나 브라우저 로컬 엔진의 보안 난수로 판정합니다. 재능·능력치·12개 무기 계통별 적성·음양은 각각 독립 D100, 체질 희귀도는 D1000입니다. 미리보기는 저장되지 않습니다.</p>
           <form id="character-roll-preview-form">
-            <div class="roll-grid">
-              <label>재능 D100 <input name="talent_roll" type="number" min="1" max="100" required value="50"></label>
-              <label>STR 근력 <input name="STR" type="number" min="1" max="100" required value="50"></label>
-              <label>AGI 민첩 <input name="AGI" type="number" min="1" max="100" required value="50"></label>
-              <label>STA 체력 <input name="STA" type="number" min="1" max="100" required value="50"></label>
-              <label>DUR 내구 <input name="DUR" type="number" min="1" max="100" required value="50"></label>
-              <label>SENSE 감각 <input name="SENSE" type="number" min="1" max="100" required value="50"></label>
-              <label>검 적성 D100 <input name="weapon_affinity_roll__검" type="number" min="1" max="100" required value="50"></label>
-              <label>도 적성 D100 <input name="weapon_affinity_roll__도" type="number" min="1" max="100" required value="50"></label>
-              <label>창 적성 D100 <input name="weapon_affinity_roll__창" type="number" min="1" max="100" required value="50"></label>
-              <label>극·월아 적성 D100 <input name="weapon_affinity_roll__극·월아" type="number" min="1" max="100" required value="50"></label>
-              <label>봉 적성 D100 <input name="weapon_affinity_roll__봉" type="number" min="1" max="100" required value="50"></label>
-              <label>쌍검 적성 D100 <input name="weapon_affinity_roll__쌍검" type="number" min="1" max="100" required value="50"></label>
-              <label>비수·단도 적성 D100 <input name="weapon_affinity_roll__비수·단도" type="number" min="1" max="100" required value="50"></label>
-              <label>암기 적성 D100 <input name="weapon_affinity_roll__암기" type="number" min="1" max="100" required value="50"></label>
-              <label>활·궁 적성 D100 <input name="weapon_affinity_roll__활·궁" type="number" min="1" max="100" required value="50"></label>
-              <label>편·연병기 적성 D100 <input name="weapon_affinity_roll__편·연병기" type="number" min="1" max="100" required value="50"></label>
-              <label>부채·철선 적성 D100 <input name="weapon_affinity_roll__부채·철선" type="number" min="1" max="100" required value="50"></label>
-              <label>선장·석장 적성 D100 <input name="weapon_affinity_roll__선장·석장" type="number" min="1" max="100" required value="50"></label>
-              <label>체질 희귀도 D1000 <input name="constitution_roll" type="number" min="1" max="1000" required value="500"></label>
-              <label>음양 성향 D100 <input name="yin_yang_roll" type="number" min="1" max="100" required value="50"></label>
-            </div>
+            <fieldset class="roll-section">
+              <legend>기본 자질 · 능력치</legend>
+              <div class="roll-grid">
+                <label>재능 <span>D100</span><input name="talent_roll" type="number" min="1" max="100" required value="50"></label>
+                <label>근력 <span>STR · D100</span><input name="STR" type="number" min="1" max="100" required value="50"></label>
+                <label>민첩 <span>AGI · D100</span><input name="AGI" type="number" min="1" max="100" required value="50"></label>
+                <label>체력 <span>STA · D100</span><input name="STA" type="number" min="1" max="100" required value="50"></label>
+                <label>내구 <span>DUR · D100</span><input name="DUR" type="number" min="1" max="100" required value="50"></label>
+                <label>감각 <span>SENSE · D100</span><input name="SENSE" type="number" min="1" max="100" required value="50"></label>
+              </div>
+            </fieldset>
+            <fieldset class="roll-section">
+              <legend>12개 무기 계통별 적성</legend>
+              <p class="roll-section-note">각 무기 계통은 서로 독립적으로 D100을 굴립니다. 실제 사용하는 무기와 일치하는 적성만 해당 공격에 적용됩니다.</p>
+              <div class="roll-grid roll-grid-affinity">
+                <label>검 <span>D100</span><input name="weapon_affinity_roll__검" type="number" min="1" max="100" required value="50"></label>
+                <label>도 <span>D100</span><input name="weapon_affinity_roll__도" type="number" min="1" max="100" required value="50"></label>
+                <label>창 <span>D100</span><input name="weapon_affinity_roll__창" type="number" min="1" max="100" required value="50"></label>
+                <label>극·월아 <span>D100</span><input name="weapon_affinity_roll__극·월아" type="number" min="1" max="100" required value="50"></label>
+                <label>봉 <span>D100</span><input name="weapon_affinity_roll__봉" type="number" min="1" max="100" required value="50"></label>
+                <label>쌍검 <span>D100</span><input name="weapon_affinity_roll__쌍검" type="number" min="1" max="100" required value="50"></label>
+                <label>비수·단도 <span>D100</span><input name="weapon_affinity_roll__비수·단도" type="number" min="1" max="100" required value="50"></label>
+                <label>암기 <span>D100</span><input name="weapon_affinity_roll__암기" type="number" min="1" max="100" required value="50"></label>
+                <label>활·궁 <span>D100</span><input name="weapon_affinity_roll__활·궁" type="number" min="1" max="100" required value="50"></label>
+                <label>편·연병기 <span>D100</span><input name="weapon_affinity_roll__편·연병기" type="number" min="1" max="100" required value="50"></label>
+                <label>부채·철선 <span>D100</span><input name="weapon_affinity_roll__부채·철선" type="number" min="1" max="100" required value="50"></label>
+                <label>선장·석장 <span>D100</span><input name="weapon_affinity_roll__선장·석장" type="number" min="1" max="100" required value="50"></label>
+              </div>
+            </fieldset>
+            <fieldset class="roll-section">
+              <legend>희귀 체질 · 음양 성향</legend>
+              <div class="roll-grid">
+                <label>체질 희귀도 <span>D1000</span><input name="constitution_roll" type="number" min="1" max="1000" required value="500"></label>
+                <label>음양 성향 <span>D100</span><input name="yin_yang_roll" type="number" min="1" max="100" required value="50"></label>
+              </div>
+            </fieldset>
             <input type="hidden" name="weapon_affinity_roll" value="50">
             <div class="preview-actions"><button type="button" id="random-character-roll" class="preview-submit">로컬 판정 굴리기</button><button type="submit" class="preview-submit">입력값 판정 미리보기</button></div>
           </form>
