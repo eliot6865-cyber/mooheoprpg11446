@@ -17,7 +17,7 @@ from app.services.combat import (
     activate_active_defense,
     activate_passive_defense,
     resolve_attack_action,
-    resolve_status_recovery_action,
+    attempt_status_recovery,
     start_combat_encounter,
 )
 from app.services.encumbrance import calculate_encumbrance
@@ -672,7 +672,7 @@ class PlayerCombatActions:
         def transition(state: GameState) -> GameState:
             if state.player is None:
                 raise ValueError("player character has not been created")
-            return resolve_status_recovery_action(
+            return attempt_status_recovery(
                 state,
                 encounter_id=encounter_id,
                 character_id=state.player.character_id,
