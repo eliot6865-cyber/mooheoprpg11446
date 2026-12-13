@@ -2,7 +2,7 @@ from decimal import Decimal
 
 import pytest
 
-from app.domain.models import EventRecord, GameState, ItemRecord, SaveRecord
+from app.domain.models import CharacterRecord, EventRecord, GameState, InformationRecord, ItemRecord, RelationshipRecord, SaveRecord
 from app.services.persistence import SQLiteSaveStore, restore_verified_game_state
 
 
@@ -394,3 +394,86 @@ def test_verified_save_restore_preserves_quest_event_provenance(tmp_path):
     assert restored_event.actor_id == "player-1"
     assert restored_event.related_entities == ["quest-1", "player-1", "opportunity-1"]
     assert restored.model_dump() == state.model_dump()
+
+
+
+def test_private_information_warfare_state_survives_sqlite_restart_and_verified_restore(tmp_path):
+    from app.services.information import transmit_information
+    from app.services.npc_autonomy import generate_npc_faction_information_plans
+
+    sender = CharacterRecord(
+        character_id="persist-leak-sender", name="정보망 발신자",
+        faction={"faction_id": "blood_shadow_tower"}, location="place-a", hp=100,
+    )
+    observer = CharacterRecord(
+        character_id="persist-leak-observer", name="방첩 동료",
+        faction={"faction_id": "blood_shadow_tower"}, location="place-a", hp=100,
+    )
+    recipient = CharacterRecord(
+        character_id="persist-leak-recipient", name="외부 수신자",
+        faction={"faction_id": "murim_alliance"}, location="place-a", hp=100,
+    )
+    source_event = EventRecord(
+        event_id="persist-private-source", occurred_at="서기 900년 1월 1일 자시",
+        related_entities=[sender.character_id, "private-subject"],
+        event_type="비밀 정보", actor_id=sender.character_id,
+        information_visibility="비공개",
+    )
+    info = InformationRecord(
+        information_id="persist-private-info", subject_id="private-subject",
+        source_event_id=source_event.event_id, confidence="확인",
+        visibility="비공개", summary="저장되어야 하는 내부 비밀",
+        known_by=[sender.character_id, observer.character_id],
+    )
+    state = GameState(
+        npcs=[sender, observer, recipient],
+        events=[source_event],
+        information=[info],
+        world_tick_shijin=0,
+    )
+    state = transmit_information(
+        state,
+        transmission_id="persist-private-leak",
+        source_information_id=info.information_id,
+        sender_id=sender.character_id,
+        recipient_id=recipient.character_id,
+        mode="유출",
+        event_id="persist-private-leak-event",
+        occurred_at="서기 900년 1월 1일 자시",
+        current_shijin=0,
+        resulting_information_id="persist-private-leak-copy",
+        transmitted_summary=info.summary,
+        recipient_belief="보류",
+    )
+    state = generate_npc_faction_information_plans(
+        state, current_shijin=0, occurred_at="서기 900년 1월 1일 자시",
+    )
+
+    record = verified_save_record("information-war-save").model_copy(update={"state": state})
+    database_path = tmp_path / "information-war.sqlite3"
+    first_store = SQLiteSaveStore(database_path)
+    first_store.save("account-a", record)
+
+    reopened_store = SQLiteSaveStore(database_path)
+    restored = restore_verified_game_state(
+        reopened_store,
+        "account-a",
+        "information-war-save",
+        expected_rule_version="1.1",
+        expected_world_version="2.0",
+        expected_rules_hash="sha256:canonical-rules",
+        expected_validator_version="validator-1",
+    )
+    restored_source = next(item for item in restored.information if item.information_id == info.information_id)
+    restored_leak = next(item for item in restored.information_transmissions if item.transmission_id == "persist-private-leak")
+    leak_event = next(event for event in restored.events if event.event_id == "persist-private-leak-event")
+    detection = next(event for event in restored.events if event.event_type == "NPC 정보 유출 탐지")
+
+    assert restored_source.visibility == "비공개"
+    assert restored_source.summary == info.summary
+    assert recipient.character_id not in restored_source.known_by
+    assert restored_leak.mode == "유출"
+    assert leak_event.information_visibility == "비공개"
+    assert info.information_id not in leak_event.related_entities
+    assert detection.information_visibility == "비공개"
+    assert detection.actor_id == observer.character_id
