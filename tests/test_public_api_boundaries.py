@@ -207,7 +207,7 @@ def test_quest_panel_exposes_only_the_authenticated_quest_acceptance_control():
     assert 'id="quest-accept-controls"' in html
     assert 'id="quest-accept-form"' in html
     assert 'id="quest-accept-id"' in html
-    assert '"/api/v1/player/actions/accept-quest"' in javascript
+    assert 'runAction("accept_quest"' in javascript
     assert "playerReadModel.dashboard.world_clock.tick" in javascript
     assert "index !== 13" in javascript
 
@@ -281,7 +281,7 @@ def test_quest_panel_exposes_authenticated_accept_and_voluntary_abandon_controls
 
     assert 'id="quest-abandon-controls" class="preview-card" hidden' in html
     assert 'id="quest-abandon-form"' in html
-    assert '"/api/v1/player/actions/abandon-quest"' in javascript
+    assert 'runAction("abandon_quest"' in javascript
     assert 'document.getElementById("quest-abandon-controls").hidden = index !== 13' in javascript
 
 
@@ -420,7 +420,7 @@ def test_information_panel_has_authenticated_exact_sharing_controls():
 
     assert 'id="information-share-controls" class="preview-card" hidden' in html
     assert 'id="information-share-form"' in html
-    assert '"/api/v1/player/actions/share-information"' in javascript
+    assert 'runAction("share_information"' in javascript
     assert "playerReadModel?.known_information" in javascript
 
 
@@ -532,7 +532,7 @@ def test_economy_panel_has_authenticated_currency_gift_control():
 
     assert 'id="currency-gift-controls" class="preview-card" hidden' in html
     assert 'id="currency-gift-form"' in html
-    assert '"/api/v1/player/actions/gift-currency"' in javascript
+    assert 'runAction("gift_currency"' in javascript
     assert "playerReadModel.economy.balance_wen" in javascript
 
 
@@ -632,7 +632,7 @@ def test_family_panel_has_authenticated_family_creation_control():
 
     assert 'id="family-create-controls" class="preview-card" hidden' in html
     assert 'id="family-create-form"' in html
-    assert '"/api/v1/player/actions/create-family"' in javascript
+    assert 'runAction("create_family"' in javascript
     assert "playerReadModel.dashboard.world_clock.tick" in javascript
 
 def test_authenticated_save_metadata_is_available_after_restart_without_activating_snapshot(monkeypatch, tmp_path):
