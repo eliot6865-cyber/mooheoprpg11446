@@ -1303,9 +1303,11 @@ def test_player_retreat_ap_cost_includes_active_status_increase(monkeypatch):
     retreat = next(event for event in result.events if event.event_type == "전투 행동" and event.conditions.get("action") == "후퇴")
     assert retreat.conditions["ap_spent"] == 2
 
-def test_player_retreat_rejects_group_combat_until_party_exit_is_supported():
+def test_player_retreat_leaves_group_combat_running_for_remaining_allies(monkeypatch):
+    import app.services.player_combat_actions as combat_module
     from app.services.combat import start_combat_encounter
 
+    monkeypatch.setattr(combat_module.secrets, "randbelow", lambda upper: 0)
     session = _retreat_session()
     state = session.snapshot().model_copy(update={"combat_encounters": []})
     ally = fighter("ally", "동료").model_copy(update={"max_hp": 100})
@@ -1321,13 +1323,21 @@ def test_player_retreat_rejects_group_combat_until_party_exit_is_supported():
         current_shijin=7,
     )
     session = GameSession(state)
-    before = session.snapshot()
 
-    with pytest.raises(ValueError, match="one-on-one encounter"):
-        PlayerCombatActions(session).retreat(
-            encounter_id="group-retreat-fight",
-            destination_location_id="gate",
-            expected_world_tick=7,
-        )
+    result = PlayerCombatActions(session).retreat(
+        encounter_id="group-retreat-fight",
+        destination_location_id="gate",
+        expected_world_tick=7,
+    )
 
-    assert session.snapshot() == before
+    encounter = next(item for item in result.combat_encounters if item.encounter_id == "group-retreat-fight")
+    assert encounter.status == "진행중"
+    assert encounter.participant_ids == ["npc", "ally"]
+    assert encounter.turn_order == ["npc", "ally"]
+    assert encounter.current_actor_id == "npc"
+    assert "player" not in encounter.ap_remaining
+    assert encounter.side_by_participant == {"ally": "player-side", "npc": "opposing-side"}
+    assert all("player" not in group.participant_ids for group in encounter.combat_groups)
+    assert len(result.player_travels) == 1
+    assert result.player_travels[0].destination_location_id == "gate"
+    assert not [event for event in result.events if event.event_type == "전투 결과" and event.cause == "플레이어가 후퇴해 전투 종료"]
