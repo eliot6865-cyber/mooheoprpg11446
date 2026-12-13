@@ -270,21 +270,26 @@ try {
   assert.equal(afterClosedTab.state.world_tick_shijin, explicitlyAdvanced.state.world_tick_shijin, "Closing the game advanced the world clock");
   assert.equal(afterClosedTab.state.player?.name, uiRestored.playerName, "Closing the game lost the local player");
 
-  // Check the responsive layout at a common mobile viewport width.
-  await page.setViewportSize({ width: 390, height: 844 });
-  const mobileLayout = await page.evaluate(() => {
-    const workspace = document.querySelector(".workspace");
-    const navigation = document.querySelector("#panel-navigation");
-    return {
-      viewportWidth: window.innerWidth,
-      documentWidth: document.documentElement.scrollWidth,
-      workspaceColumns: getComputedStyle(workspace).gridTemplateColumns.trim().split(/\s+/).length,
-      navigationColumns: getComputedStyle(navigation).gridTemplateColumns.trim().split(/\s+/).length
-    };
-  });
-  assert.equal(mobileLayout.workspaceColumns, 1, "Mobile layout should use one workspace column");
-  assert.equal(mobileLayout.navigationColumns, 2, "Mobile navigation should use two columns");
-  assert.ok(mobileLayout.documentWidth <= mobileLayout.viewportWidth + 1, "Mobile layout has horizontal page overflow");
+  // Check narrow, standard, and wide mobile viewport widths.
+  const mobileLayouts = [];
+  for (const width of [375, 390, 430]) {
+    await page.setViewportSize({ width, height: 844 });
+    const layout = await page.evaluate(() => {
+      const workspace = document.querySelector(".workspace");
+      const navigation = document.querySelector("#panel-navigation");
+      return {
+        viewportWidth: window.innerWidth,
+        documentWidth: document.documentElement.scrollWidth,
+        workspaceColumns: getComputedStyle(workspace).gridTemplateColumns.trim().split(/\\s+/).length,
+        navigationColumns: getComputedStyle(navigation).gridTemplateColumns.trim().split(/\\s+/).length
+      };
+    });
+    assert.equal(layout.workspaceColumns, 1, `Mobile layout should use one workspace column at ${width}px`);
+    assert.equal(layout.navigationColumns, 2, `Mobile navigation should use two columns at ${width}px`);
+    assert.ok(layout.documentWidth <= layout.viewportWidth + 1, `Mobile layout has horizontal overflow at ${width}px`);
+    mobileLayouts.push(layout);
+  }
+  const mobileLayout = mobileLayouts[1];
   assert.deepEqual(localApiRequests, [], "Local UI attempted to call a server API or account endpoint");
   assert.deepEqual(pageErrors, [], "Real local UI raised an uncaught browser error");
 
