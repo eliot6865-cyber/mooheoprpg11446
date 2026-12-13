@@ -4490,3 +4490,51 @@ def test_world_clock_executes_private_faction_network_relay_without_publicizing_
         and event.actor_id == sender.character_id
         for event in advanced.events
     )
+
+
+
+def test_remote_faction_information_network_uses_physical_message_route():
+    sender = CharacterRecord(
+        character_id="remote-network-sender", name="서신 발신자",
+        faction={"faction_id": "kunlun"}, location="place-a", hp=100,
+    )
+    recipient = CharacterRecord(
+        character_id="remote-network-recipient", name="서신 수신자",
+        faction={"faction_id": "kunlun"}, location="place-b", hp=100,
+    )
+    source_event = EventRecord(
+        event_id="remote-network-source", occurred_at="서기 900년 1월 1일 자시",
+        related_entities=["remote-secret"], event_type="비밀 정보",
+        information_visibility="비공개",
+    )
+    info = InformationRecord(
+        information_id="remote-network-info", subject_id="remote-secret",
+        source_event_id=source_event.event_id, confidence="확인",
+        visibility="비공개", summary="원격 전달할 내부 정보",
+        known_by=[sender.character_id],
+    )
+    state = GameState(
+        npcs=[sender, recipient], events=[source_event], information=[info],
+        travel_routes=[route_record()], world_tick_shijin=0,
+    )
+    sent = advance_world_time(
+        state, elapsed_shijin=1,
+        occurred_at_by_tick={1: "서기 900년 1월 1일 축시"},
+        world_preconditions_by_tick={},
+    )
+    assert len(sent.npc_messages) == 1
+    assert sent.npc_messages[0].sent is True
+    assert sent.npc_messages[0].route_id == "route-ab"
+    assert recipient.character_id not in sent.information[0].known_by
+
+    arrived = advance_world_time(
+        sent, elapsed_shijin=2,
+        occurred_at_by_tick={
+            2: "서기 900년 1월 1일 인시",
+            3: "서기 900년 1월 1일 묘시",
+        },
+        world_preconditions_by_tick={},
+    )
+    assert recipient.character_id in arrived.information[0].known_by
+    assert arrived.information[0].visibility == "비공개"
+    assert arrived.npc_messages[0].delivered_at_shijin == 3
