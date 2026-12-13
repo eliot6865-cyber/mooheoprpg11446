@@ -537,6 +537,7 @@ def test_retreat_chance_accounts_for_agility_footwork_injury_route_and_pursuit()
 
 @pytest.mark.parametrize("overrides", [
     {"actor_agility": True},
+    {"pursuer_agility_injury_penalty": True},
     {"actor_movement_mastery_stars": 11},
     {"actor_movement_mastered": 1},
     {"route_travel_time_shijin": 0},
@@ -555,6 +556,7 @@ def test_retreat_chance_rejects_invalid_inputs(overrides):
         "actor_movement_mastered": False,
         "pursuer_movement_mastered": False,
         "actor_agility_injury_penalty": 0,
+        "pursuer_agility_injury_penalty": 0,
         "route_travel_time_shijin": 1,
         "route_distance_li": 5,
         "pursuer_count": 1,
