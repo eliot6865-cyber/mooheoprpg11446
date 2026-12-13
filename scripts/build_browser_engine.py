@@ -8,10 +8,13 @@ from __future__ import annotations
 
 import json
 import shutil
+from hashlib import sha256
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / "app"
+CANONICAL_DOCS = ROOT / "docs" / "canon"
+APPROVED_ADDENDUM = ROOT / "docs" / "APPROVED_RULES_ADDENDUM_2026-12-11.md"
 OUTPUT = APP / "static" / "engine" / "python"
 
 
