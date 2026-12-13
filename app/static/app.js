@@ -1,6 +1,13 @@
 (() => {
   "use strict";
 
+  const waitForLocalEngine = () => {
+    if (window.localEngineReady) return window.localEngineReady;
+    return new Promise((resolve, reject) => {
+      document.addEventListener("local-engine-ready", () => window.localEngineReady.then(resolve, reject), { once: true });
+    });
+  };
+
   const panels = [
     ["기본 상태", "날짜·시각·연호·황제·계절·날씨·위치·경지·HP/MP·은자·상태·목표."],
     ["상세 능력치", "STR, AGI, STA, DUR, SENSE 순서로 수치·XP·효과를 조회합니다."],
@@ -603,7 +610,7 @@
   }
   async function loadStartingBackgrounds() {
     try {
-      const initialized = await window.localEngineReady;
+      const initialized = await waitForLocalEngine();
       startingBackgrounds = initialized.starting_backgrounds || [];
       backgroundSelect.replaceChildren();
       for (const item of startingBackgrounds) {
@@ -641,7 +648,7 @@
 
   async function connectAccount() {
     try {
-      const initialized = await window.localEngineReady;
+      const initialized = await waitForLocalEngine();
       const engine = window.localGameEngine;
       loginButton.hidden = true;
       logoutButton.hidden = true;
@@ -683,7 +690,7 @@
     campaignCreateSubmit.disabled = true;
     campaignCreateResult.textContent = "브라우저 로컬 엔진에서 캐릭터 생성 초안을 만드는 중...";
     try {
-      const initialized = await window.localEngineReady;
+      const initialized = await waitForLocalEngine();
       await window.localGameEngine.createDraft({ ...payload, expected_world_tick: initialized.snapshot.state.world_tick_shijin });
       const result = await window.localGameEngine.previewCharacterCreationDraft();
       displayCharacterCreationDraft(result);
@@ -1437,7 +1444,7 @@
 
   async function connectApi() {
     try {
-      const initialized = await window.localEngineReady;
+      const initialized = await waitForLocalEngine();
       const start = initialized.start;
       connection.textContent = "브라우저 로컬 엔진 연결";
       pendingTitle.textContent = "로컬 캠페인 시작 준비";
