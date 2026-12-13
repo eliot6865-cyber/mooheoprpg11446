@@ -6,6 +6,7 @@ after it expires. Abandonment/failure by the reservation owner releases it
 immediately. This module does not fabricate reward contents or issue items.
 """
 from typing import Any, Literal
+import hashlib
 from decimal import Decimal, InvalidOperation
 
 from app.domain.models import GameState, QuestParticipationRecord, QuestRecord
@@ -595,9 +596,86 @@ def finalize_quest(
     })
 
 
+def expire_due_quest_participations(
+    state: GameState,
+    *,
+    current_shijin: int,
+    occurred_at: str,
+) -> GameState:
+    """Fail only participants whose accepted quest duration has elapsed.
+
+    QuestRecord.deadline is a duration in shijin measured from each
+    participant's accepted_at_shijin. Cooperative participants expire
+    independently; exclusive reservation owners release their reservation.
+    The quest itself remains open/recruitable rather than being globally
+    finalized by this participant-level deadline check.
+    """
+    if (
+        isinstance(current_shijin, bool)
+        or not isinstance(current_shijin, int)
+        or current_shijin < 0
+        or current_shijin != state.world_tick_shijin
+    ):
+        raise ValueError("quest deadline check must use the current world clock")
+    updated = state
+    participants = sorted(
+        state.quest_participations,
+        key=lambda item: (item.quest_id, item.accepted_at_shijin, item.character_id),
+    )
+    for participation in participants:
+        if participation.status not in _ACTIVE:
+            continue
+        quest = next(
+            (item for item in updated.quests if item.quest_id == participation.quest_id),
+            None,
+        )
+        if quest is None or quest.status in {"완료", "실패", "취소"}:
+            continue
+        deadline = quest.deadline
+        if (
+            isinstance(deadline, bool)
+            or not isinstance(deadline, int)
+            or deadline <= 0
+        ):
+            continue
+        expires_at = participation.accepted_at_shijin + deadline
+        if current_shijin < expires_at:
+            continue
+        if not isinstance(occurred_at, str) or not occurred_at.strip():
+            raise ValueError("quest deadline failure requires a canonical timestamp")
+        event_key = hashlib.sha256(
+            f"{participation.quest_id}|{participation.character_id}|{participation.accepted_at_shijin}|{expires_at}".encode("utf-8")
+        ).hexdigest()[:24]
+        event_id = f"quest-deadline-expired:{event_key}"
+        if any(event.event_id == event_id for event in updated.events):
+            continue
+        updated = update_quest_participation(
+            updated,
+            quest_id=participation.quest_id,
+            character_id=participation.character_id,
+            status="실패",
+            current_shijin=current_shijin,
+        )
+        updated = GameState.model_validate({
+            **updated.model_dump(),
+            "events": [*updated.events, EventRecord(
+                event_id=event_id,
+                occurred_at=occurred_at,
+                cause=f"수락 후 제한 기한 {deadline}시진 경과",
+                related_entities=[participation.quest_id, participation.character_id],
+                event_type="퀘스트 참여 결과",
+                result="기한 만료",
+                information_visibility="공개",
+                information_confidence="확인",
+            ).model_dump()],
+        })
+    return updated
+
+
 __all__ = [
     "accept_quest",
     "update_quest_participation",
+    "expire_due_quest_participations",
     "record_quest_contribution",
     "refresh_quest_contributions_from_evidence",
     "allocate_quest_shared_reward",
