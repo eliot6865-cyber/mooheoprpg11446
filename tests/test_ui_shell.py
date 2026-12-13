@@ -78,7 +78,7 @@ def test_ui_connects_kakao_account_and_authenticated_player_read_model():
     assert "window.localEngineReady" in script.text
     assert "window.localGameEngine.readPlayerView()" in script.text
     assert "renderPlayerPanel" in script.text
-    assert "playerReadModel = await engine.readPlayerView()" in script.text
+    assert "playerReadModel = await window.localGameEngine.readPlayerView()" in script.text
 
 
 def test_ui_exposes_server_loaded_starting_background_selector():
