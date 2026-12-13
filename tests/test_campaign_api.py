@@ -1,6 +1,7 @@
 from fastapi.testclient import TestClient
 
 from app.main import app
+from app.domain.models import MartialArtRecord
 from app.services.initial_world import TRAVEL_ROUTE_SEEDS
 
 client = TestClient(app)
@@ -1127,3 +1128,41 @@ def test_runtime_readiness_reports_pending_unverified_account_snapshots(monkeypa
     assert "unverified_save_restart_gate" in payload["blockers"]
     assert "2개 계정" in payload["blocker_messages"]["unverified_save_restart_gate"]
     assert "save_validator_sidecar_execution_schedule" not in payload["blockers"]
+
+def test_authenticated_meditation_api_applies_selected_method_profile(monkeypatch):
+    client, main_module = _configure_authenticated_campaign_client(monkeypatch, "kakao:9024")
+    create = client.post(
+        "/api/v1/campaign/initialize",
+        json={"background_id": "wandering_martial_artist", "name": "좌공객", "age": 24, "gender": "남"},
+    )
+    assert create.status_code == 200
+    session = main_module._account_sessions.get_or_create("kakao:9024")
+    method = MartialArtRecord(
+        martial_art_id="taixu-heart", name="태허심법", category="심법",
+        meditation_max_mp_override=120, meditation_recovery_per_shijin=15,
+    )
+    session.apply(
+        lambda state: state.model_copy(update={
+            "player": state.player.model_copy(update={
+                "mp": 0,
+                "max_mp": 90,
+                "meridians_dantian": {"meridian_capacity": 10, "dantian_capacity": 10},
+                "martial_arts": [method],
+            })
+        }),
+        expected_world_tick=0,
+    )
+    response = client.post(
+        "/api/v1/player/actions/recover",
+        json={
+            "activity": "meditation",
+            "elapsed_shijin": 2,
+            "meditation_method_id": "taixu-heart",
+            "expected_world_tick": 0,
+        },
+    )
+    assert response.status_code == 200
+    character = response.json()["player"]["dashboard"]["character"]
+    assert character["max_mp"] == 120
+    assert character["mp"] == 30
+    assert character["meridians_dantian"]["active_meditation_method_id"] == "taixu-heart"
