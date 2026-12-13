@@ -182,7 +182,7 @@ try {
   }
   assert.equal(ready, true, "Static test server did not start");
   browser = await chromium.launch({ headless: true });
-  const browserContext = await browser.newContext();
+  const browserContext = await browser.newContext({ acceptDownloads: true });
   let page = await browserContext.newPage();
   const pageErrors = [];
   const localApiRequests = [];
@@ -287,8 +287,45 @@ try {
   assert.ok(mobileLayout.documentWidth <= mobileLayout.viewportWidth + 1, "Mobile layout has horizontal page overflow");
   assert.deepEqual(localApiRequests, [], "Local UI attempted to call a server API or account endpoint");
   assert.deepEqual(pageErrors, [], "Real local UI raised an uncaught browser error");
-  console.log("Browser Worker + IndexedDB + real UI + offline pause + mobile viewport smoke passed:", JSON.stringify({
-    ...result, panelCount: uiRestored.panelCount, closedTabTick: afterClosedTab.state.world_tick_shijin, mobileLayout
+
+  // Export through the actual save panel, then import into a fresh browser context
+  // with an empty IndexedDB to verify first-launch cross-device restoration.
+  await page.locator("#panel-navigation button").nth(16).click();
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "세이브 파일 내보내기" }).click()
+  ]);
+  const exportedSaveText = await readFile(await download.path(), "utf8");
+  const transferContext = await browser.newContext();
+  const transferPage = await transferContext.newPage();
+  transferPage.on("pageerror", error => pageErrors.push(error.message));
+  transferPage.on("request", request => {
+    if (/\\/api\\/v1\\/|\\/auth\\/kakao\\//.test(request.url())) localApiRequests.push(request.url());
+  });
+  await transferPage.goto(`${baseUrl}/static/index.html`, { waitUntil: "domcontentloaded" });
+  await transferPage.waitForFunction(() => Boolean(window.localEngineReady && window.localGameEngine));
+  await transferPage.waitForFunction(() => {
+    const card = document.querySelector("#campaign-create-card");
+    return card && !card.hidden;
+  }, null, { timeout: 60_000 });
+  await transferPage.locator("#campaign-save-import-file").setInputFiles({
+    name: "wuxia-rpg-save.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(exportedSaveText)
+  });
+  await transferPage.waitForFunction(() => {
+    const panel = document.querySelector("#player-data-panel");
+    return panel && !panel.hidden;
+  }, null, { timeout: 60_000 });
+  const transferredState = await transferPage.evaluate(() => window.localGameEngine.snapshot());
+  assert.equal(transferredState.state.player?.name, uiRestored.playerName, "Save file did not restore the player on a fresh browser context");
+  assert.equal(transferredState.state.world_tick_shijin, explicitlyAdvanced.state.world_tick_shijin, "Save file did not restore the world clock on a fresh browser context");
+  assert.deepEqual(localApiRequests, [], "Cross-context save transfer attempted a server API or account endpoint");
+  assert.deepEqual(pageErrors, [], "Cross-context save transfer raised an uncaught browser error");
+  await transferContext.close();
+  console.log("Browser Worker + IndexedDB + real UI + offline pause + mobile + file transfer smoke passed:", JSON.stringify({
+    ...result, panelCount: uiRestored.panelCount, closedTabTick: afterClosedTab.state.world_tick_shijin,
+    mobileLayout, transferredWorldTick: transferredState.state.world_tick_shijin
   }));
 } finally {
   await browser?.close();
