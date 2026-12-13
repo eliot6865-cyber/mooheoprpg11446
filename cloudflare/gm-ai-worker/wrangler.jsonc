@@ -1,0 +1,13 @@
+{
+  "$schema": "https://schema.cloudflare.com/wrangler/config-schema.json",
+  "name": "wuxia-gm-ai",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-13",
+  "workers_dev": true,
+  "ai": {
+    "binding": "AI"
+  },
+  "vars": {
+    "ALLOWED_ORIGIN": "https://eliot6865-cyber.github.io"
+  }
+}
