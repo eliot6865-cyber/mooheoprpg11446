@@ -30,7 +30,9 @@
     try {
       result = await response.json();
     } catch (error) {
-      throw new Error("AI GM 서버가 올바른 응답을 반환하지 않았습니다.");
+      const invalidResponse = new Error("AI GM 서버가 올바른 응답을 반환하지 않았습니다.");
+      invalidResponse.status = response.status >= 500 ? response.status : 502;
+      throw invalidResponse;
     }
     if (!response.ok) {
       const error = new Error(typeof result.error === "string" ? result.error : "AI GM 요청에 실패했습니다.");
