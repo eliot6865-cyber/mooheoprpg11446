@@ -48,8 +48,6 @@ initial = GameState()
 session = GameSession(initial)
 print("Pyodide smoke: empty session created")
 before = session.snapshot()
-after = session.advance_time(1, expected_world_tick=before.world_tick_shijin)
-assert after.world_tick_shijin == before.world_tick_shijin + 1
 
 # Exercise the existing canonical first-campaign workflow in WebAssembly.
 creation = PlayerCharacterCreationActions(session)
@@ -59,7 +57,7 @@ draft_state = creation.create_draft(
     name="WASM 검증인",
     age=20,
     gender="남성",
-    expected_world_tick=after.world_tick_shijin,
+    expected_world_tick=before.world_tick_shijin,
 )
 print("Pyodide smoke: draft created")
 draft = draft_state.character_creation_draft
@@ -71,14 +69,17 @@ assert confirmed.world_state.get("initial_world_seed")
 player_view = session.read_player_view()
 assert player_view["character_sheet"]["identity"]["name"] == "WASM 검증인"
 
+after = session.advance_time(1, expected_world_tick=confirmed.world_tick_shijin)
+assert after.world_tick_shijin == confirmed.world_tick_shijin + 1
+
 json.dumps({
     "python": sys.version.split()[0],
     "platform": sys.platform,
     "before_tick": before.world_tick_shijin,
     "after_tick": after.world_tick_shijin,
-    "state_type": type(confirmed).__name__,
-    "player_created": confirmed.player is not None,
-    "npc_count": len(confirmed.npcs),
+    "state_type": type(after).__name__,
+    "player_created": after.player is not None,
+    "npc_count": len(after.npcs),
     "player_view": player_view["character_sheet"]["identity"]["name"],
 })
 `);
