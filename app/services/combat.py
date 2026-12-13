@@ -431,7 +431,10 @@ def _advance_combat_round_statuses(
     round_advanced = updated_encounter.round_number > previous_encounter.round_number
     turn_started = (
         updated_encounter.current_actor_id is not None
-        and updated_encounter.current_actor_id != previous_encounter.current_actor_id
+        and (
+            updated_encounter.current_actor_id != previous_encounter.current_actor_id
+            or round_advanced
+        )
     )
     if not round_advanced and not turn_started:
         return state
