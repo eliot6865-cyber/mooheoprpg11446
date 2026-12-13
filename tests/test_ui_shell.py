@@ -217,14 +217,14 @@ def test_combat_panel_exposes_server_authoritative_actions_and_pending_response_
         "combat-defense-form", "combat-npc-turn-form", "combat-response-form",
     ):
         assert f'id="{control_id}"' in html
-    for endpoint in (
-        "/api/v1/player/actions/combat/start",
-        "/api/v1/player/actions/combat/attack",
-        "/api/v1/player/actions/combat/activate-defense",
-        "/api/v1/player/actions/combat/npc-turn",
-        "/api/v1/player/actions/combat/respond",
+    for local_action in (
+        'wireCombatForm("combat-start-form", "combat_start"',
+        'wireCombatForm("combat-attack-form", "combat_attack"',
+        'wireCombatForm("combat-defense-form", "combat_activate_defense"',
+        'wireCombatForm("combat-npc-turn-form", "combat_npc_turn"',
+        'wireCombatForm("combat-response-form", "combat_respond"',
     ):
-        assert endpoint in script
+        assert local_action in script
     assert 'value="evade"' in html
     assert 'value="stand"' in html
 
