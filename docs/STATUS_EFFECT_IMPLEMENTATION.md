@@ -31,3 +31,11 @@
 - 같은 능력치 효과 최댓값, AP 비용 합산, MP 비용 퍼센트 합산/상한 및 올림 검증.
 - 전투 명중/회피/방어, 공격/능동 방어/회피/상태 회복 AP 비용과 공격/능동 방어 MP 비용에 연결.
 - CI run 49006582211 / commit 1cc09239985ea369356f85431b920d7f92576776: **1,066 passed / 0 failed**; browser JavaScript syntax, Docker build, container startup and /health smoke test passed.
+
+
+## 무공 명중 기반 상태 이상 적용 및 갱신 (2026-12-13)
+
+- 공격 초식의 `effects.status_condition`에 완전한 구조화 StatusConditionRecord가 선언된 경우, 실제 피해가 발생한 명중에 한해 대상에게 상태 이상을 적용한다. 누락된 상태 데이터는 추론하지 않으며, 잘못된 구조는 전이를 거부한다.
+- 기존 동일 condition_id가 있으면 해당 상태 하나의 지속시간·효과 데이터를 새 선언값으로 갱신하고 회복 실패 누적 횟수는 보존한다. 다른 condition_id 상태는 함께 유지한다.
+- 상태 적용/갱신은 별도 EventRecord에 출처 초식·대상·지속 단위·잔여시간을 기록한다. 기존 시진/전투 라운드 만료, HP/MP tick, 능력치/AP/MP 효과 집계를 그대로 사용한다.
+- 회귀 테스트는 신규 상태 적용, 동일 상태 지속시간 갱신, 회복 실패 횟수 보존, 다른 상태와의 공존을 확인한다.
