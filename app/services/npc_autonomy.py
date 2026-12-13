@@ -80,12 +80,12 @@ def _npc_faction_id(npc: CharacterRecord) -> str | None:
 def generate_npc_faction_information_plans(
     state: GameState, *, current_shijin: int, occurred_at: str,
 ) -> GameState:
-    """Run evidence-backed collection, relay, rumor, and leak-detection actions.
+    """Run evidence-backed collection, relay, rumor, selective distortion, and leak detection.
 
     Agents collect witnessed public events, relay known information within their
-    faction, circulate public facts as rumors to hostile rivals, and detect only
-    private leaks already proven by the transmission ledger. No secret or false
-    fact is autonomously invented.
+    faction, circulate public facts as rumors, selectively omit explicit contrast
+    clauses from confirmed public statements, and detect only ledger-proven leaks.
+    No private source or replacement fact is autonomously invented.
     """
     if (
         isinstance(current_shijin, bool)
