@@ -70,7 +70,13 @@ def test_player_travel_resolves_existing_region_place_location_shape():
     session = travel_session(location={"region": "중원", "place": "origin", "information_status": "확인"})
     started = PlayerTravelActions(session).start_travel("destination", expected_world_tick=0)
     assert started.player_travels[0].origin_location_id == "origin"
-    assert started.player.location["location_id"] == "origin"
+    assert started.player.location["place"] == "origin"
+    arrived = advance_world_time(
+        started, elapsed_shijin=2,
+        occurred_at_by_tick={1: format_world_datetime(1), 2: format_world_datetime(2)},
+        world_preconditions_by_tick={},
+    )
+    assert arrived.player.location["location_id"] == "destination"
 
 
 def test_player_travel_stop_and_invalid_or_stale_actions_are_atomic():
