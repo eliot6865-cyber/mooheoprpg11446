@@ -250,8 +250,17 @@ try {
   await page.waitForFunction(() => Boolean(window.localEngineReady && window.localGameEngine));
   await page.waitForFunction(() => {
     const panel = document.querySelector("#player-data-panel");
-    return panel && !panel.hidden;
+    return Boolean(window.localEngineError) || (panel && !panel.hidden);
   }, null, { timeout: 60_000 });
+  const restoreDiagnostics = await page.evaluate(() => ({
+    engineError: window.localEngineError?.stack || window.localEngineError?.message || null,
+    accountStatus: document.querySelector("#account-status")?.textContent || "",
+    playerPanelHidden: document.querySelector("#player-data-panel")?.hidden ?? null,
+    pendingText: document.querySelector(".data-pending")?.textContent || ""
+  }));
+  if (restoreDiagnostics.engineError || restoreDiagnostics.playerPanelHidden) {
+    throw new Error("Local game did not restore after closing the tab: " + JSON.stringify(restoreDiagnostics));
+  }
   const afterClosedTab = await page.evaluate(() => window.localGameEngine.snapshot());
   assert.equal(afterClosedTab.state.world_tick_shijin, explicitlyAdvanced.state.world_tick_shijin, "Closing the game advanced the world clock");
   assert.equal(afterClosedTab.state.player?.name, uiRestored.playerName, "Closing the game lost the local player");
