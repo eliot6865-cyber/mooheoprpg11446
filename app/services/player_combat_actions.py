@@ -468,7 +468,7 @@ class PlayerCombatActions:
             pursuer_profiles = []
             for opponent in opponents:
                 load = calculate_encumbrance(opponent, state.items)
-                if load.get("agi_penalty") is None:
+                if load.get("status") != "확정" or load.get("agi_penalty") is None:
                     raise ValueError("pursuer movement ability is not resolved")
                 injury = calculate_active_combat_stat_penalties(opponent)
                 agility = max(
