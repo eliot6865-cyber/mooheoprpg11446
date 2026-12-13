@@ -132,7 +132,11 @@ def _local_dispatch(raw_request):
         )
         _local_save_version = record.save_version
         _local_last_save_id = record.save_id
-        return {"record": record.model_dump(mode="json"), "metadata": {\n            "rule_version": _local_rule_version,\n            "world_version": _local_world_version,\n            "rules_hash": _local_rules_hash,\n        }}
+        return {"record": record.model_dump(mode="json"), "metadata": {
+            "rule_version": _local_rule_version,
+            "world_version": _local_world_version,
+            "rules_hash": _local_rules_hash,
+        }}
 
     if action == "import_save":
         record_data = request.get("record")
