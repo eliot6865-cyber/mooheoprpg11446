@@ -375,6 +375,57 @@ try {
   assert.ok((await gmPanel.getByRole("status").textContent()).length > 0,
     "AI GM panel omitted provider availability guidance");
 
+  // Exercise the actual free-form AI GM loop with a deterministic provider stub:
+  // narration -> explicit player approval -> Worker action -> engine result narration.
+  const gmTickBefore = await page.evaluate(async () => (await window.localGameEngine.snapshot()).state.world_tick_shijin);
+  await page.evaluate(() => {
+    window.__gmSmokeCalls = [];
+    window.WuxiaGmAI = {
+      isConfigured: () => true,
+      remoteConfigured: () => false,
+      onLocalProgress: () => {},
+      async turn(payload) {
+        window.__gmSmokeCalls.push(payload);
+        if (payload.mode === "turn") return {
+          kind: "action", provider: "device",
+          narration: "주변을 살피는 행동을 제안합니다. 승인하면 한 시진이 흐릅니다.",
+          continuity_summary: "플레이어가 주변을 살피기로 했다.",
+          command: { action: "advance_time", payload: { shijin: 1 } }
+        };
+        return {
+          kind: "resolution", provider: "device",
+          narration: "한 시진이 흘렀습니다. 엔진에 기록된 변화만 이어서 서술합니다.",
+          continuity_summary: "주변을 살핀 뒤 한 시진이 지났다."
+        };
+      }
+    };
+    const panel = document.querySelector('[aria-label="자유 서술 및 NPC 대화 AI GM"]');
+    panel.querySelector('textarea[aria-label="자유 서술 또는 NPC에게 할 말"]').disabled = false;
+    panel.querySelector('button').disabled = false;
+  });
+  const gmInput = gmPanel.locator('textarea[aria-label="자유 서술 또는 NPC에게 할 말"]');
+  await gmInput.fill("주변을 살피며 한 시진 동안 상황을 지켜본다.");
+  await gmPanel.getByRole("button", { name: "AI GM에게 말하기" }).click();
+  await gmPanel.getByRole("button", { name: "제안 행동을 엔진에서 검증·실행" }).waitFor({ state: "visible", timeout: 15_000 });
+  const tickBeforeApproval = await page.evaluate(async () => (await window.localGameEngine.snapshot()).state.world_tick_shijin);
+  assert.equal(tickBeforeApproval, gmTickBefore, "AI proposal changed game time before player approval");
+  const gmTurnPayload = await page.evaluate(() => window.__gmSmokeCalls[0]);
+  assert.equal(gmTurnPayload.mode, "turn");
+  assert.equal(gmTurnPayload.player_input, "주변을 살피며 한 시진 동안 상황을 지켜본다.");
+  assert.ok(gmTurnPayload.player_visible_state?.dashboard, "AI GM did not receive the player-facing read model");
+  assert.equal(Object.hasOwn(gmTurnPayload, "engine_result"), false, "A normal narration turn received an engine result");
+  const publicContextText = JSON.stringify(gmTurnPayload.player_visible_state);
+  assert.equal(publicContextText.includes("information_transmission_plans"), false,
+    "Private NPC information-war plans leaked into the AI GM context");
+  await gmPanel.getByRole("button", { name: "제안 행동을 엔진에서 검증·실행" }).click();
+  await page.waitForFunction(() => window.__gmSmokeCalls?.some(call => call.mode === "resolution"), null, { timeout: 30_000 });
+  const gmTickAfterApproval = await page.evaluate(async () => (await window.localGameEngine.snapshot()).state.world_tick_shijin);
+  assert.equal(gmTickAfterApproval, gmTickBefore + 1, "Player-approved AI action did not advance the engine exactly once");
+  const gmResolutionPayload = await page.evaluate(() => window.__gmSmokeCalls.find(call => call.mode === "resolution"));
+  assert.ok(gmResolutionPayload.engine_result, "Post-action narration did not receive the engine's actual result");
+  assert.match(await gmPanel.locator('[role="log"]').textContent(), /한 시진이 흘렀습니다/,
+    "AI GM did not narrate the engine-confirmed action result");
+
   // A GitHub Pages project site is served below /<repository>/; verify relative
   // asset and Worker URLs from that subpath, not only from the origin root.
   const subpathPage = await browserContext.newPage();
