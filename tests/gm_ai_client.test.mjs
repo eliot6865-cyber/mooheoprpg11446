@@ -45,9 +45,11 @@ test("daily cloud quota automatically switches to local inference", async () => 
     }
   });
   const result = await client.api.turn(payload);
+  const nextResult = await client.api.turn(payload);
   assert.equal(result.provider, "device");
+  assert.equal(nextResult.provider, "device");
   assert.equal(client.counts().remoteCalls, 1);
-  assert.equal(client.counts().localCalls, 1);
+  assert.equal(client.counts().localCalls, 2);
 });
 
 test("healthy cloud responses stay on the cloud provider", async () => {
