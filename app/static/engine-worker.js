@@ -80,7 +80,7 @@ def _local_dispatch(raw_request):
             _local_session = GameSession(GameState())
         state = _local_session.snapshot()
         return {
-            "rule_version": "1.1",
+            "rule_version": _local_rule_version,
             "world_version": _local_world_version,
             "rules_hash": _local_rules_hash,
             "start": {
@@ -132,7 +132,7 @@ def _local_dispatch(raw_request):
         )
         _local_save_version = record.save_version
         _local_last_save_id = record.save_id
-        return {"record": record.model_dump(mode="json"), "metadata": engineMetadata}
+        return {"record": record.model_dump(mode="json"), "metadata": {\n            "rule_version": _local_rule_version,\n            "world_version": _local_world_version,\n            "rules_hash": _local_rules_hash,\n        }}
 
     if action == "import_save":
         record_data = request.get("record")
