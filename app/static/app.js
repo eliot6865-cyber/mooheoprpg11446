@@ -76,6 +76,10 @@
   const familyCreateResult = document.getElementById("family-create-result");
   const injuryControls = document.getElementById("injury-controls");
   const injuryConditionForm = document.getElementById("injury-condition-form");
+  const injuryUseItemForm = document.getElementById("injury-use-treatment-item-form");
+  const injuryItemTarget = document.getElementById("injury-item-target");
+  const injuryItemCondition = document.getElementById("injury-item-condition");
+  const injuryItemId = document.getElementById("injury-item-id");
   const injuryBeginTreatmentForm = document.getElementById("injury-begin-treatment-form");
   const injuryTreatmentTarget = document.getElementById("injury-treatment-target");
   const injuryTreatmentCondition = document.getElementById("injury-treatment-condition");
@@ -264,6 +268,12 @@
       option.textContent = label;
       return option;
     };
+    injuryItemTarget.replaceChildren(makeOption("", "진행 중인 부상 선택"));
+    injuryItemCondition.replaceChildren(makeOption("", "부상을 먼저 선택하세요"));
+    injuryItemId.replaceChildren(makeOption("", "조건을 먼저 선택하세요"));
+    injuryItemTarget.disabled = false;
+    injuryItemCondition.disabled = true;
+    injuryItemId.disabled = true;
     injuryTreatmentTarget.replaceChildren(makeOption("", "진행 중인 부상 선택"));
     injuryBeginTarget.replaceChildren(makeOption("", "진행 중인 부상 선택"));
     injuryCompleteTarget.replaceChildren(makeOption("", "치료 중인 부상 선택"));
@@ -274,6 +284,7 @@
     active.forEach((injury) => {
       const label = `${injury.name || injury.injury_id} · ${injury.severity || "심각도 미상"}`;
       injuryTreatmentTarget.append(makeOption(injury.injury_id, label));
+      injuryItemTarget.append(makeOption(injury.injury_id, label));
       const satisfied = new Set(injury.satisfied_treatment_conditions || []);
       const prerequisites = injury.treatment_conditions || [];
       const allSatisfied = prerequisites.length > 0 && prerequisites.every((item) => satisfied.has(item));
@@ -289,6 +300,37 @@
       injuryCompleteTarget.value = previousComplete;
     }
     populateSelectedInjuryConditions();
+    populateTreatmentItemOptions();
+  }
+
+  function populateTreatmentItemOptions() {
+    if (!injuryItemTarget || !injuryItemCondition || !injuryItemId) return;
+    const injury = (playerReadModel?.character_sheet?.condition?.injuries || [])
+      .find((entry) => entry?.injury_id === injuryItemTarget.value);
+    const satisfied = new Set(injury?.satisfied_treatment_conditions || []);
+    const conditions = (injury?.treatment_conditions || []).filter((condition) => !satisfied.has(condition));
+    const makeOption = (value, label) => {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = label;
+      return option;
+    };
+    const previousCondition = injuryItemCondition.value;
+    const previousItem = injuryItemId.value;
+    injuryItemCondition.replaceChildren(makeOption("", conditions.length ? "약재로 수행할 조건 선택" : "남은 치료 조건 없음"));
+    conditions.forEach((condition) => injuryItemCondition.append(makeOption(condition, condition)));
+    injuryItemCondition.disabled = conditions.length === 0;
+    if (conditions.includes(previousCondition)) injuryItemCondition.value = previousCondition;
+    const heldItems = playerReadModel?.inventory?.held || [];
+    const supportedItems = heldItems.filter((item) =>
+      item && item.item_id && item.holder_id === playerReadModel?.character?.character_id
+      && Array.isArray(item.effect?.treatment_conditions)
+      && item.effect.treatment_conditions.includes(injuryItemCondition.value)
+    );
+    injuryItemId.replaceChildren(makeOption("", supportedItems.length ? "사용할 약재 선택" : "조건에 맞는 보유 약재 없음"));
+    supportedItems.forEach((item) => injuryItemId.append(makeOption(item.item_id, `${item.name} ×${item.quantity}`)));
+    injuryItemId.disabled = supportedItems.length === 0;
+    if (supportedItems.some((item) => item.item_id === previousItem)) injuryItemId.value = previousItem;
   }
 
   function populateSelectedInjuryConditions() {
@@ -674,6 +716,41 @@
       injuryActionResult.textContent = "치료가 시작되었습니다. 실제 회복량과 기간은 별도 정본 판정이 필요합니다.";
     } catch (error) {
       injuryActionResult.textContent = `치료 시작 실패: ${error.message}`;
+    } finally {
+      submit.disabled = false;
+    }
+  });
+
+  injuryItemTarget.addEventListener("change", populateTreatmentItemOptions);
+  injuryItemCondition.addEventListener("change", populateTreatmentItemOptions);
+
+  injuryUseItemForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!injuryUseItemForm.reportValidity() || !playerReadModel) return;
+    const payload = {
+      injury_id: injuryItemTarget.value,
+      condition: injuryItemCondition.value,
+      item_id: injuryItemId.value,
+      expected_world_tick: playerReadModel.dashboard.world_clock.tick
+    };
+    injuryActionResult.textContent = "약재 소지·효능·수량과 의원의 처치 가능 여부를 검증하는 중...";
+    const submit = injuryUseItemForm.querySelector("button[type='submit']");
+    submit.disabled = true;
+    try {
+      const response = await fetch("/api/v1/player/actions/injuries/use-treatment-item", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify(payload)
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(typeof result.detail === "string" ? result.detail : JSON.stringify(result.detail));
+      playerReadModel = result.player;
+      populateInjuryTreatmentOptions();
+      renderPlayerPanel(currentPanelIndex);
+      injuryActionResult.textContent = "약재 1개를 소비하고 의료 NPC가 수행한 치료 조건을 사건으로 기록했습니다.";
+    } catch (error) {
+      injuryActionResult.textContent = `약재 사용 실패: ${error.message}`;
     } finally {
       submit.disabled = false;
     }
