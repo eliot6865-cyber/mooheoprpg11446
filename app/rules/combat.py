@@ -45,6 +45,37 @@ WEAPON_AFFINITY_ROLL_FIELDS = {
 }
 
 
+def resolve_weapon_affinity_grade(character, martial_art, technique):
+    """Resolve only an explicitly identified weapon family for this attack."""
+    weapon_type = getattr(technique, "weapon_type", None)
+    if weapon_type is None:
+        for metadata in (getattr(technique, "effects", None), getattr(technique, "conditions", None)):
+            if isinstance(metadata, dict) and metadata.get("weapon_type") is not None:
+                weapon_type = metadata["weapon_type"]
+                break
+    if weapon_type is None:
+        compatible = [
+            item for item in (getattr(martial_art, "compatible_weapons", None) or [])
+            if item in WEAPON_AFFINITY_TYPES
+        ]
+        if len(compatible) == 1:
+            weapon_type = compatible[0]
+    if weapon_type not in WEAPON_AFFINITY_TYPES:
+        return None
+
+    records = getattr(character, "weapon_affinities", None) or []
+    record = next(
+        (item for item in records if getattr(item, "weapon_type", None) == weapon_type),
+        None,
+    )
+    if record is not None:
+        return getattr(record, "grade", None)
+    legacy = getattr(character, "weapon_affinity", None)
+    if legacy is not None and getattr(legacy, "weapon_type", None) == weapon_type:
+        return getattr(legacy, "grade", None)
+    return None
+
+
 @dataclass(frozen=True)
 class WeaponAffinityModifier:
     hit_bonus_percentage_points: int

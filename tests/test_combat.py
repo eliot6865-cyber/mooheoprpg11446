@@ -1,4 +1,5 @@
 from decimal import Decimal
+from types import SimpleNamespace
 
 import pytest
 
@@ -10,6 +11,7 @@ from app.rules.combat import (
     calculate_weapon_affinity_damage,
     classify_weapon_affinity_roll,
     calculate_weapon_affinity_hit_threshold,
+    resolve_weapon_affinity_grade,
     calculate_attack_damage,
     calculate_round_ap,
     calculate_total_manual_defense,
@@ -105,6 +107,24 @@ def test_weapon_affinity_d100_uses_the_seven_canonical_bands():
     assert classify_weapon_affinity_roll(91) is WeaponAffinityGrade.NATURAL
     assert classify_weapon_affinity_roll(99) is WeaponAffinityGrade.NATURAL
     assert classify_weapon_affinity_roll(100) is WeaponAffinityGrade.ABSOLUTE
+
+def test_weapon_affinity_resolves_only_the_weapon_family_used_by_the_technique():
+    character = SimpleNamespace(
+        weapon_affinity=None,
+        weapon_affinities=[
+            SimpleNamespace(weapon_type="검", grade="절대 적성"),
+            SimpleNamespace(weapon_type="도", grade="둔함"),
+        ],
+    )
+    single_weapon_art = SimpleNamespace(compatible_weapons=["검"])
+    ambiguous_art = SimpleNamespace(compatible_weapons=["검", "도"])
+    implicit_technique = SimpleNamespace(weapon_type=None, effects=None, conditions=None)
+    explicit_technique = SimpleNamespace(weapon_type="도", effects=None, conditions=None)
+
+    assert resolve_weapon_affinity_grade(character, single_weapon_art, implicit_technique) == "절대 적성"
+    assert resolve_weapon_affinity_grade(character, ambiguous_art, implicit_technique) is None
+    assert resolve_weapon_affinity_grade(character, ambiguous_art, explicit_technique) == "둔함"
+
 
 def test_weapon_affinity_is_applied_inside_attack_resolution():
     from app.rules.combat import resolve_attack

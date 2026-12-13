@@ -149,6 +149,7 @@ class TechniqueRecord(CanonicalModel):
     technique_id: str = Field(min_length=1)
     name: str = Field(min_length=1)
     kind: str = Field(min_length=1)
+    weapon_type: str | None = Field(default=None, min_length=1, max_length=40)
     ap_cost: StrictInt | None = Field(default=None, ge=0)
     mp_cost: StrictInt | None = Field(default=None, ge=0)
     base_damage: StrictInt | None = Field(default=None, ge=0)

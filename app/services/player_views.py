@@ -657,6 +657,7 @@ def get_player_character_sheet(state: GameState) -> dict[str, Any]:
             "constitution": deepcopy(player.constitution),
             "yin_yang": deepcopy(player.yin_yang),
             "weapon_affinity": _json(player.weapon_affinity) if player.weapon_affinity else None,
+            "weapon_affinities": [_json(item) for item in player.weapon_affinities],
             "realm": player.realm,
             "realm_stage": player.realm_stage,
             "hp": player.hp,

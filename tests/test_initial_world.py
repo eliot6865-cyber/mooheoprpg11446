@@ -38,6 +38,9 @@ def test_initial_world_seeds_only_canonical_public_npcs_and_factions():
     assert set(by_name) == {entry["name"] for entry in NPC_ROSTER}
     # Canon records reported realms as public reputation, not verified NPC stats.
     assert all(npc.realm is None and npc.core_stats == {} for npc in seeded.npcs)
+    from app.rules.combat import WEAPON_AFFINITY_TYPES
+    assert all([item.weapon_type for item in npc.weapon_affinities] == list(WEAPON_AFFINITY_TYPES) for npc in seeded.npcs)
+    assert all(len(npc.weapon_affinities) == 12 for npc in seeded.npcs)
     assert by_name["모용경"].faction["faction_id"] == "murong_clan"
     assert by_name["혜명대사"].faction["faction_id"] == "shaolin"
 

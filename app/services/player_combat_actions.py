@@ -23,6 +23,8 @@ from app.services.combat import (
 from app.services.encumbrance import calculate_encumbrance
 from app.rules.combat import (
     calculate_combat_hit_threshold,
+    calculate_weapon_affinity_hit_threshold,
+    resolve_weapon_affinity_grade,
     calculate_technique_mp_cost,
     spend_action_resources,
     validate_technique_ap_cost,
@@ -293,6 +295,9 @@ class PlayerCombatActions:
             )
             if technique.hit_modifier is not None:
                 hit_threshold = max(1, min(99, hit_threshold - technique.hit_modifier))
+            weapon_grade = resolve_weapon_affinity_grade(player, art, technique)
+            if weapon_grade is not None:
+                hit_threshold = calculate_weapon_affinity_hit_threshold(hit_threshold, weapon_grade)
 
             hit_roll = secrets.randbelow(100) + 1
             hit = is_hit(hit_roll, hit_threshold)
@@ -600,6 +605,9 @@ class PlayerCombatActions:
                 )
                 if technique.hit_modifier is not None:
                     threshold = max(1, min(99, threshold - technique.hit_modifier))
+                weapon_grade = resolve_weapon_affinity_grade(npc, art, technique)
+                if weapon_grade is not None:
+                    threshold = calculate_weapon_affinity_hit_threshold(threshold, weapon_grade)
                 hit_roll = secrets.randbelow(100) + 1
                 token = str(uuid4())
                 action_id, event_id = f"npc-combat-action:{token}", f"npc-combat-event:{token}"
@@ -919,6 +927,9 @@ class PlayerCombatActions:
             )
             if counter_technique.hit_modifier is not None:
                 counter_threshold = max(1, min(99, counter_threshold - counter_technique.hit_modifier))
+            counter_weapon_grade = resolve_weapon_affinity_grade(counter_player, counter_art, counter_technique)
+            if counter_weapon_grade is not None:
+                counter_threshold = calculate_weapon_affinity_hit_threshold(counter_threshold, counter_weapon_grade)
             counter_hit_roll = secrets.randbelow(100) + 1
             counter_hit = is_hit(counter_hit_roll, counter_threshold)
             target_status = calculate_status_effects(counter_target)

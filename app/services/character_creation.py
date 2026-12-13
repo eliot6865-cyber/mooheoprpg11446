@@ -257,6 +257,7 @@ def create_initial_campaign(
                 martial_art_id=ids["martial_art_id"],
                 name=background.training_name,
                 category=background.training_category,
+                compatible_weapons=[background.weapon_type],
                 grade="기본",
                 manual_completeness="기초 동작만 전수; 개별 초식 수치 미확정",
                 techniques=[],

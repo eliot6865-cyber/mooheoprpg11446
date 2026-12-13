@@ -3,12 +3,15 @@
 Hidden opportunity leads stay private to their recorded NPC knowers. Public rumors
 never reveal exact locations. Travel estimates are documented separately.
 """
+import secrets
 from uuid import uuid4
 
 from app.domain.calendar import format_world_datetime
 from app.domain.models import (
     CharacterRecord, EventRecord, GameState, QuestRecord, RewardDefinitionRecord,
+    WeaponAffinityRecord,
 )
+from app.rules.combat import WEAPON_AFFINITY_TYPES, classify_weapon_affinity_roll
 from app.domain.npc_models import (
     InformationRecord, OpportunityRecord, TravelRouteRecord, TravelSegmentRecord,
 )
@@ -500,9 +503,18 @@ def initialize_canonical_world(state: GameState) -> GameState:
     public_profiles = {}
     for entry in NPC_ROSTER:
         faction_id = entry["faction_id"]
+        npc_weapon_affinities = []
+        for weapon_type in WEAPON_AFFINITY_TYPES:
+            roll = secrets.randbelow(100) + 1
+            npc_weapon_affinities.append(WeaponAffinityRecord(
+                weapon_type=weapon_type,
+                grade=classify_weapon_affinity_roll(roll).value,
+                roll=roll,
+            ))
         npc = CharacterRecord(
             character_id=npc_ids[entry["name"]],
             name=entry["name"],
+            weapon_affinities=npc_weapon_affinities,
             occupation=entry["occupation"],
             faction=(
                 {"faction_id": faction_id, "name": FACTION_ROSTER[faction_id]["name"]}

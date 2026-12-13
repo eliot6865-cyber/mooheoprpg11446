@@ -2,6 +2,7 @@ import pytest
 
 from app.domain.models import (
     CharacterRecord,
+    WeaponAffinityRecord,
     EventRecord,
     GameState,
     InformationRecord,
@@ -246,6 +247,10 @@ def test_player_character_sheet_projects_only_players_canonical_character_fields
         "talent": "천재",
         "constitution": {"type": "양맥"},
         "yin_yang": "양",
+        "weapon_affinities": [
+            WeaponAffinityRecord(weapon_type="검", grade="천부적", roll=95),
+            WeaponAffinityRecord(weapon_type="도", grade="둔함", roll=10),
+        ],
         "realm": "삼류",
         "realm_stage": "초입",
         "hp": 180,
@@ -272,6 +277,7 @@ def test_player_character_sheet_projects_only_players_canonical_character_fields
     assert sheet["cultivation"]["max_hp"] == 200
     assert sheet["cultivation"]["mp"] == 60
     assert sheet["cultivation"]["max_mp"] == 80
+    assert [item["weapon_type"] for item in sheet["cultivation"]["weapon_affinities"]] == ["검", "도"]
     assert sheet["growth"]["core_stat_xp"] == {"STR": 15, "AGI": 20}
     assert sheet["growth"]["insights"] == {"sword": 35}
     assert sheet["martial_arts"][0]["martial_art_id"] == "sword-art"

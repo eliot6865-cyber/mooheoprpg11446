@@ -26,6 +26,7 @@ from app.rules.combat import (
     CultivationRealm,
     CultivationSubstage,
     calculate_combat_hit_threshold,
+    resolve_weapon_affinity_grade,
     calculate_initiative_score,
     calculate_round_ap,
     resolve_combat_initiative,
@@ -859,7 +860,7 @@ def resolve_attack_action(
         defender_current_ap=defender_current_ap,
         evasion_selected=evasion_selected,
         evasion_roll=evasion_roll,
-        weapon_affinity=None,
+        weapon_affinity=resolve_weapon_affinity_grade(attacker, martial_art, technique),
     )
     recorded_defender_ap_spent = (
         response_ap_spent
