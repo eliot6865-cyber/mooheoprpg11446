@@ -1581,7 +1581,7 @@ class GameState(CanonicalModel):
                 plan_event.event_type != "정보 전달 계획"
                 or plan_event.result != plan.mode
                 or not {
-                    plan.plan_id, plan.sender_id, plan.recipient_id, plan.source_information_id
+                    plan.plan_id, plan.sender_id, plan.recipient_id
                 }.issubset(set(plan_event.related_entities))
             ):
                 raise ValueError(f"information plan {plan.plan_id} has an invalid plan event")
@@ -1629,8 +1629,6 @@ class GameState(CanonicalModel):
                 or event.result != f"{transmission.sender_id} → {transmission.recipient_id}: {transmission.mode}"
                 or not {
                     transmission.transmission_id,
-                    transmission.source_information_id,
-                    transmission.resulting_information_id,
                     transmission.sender_id,
                     transmission.recipient_id,
                 }.issubset(set(event.related_entities))
