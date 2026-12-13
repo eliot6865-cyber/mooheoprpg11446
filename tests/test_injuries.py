@@ -152,3 +152,48 @@ def test_injury_model_rejects_satisfied_conditions_not_declared_for_that_injury(
     }
     with pytest.raises(ValueError, match="declared prerequisites"):
         CharacterRecord(character_id="player", name="주인공", injuries=[injury])
+
+
+@pytest.mark.parametrize(
+    ("actor_id", "visibility", "related_entities", "recorded_conditions"),
+    [
+        ("npc", "공개", ["player", "injury-1"], ["정골의 진찰", "고정 처치"]),
+        ("player", "비공개", ["player", "injury-1"], ["정골의 진찰", "고정 처치"]),
+        ("player", "공개", ["player"], ["정골의 진찰", "고정 처치"]),
+        ("player", "공개", ["player", "injury-1"], ["정골의 진찰"]),
+    ],
+)
+def test_treatment_completion_rejects_unlinked_or_incomplete_start_evidence(
+    actor_id, visibility, related_entities, recorded_conditions,
+):
+    state = treatment_state()
+    injury = dict(state.player.injuries[0])
+    injury["status"] = "치료중"
+    injury["satisfied_treatment_conditions"] = ["정골의 진찰", "고정 처치"]
+    injury["treatment_event_ids"] = ["forged-start"]
+    player = state.player.model_copy(update={"injuries": [injury]})
+    event = EventRecord(
+        event_id="forged-start",
+        occurred_at="서기 900년 1월 2일 축시",
+        related_entities=related_entities,
+        actor_id=actor_id,
+        event_type="부상 치료",
+        conditions={
+            "injury_id": "injury-1",
+            "phase": "시작",
+            "satisfied_treatment_conditions": recorded_conditions,
+        },
+        result="위조된 치료 시작",
+        information_visibility=visibility,
+    )
+    forged = GameState.model_validate({
+        **state.model_dump(),
+        "player": player.model_dump(),
+        "events": [event.model_dump()],
+    })
+    with pytest.raises(ValueError, match="start evidence"):
+        complete_injury_treatment(
+            forged, character_id="player", injury_id="injury-1",
+            event_id="treatment-complete", occurred_at="서기 900년 1월 2일 축시",
+            current_shijin=1,
+        )
