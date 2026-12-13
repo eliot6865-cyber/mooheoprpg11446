@@ -496,41 +496,68 @@
       while (aiHistory.length > 4) aiHistory.shift();
     }
     function buildAiPublicState(view) {
+      // Keep the public scene compact before it reaches either the cloud or
+      // device model. Large codex/history records must never block a turn.
+      function compactPublicValue(value, depth = 0) {
+        if (value == null || typeof value === "boolean" || typeof value === "number") return value;
+        if (typeof value === "string") return value.length > 96 ? value.slice(0, 93) + "..." : value;
+        if (depth >= 2) return typeof value === "object" ? undefined : value;
+        if (Array.isArray(value)) {
+          return value.slice(-3).map(item => compactPublicValue(item, depth + 1)).filter(item => item !== undefined);
+        }
+        if (typeof value === "object") {
+          const result = {};
+          Object.keys(value).slice(0, 7).forEach(key => {
+            const item = compactPublicValue(value[key], depth + 1);
+            if (item !== undefined) result[key] = item;
+          });
+          return result;
+        }
+        return undefined;
+      }
       const compact = {
-        dashboard: view.dashboard,
-        character_sheet: view.character_sheet,
-        character_codex: (view.character_codex || []).slice(0, 30),
-        nearby_known_npcs: (view.nearby_known_npcs || []).slice(0, 20),
-        faction_codex: (view.faction_codex || []).slice(0, 20),
-        relationships: (view.relationships || []).slice(0, 30),
-        known_information: (view.known_information || []).slice(-30),
-        quest_board: (view.quest_board || []).slice(0, 15),
-        quest_journal: (view.quest_journal || []).slice(-15),
-        messages: (view.messages || []).slice(-8),
-        public_rumors: (view.public_rumors || []).slice(-15),
-        opportunity_journal: (view.opportunity_journal || []).slice(0, 15),
-        combat_preparation: view.combat_preparation,
-        player_schedule: view.player_schedule,
-        player_travel: (view.player_travel || []).slice(-5),
-        travel_destinations: view.travel_destinations,
-        direct_travel_destinations: view.direct_travel_destinations
+        dashboard: compactPublicValue(view.dashboard),
+        character_sheet: compactPublicValue(view.character_sheet),
+        nearby_known_npcs: compactPublicValue((view.nearby_known_npcs || []).slice(0, 5)),
+        relationships: compactPublicValue((view.relationships || []).slice(0, 4)),
+        quest_journal: compactPublicValue((view.quest_journal || []).slice(-3)),
+        quest_board: compactPublicValue((view.quest_board || []).slice(0, 3)),
+        known_information: compactPublicValue((view.known_information || []).slice(-4)),
+        public_rumors: compactPublicValue((view.public_rumors || []).slice(-3)),
+        opportunity_journal: compactPublicValue((view.opportunity_journal || []).slice(0, 2)),
+        faction_codex: compactPublicValue((view.faction_codex || []).slice(0, 2)),
+        player_schedule: compactPublicValue(view.player_schedule),
+        player_travel: compactPublicValue((view.player_travel || []).slice(-1)),
+        combat_preparation: compactPublicValue(view.combat_preparation)
       };
-      const shrink = [
-        ["known_information", 15],
-        ["public_rumors", 8],
-        ["messages", 4],
-        ["quest_journal", 8],
-        ["quest_board", 8],
-        ["opportunity_journal", 8],
-        ["character_codex", 15],
-        ["faction_codex", 10]
+      const trimOrder = [
+        ["known_information", 2],
+        ["public_rumors", 1],
+        ["quest_journal", 1],
+        ["quest_board", 1],
+        ["relationships", 2],
+        ["nearby_known_npcs", 2],
+        ["faction_codex", 1],
+        ["opportunity_journal", 1]
       ];
-      for (const [key, keep] of shrink) {
-        if (JSON.stringify(compact).length <= 26_000) break;
+      const size = () => JSON.stringify(compact).length;
+      for (const [key, keep] of trimOrder) {
+        if (size() <= 8_000) break;
         if (Array.isArray(compact[key])) compact[key] = compact[key].slice(-keep);
       }
-      if (JSON.stringify(compact).length > 30_000) {
-        throw new Error("현재 공개 기록이 너무 커서 AI에 안전하게 전달할 수 없습니다.");
+      if (size() > 8_000) {
+        delete compact.opportunity_journal;
+        delete compact.faction_codex;
+        delete compact.player_schedule;
+        delete compact.player_travel;
+        delete compact.combat_preparation;
+      }
+      // A final fallback preserves the current status and character essentials.
+      if (size() > 8_000) {
+        return {
+          dashboard: compactPublicValue(view.dashboard),
+          character_sheet: compactPublicValue(view.character_sheet)
+        };
       }
       return compact;
     }
