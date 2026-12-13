@@ -826,6 +826,23 @@ try {
     return card && !card.hidden;
   }, null, { timeout: 60_000 });
   await transferPage.locator("#campaign-save-import-file").setInputFiles({
+    name: "wuxia-rpg-older-save.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(archivedSaveText)
+  });
+  await transferPage.waitForFunction(() =>
+    (document.querySelector("#campaign-save-import-result")?.textContent || "").includes("보관했습니다"),
+  null, { timeout: 30_000 });
+  assert.equal(await transferPage.locator("#campaign-save-archive-controls").isVisible(), true,
+    "First-launch screen did not expose the preserved incompatible save");
+  const [campaignArchiveDownload] = await Promise.all([
+    transferPage.waitForEvent("download"),
+    transferPage.getByRole("button", { name: "보관본 원본 내보내기" }).click()
+  ]);
+  assert.match(campaignArchiveDownload.suggestedFilename(), /^wuxia-rpg-archived-save-/);
+  assert.equal(await readFile(await campaignArchiveDownload.path(), "utf8"), archivedSaveText,
+    "First-launch screen did not export the incompatible original byte-for-byte");
+  await transferPage.locator("#campaign-save-import-file").setInputFiles({
     name: "wuxia-rpg-save.json",
     mimeType: "application/json",
     buffer: Buffer.from(exportedSaveText)
