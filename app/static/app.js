@@ -744,7 +744,7 @@
     return 'Chinese historical martial arts ' + (type || 'artifact') + ' ' + name;
   }
   const itemImageCache = new Map();
-  const itemImagePrefix = "wuxia-rpg-item-image-v3:";
+  const itemImagePrefix = "wuxia-rpg-item-image-v4:";
   function readItemImage(item) {
     const id = String(item?.item_id || item?.id || item?.uuid || item?.name || item?.title || "");
     if (!id) return null;
@@ -764,6 +764,7 @@
     if (/책|비급|서책|scroll|manual/i.test(label) && /book|scroll|manual|manuscript|calligraphy|古籍|武備志/i.test(title)) score += 80;
     if (/약|환|영약|herb|pill|elixir/i.test(label) && /herb|medicine|pill|porcelain|药|藥/i.test(title)) score += 80;
     if (/wubei|武備志|muyed|도보통지|historical|antique|traditional/i.test(title)) score += 25;
+    if (/illustration|painting|drawing|artwork|manhua|comic|anime|woodblock/i.test(title)) score += 45;
     if (/anime|game|modern|replica|cosplay|toy|logo|icon/i.test(title)) score -= 120;
     const info = page.imageinfo?.[0] || {}, width = Number(info.width || 0), height = Number(info.height || 0);
     if (width >= 900 || height >= 900) score += 25;
@@ -802,7 +803,8 @@
               const info = page.imageinfo?.[0];
               return info?.thumburl?.startsWith("https://upload.wikimedia.org/")
                 && info?.descriptionurl?.startsWith("https://commons.wikimedia.org/")
-                && Math.max(Number(info.width || 0),Number(info.height || 0)) >= 700;
+                && Math.max(Number(info.width || 0),Number(info.height || 0)) >= 700
+                && /illustration|painting|drawing|artwork|manhua|comic|anime|woodblock|wubei|武備志|武备志|圖譜|图谱/i.test(String(page.title || ""));
             }).sort((x,y) => scoreItemImage(y,item)-scoreItemImage(x,item));
             if (!candidates.length || scoreItemImage(candidates[0],item) < 0) continue;
             const best=candidates[0], info=best.imageinfo[0];
@@ -833,8 +835,6 @@
   }
 
 
-  const characterImageCache = new Map();
-  const characterImagePrefix = "wuxia-rpg-character-portrait-v1:";
   const generatedCharacterArt = Object.freeze({
     // 소연화: 정본 roster의 여성 검객. 동일 인물은 캠페인 UUID와 무관하게
     // 동일한 오리지널 캐릭터 디자인을 사용한다.
@@ -870,7 +870,7 @@
   }
 
   const sceneImageCache = new Map();
-  const sceneImageStoragePrefix = "wuxia-rpg-context-image-v2:";
+  const sceneImageStoragePrefix = "wuxia-rpg-context-image-v3:";
   let sceneImageRequest = 0;
   function getSceneImageCacheKey(index) {
     const identity = playerReadModel?.character_sheet?.identity || {};
