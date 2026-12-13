@@ -30,7 +30,10 @@ if (appSourceText.includes("fetch(") || appSourceText.includes("/api/v1/") || ap
 }
 const directUiActions = [...appSourceText.matchAll(/runAction\("([^"]+)"/g)].map(match => match[1]);
 const combatUiActions = [...appSourceText.matchAll(/wireCombatForm\("[^"]+", "([^"]+)"/g)].map(match => match[1]);
-const missingUiActions = [...new Set([...directUiActions, ...combatUiActions])].filter(action => !workerSourceText.includes('action == "' + action + '"'));
+const opportunityUiActions = [...appSourceText.matchAll(/"(opportunity_(?:acquire|discover))"/g)].map(match => match[1]);
+const travelUiActions = [...appSourceText.matchAll(/submitPlayerTravel\("(travel_start|travel_stop)"/g)].map(match => match[1]);
+const missingUiActions = [...new Set([...directUiActions, ...combatUiActions, ...opportunityUiActions, ...travelUiActions])]
+  .filter(action => !workerSourceText.includes('action == "' + action + '"'));
 if (missingUiActions.length) throw new Error("UI actions are not implemented by the local Worker: " + missingUiActions.join(", "));
 const panelMapMatch = appSourceText.match(/const playerPanelData = \{([\s\S]*?)\n  \};/);
 if (!panelMapMatch) throw new Error("Existing 29-panel read binding map was not found");
