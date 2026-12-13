@@ -622,6 +622,8 @@ def _matching_npc_opportunity_quest_id(
         "discover": {"기연 발견", "기연 획득"},
         "acquire": {"기연 획득"},
         "marry": {"혼인"},
+        "trade": {"NPC 거래 실행"},
+        "send_message": {"서신 발송"},
     }.get(action_type, set())
     if not actionable_events:
         return None
@@ -658,6 +660,8 @@ def _matching_npc_opportunity_quest_id(
                 "NPC 이동 시작": "이동중",
                 "NPC 이동 도착": "도착",
                 "혼인": "혼인 성립",
+                "NPC 거래 실행": "거래 체결",
+                "서신 발송": "전달 대기",
             }[event_type]
             if requirement.get("result_equals") not in (None, expected_result):
                 continue
@@ -941,6 +945,176 @@ def generate_npc_information_goals(state: GameState, *, current_shijin: int) -> 
     if not changed:
         return state
     return _replace_state(state, npc_goals=goals)
+
+
+def generate_npc_trade_goals(state: GameState, *, current_shijin: int) -> GameState:
+    """Schedule only already-agreed trades whose exact settlement preconditions hold."""
+    if isinstance(current_shijin, bool) or not isinstance(current_shijin, int) or current_shijin != state.world_tick_shijin:
+        raise ValueError("NPC trade goal planning must use the current world clock")
+    existing_offers = {
+        goal.target_id for goal in state.npc_goals
+        if goal.action_type == "trade" and goal.status in {"활성", "계획됨"}
+    }
+    existing_offers.update(
+        schedule.target_id for schedule in state.npc_schedules
+        if schedule.action_type == "trade" and schedule.status == "pending"
+    )
+    events_by_id = {event.event_id: event for event in state.events}
+    goals = list(state.npc_goals)
+    changed = False
+    for offer in sorted(state.trade_offers, key=lambda item: item.offer_id):
+        if (
+            offer.status != "대기" or not offer.buyer_agreed or not offer.seller_agreed
+            or offer.offer_id in existing_offers
+            or offer.offer_event_id not in events_by_id
+        ):
+            continue
+        eligible = []
+        for npc_id in sorted({offer.buyer_id, offer.seller_id}):
+            npc = next((item for item in state.npcs if item.character_id == npc_id), None)
+            if npc is None or _npc_is_unable_to_act(state, npc):
+                continue
+            if any(
+                travel.npc_id == npc_id and travel.status == "이동중"
+                for travel in state.npc_travels
+            ):
+                continue
+            if any(
+                schedule.npc_id == npc_id and schedule.status == "pending"
+                for schedule in state.npc_schedules
+            ):
+                continue
+            preflight = NpcScheduleRecord(
+                schedule_id=f"preflight:trade:{offer.offer_id}:{npc_id}",
+                npc_id=npc_id,
+                due_at_shijin=current_shijin,
+                action_type="trade",
+                target_id=offer.offer_id,
+                precondition_key="trade_ready",
+                execution_id=f"preflight:trade-execution:{offer.offer_id}:{npc_id}",
+                event_id=f"preflight:trade-event:{offer.offer_id}:{npc_id}",
+            )
+            if _schedule_precondition_is_met(state, preflight, {}):
+                eligible.append(npc_id)
+        if not eligible:
+            continue
+        npc_id = eligible[0]
+        goal_id = f"npc-auto:trade:{npc_id}:{offer.offer_id}"
+        if any(goal.goal_id == goal_id for goal in goals):
+            continue
+        quest_id = _matching_npc_opportunity_quest_id(
+            state,
+            npc_id=npc_id,
+            related_entity_ids={offer.offer_id},
+            action_type="trade",
+        )
+        goals.append(NpcGoalRecord(
+            goal_id=goal_id,
+            npc_id=npc_id,
+            goal_type="합의 거래 체결",
+            description=f"양측이 합의한 거래 {offer.offer_id}를 정해진 장소에서 체결한다",
+            priority=55,
+            urgency=55,
+            created_at_shijin=current_shijin,
+            due_at_shijin=current_shijin,
+            quest_id=quest_id,
+            action_type="trade",
+            target_id=offer.offer_id,
+            precondition_key="trade_ready",
+            source_event_id=offer.offer_event_id,
+        ))
+        existing_offers.add(offer.offer_id)
+        changed = True
+    return _replace_state(state, npc_goals=goals) if changed else state
+
+
+def generate_npc_message_goals(state: GameState, *, current_shijin: int) -> GameState:
+    """Turn already-authored, not-yet-sent NPC messages into one-shot goals."""
+    if isinstance(current_shijin, bool) or not isinstance(current_shijin, int) or current_shijin != state.world_tick_shijin:
+        raise ValueError("NPC message goal planning must use the current world clock")
+    existing_messages = {
+        goal.target_id for goal in state.npc_goals
+        if goal.action_type == "send_message" and goal.status in {"활성", "계획됨"}
+    }
+    existing_messages.update(
+        schedule.target_id for schedule in state.npc_schedules
+        if schedule.action_type == "send_message" and schedule.status == "pending"
+    )
+    existing_event_ids = {event.event_id for event in state.events}
+    information_by_id = {item.information_id: item for item in state.information}
+    routes_by_id = {item.route_id: item for item in state.travel_routes}
+    characters = {
+        item.character_id: item for item in ([state.player] if state.player is not None else []) + state.npcs
+    }
+    goals = list(state.npc_goals)
+    changed = False
+    for message in sorted(state.npc_messages, key=lambda item: item.message_id):
+        if (
+            message.sent or message.sent_at_shijin < current_shijin
+            or message.message_id in existing_messages
+        ):
+            continue
+        sender = next((item for item in state.npcs if item.character_id == message.sender_id), None)
+        recipient = characters.get(message.recipient_id)
+        route = routes_by_id.get(message.route_id)
+        if (
+            sender is None or recipient is None or route is None
+            or route.origin_location_id != message.origin_location_id
+            or route.destination_location_id != message.destination_location_id
+            or _npc_is_unable_to_act(state, sender)
+            or any(travel.npc_id == sender.character_id and travel.status == "이동중" for travel in state.npc_travels)
+            or any(schedule.npc_id == sender.character_id and schedule.status == "pending" for schedule in state.npc_schedules)
+        ):
+            continue
+        source_information = [
+            information_by_id.get(info_id) for info_id in message.information_ids
+        ]
+        if any(
+            info is None or sender.character_id not in info.known_by
+            or info.source_event_id not in existing_event_ids
+            for info in source_information
+        ):
+            continue
+        preflight = NpcScheduleRecord(
+            schedule_id=f"preflight:message:{message.message_id}",
+            npc_id=sender.character_id,
+            due_at_shijin=message.sent_at_shijin,
+            action_type="send_message",
+            target_id=message.message_id,
+            precondition_key="message_ready",
+            execution_id=f"preflight:message-execution:{message.message_id}",
+            event_id=f"preflight:message-event:{message.message_id}",
+        )
+        if not _schedule_precondition_is_met(state, preflight, {}):
+            continue
+        source = sorted(source_information, key=lambda item: item.information_id)[0]
+        goal_id = f"npc-auto:message:{sender.character_id}:{message.message_id}"
+        if any(goal.goal_id == goal_id for goal in goals):
+            continue
+        quest_id = _matching_npc_opportunity_quest_id(
+            state,
+            npc_id=sender.character_id,
+            related_entity_ids={message.message_id},
+            action_type="send_message",
+        )
+        goals.append(NpcGoalRecord(
+            goal_id=goal_id,
+            npc_id=sender.character_id,
+            goal_type="예약 서신 발송",
+            description=f"이미 작성된 서신 {message.message_id}를 정본 경로로 발송한다",
+            priority=50,
+            urgency=50,
+            created_at_shijin=current_shijin,
+            due_at_shijin=message.sent_at_shijin,
+            quest_id=quest_id,
+            action_type="send_message",
+            target_id=message.message_id,
+            precondition_key="message_ready",
+            source_event_id=source.source_event_id,
+        ))
+        existing_messages.add(message.message_id)
+        changed = True
+    return _replace_state(state, npc_goals=goals) if changed else state
 
 
 def generate_npc_quest_goals(state: GameState, *, current_shijin: int) -> GameState:
@@ -2290,6 +2464,12 @@ def advance_world_time(
         updated = generate_npc_information_goals(
             updated, current_shijin=updated.world_tick_shijin,
         )
+        updated = generate_npc_trade_goals(
+            updated, current_shijin=updated.world_tick_shijin,
+        )
+        updated = generate_npc_message_goals(
+            updated, current_shijin=updated.world_tick_shijin,
+        )
         updated = generate_npc_quest_goals(
             updated, current_shijin=updated.world_tick_shijin,
         )
@@ -2338,6 +2518,8 @@ __all__ = [
     "create_npc_goal",
     "generate_npc_opportunity_goals",
     "generate_npc_information_goals",
+    "generate_npc_trade_goals",
+    "generate_npc_message_goals",
     "generate_npc_marriage_goals",
     "generate_npc_marriage_consent_decisions",
     "plan_npc_goal_schedules",
