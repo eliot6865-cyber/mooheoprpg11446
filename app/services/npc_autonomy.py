@@ -1245,7 +1245,66 @@ def _npc_is_unable_to_act(state: GameState, npc: CharacterRecord) -> bool:
     )
 
 
-def _npc_goal_score(goal: NpcGoalRecord, current_shijin: int) -> int:
+def _npc_goal_personality_adjustment(npc: CharacterRecord, goal: NpcGoalRecord) -> int:
+    """Apply bounded, authored NPC preferences without creating new actions.
+
+    Supported optional data:
+      personality.goal_preferences: {action_type: integer[-20, 20]}
+      goals: [{action_type?, goal_type?, target_id?, priority_bonus[-30, 30], status?}]
+
+    A personal-goal entry must match at least one selector. Invalid or unrelated
+    legacy values are ignored. The engine only ranks goals already backed by
+    existing source events and allowlisted action types.
+    """
+    adjustment = 0
+    personality = npc.personality
+    if isinstance(personality, dict):
+        preferences = personality.get("goal_preferences")
+        if isinstance(preferences, dict):
+            value = preferences.get(goal.action_type)
+            if (
+                isinstance(value, int)
+                and not isinstance(value, bool)
+                and -20 <= value <= 20
+            ):
+                adjustment += value
+
+    personal_bonuses = []
+    if isinstance(npc.goals, list):
+        for personal_goal in npc.goals:
+            if not isinstance(personal_goal, dict):
+                continue
+            if personal_goal.get("status", "active") not in {"active", "활성", "진행중"}:
+                continue
+            selectors = {
+                "action_type": goal.action_type,
+                "goal_type": goal.goal_type,
+                "target_id": goal.target_id,
+            }
+            supplied = [
+                key for key in selectors
+                if key in personal_goal
+            ]
+            if not supplied or any(personal_goal.get(key) != selectors[key] for key in supplied):
+                continue
+            bonus = personal_goal.get("priority_bonus")
+            if (
+                isinstance(bonus, int)
+                and not isinstance(bonus, bool)
+                and -30 <= bonus <= 30
+            ):
+                personal_bonuses.append(bonus)
+    if personal_bonuses:
+        # Multiple notes about the same ambition do not stack without limit.
+        adjustment += max(personal_bonuses)
+    return adjustment
+
+
+def _npc_goal_score(
+    goal: NpcGoalRecord,
+    current_shijin: int,
+    npc: CharacterRecord | None = None,
+) -> int:
     deadline_pressure = 0
     if goal.deadline_shijin is not None:
         remaining = goal.deadline_shijin - current_shijin
@@ -1255,7 +1314,10 @@ def _npc_goal_score(goal: NpcGoalRecord, current_shijin: int) -> int:
             deadline_pressure = 30
         elif remaining <= 12:
             deadline_pressure = 15
-    return goal.priority * 2 + goal.urgency + deadline_pressure
+    score = goal.priority * 2 + goal.urgency + deadline_pressure
+    if npc is not None:
+        score += _npc_goal_personality_adjustment(npc, goal)
+    return score
 
 
 
@@ -1974,7 +2036,7 @@ def plan_npc_goal_schedules(state: GameState, *, current_shijin: int) -> GameSta
             continue
         candidates.sort(
             key=lambda goal: (
-                -_npc_goal_score(goal, current_shijin),
+                -_npc_goal_score(goal, current_shijin, npc),
                 goal.deadline_shijin if goal.deadline_shijin is not None else 10**18,
                 goal.created_at_shijin,
                 goal.goal_id,
