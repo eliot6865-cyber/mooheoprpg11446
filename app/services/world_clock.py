@@ -9,7 +9,10 @@ from app.domain.calendar import (
 )
 from app.domain.models import CharacterRecord, EventRecord, GameState, InjuryRecord
 from app.services.npc_autonomy import advance_world_time
-from app.services.injury_adjudication import complication_effects_for_injury
+from app.services.injury_adjudication import (
+    complication_effects_for_injury,
+    treatment_prerequisites_for_complication,
+)
 
 
 def _require_tick(tick: int) -> int:
@@ -275,12 +278,30 @@ def _advance_shijin_injury_effects(state: GameState, *, first_tick: int, last_ti
                 description = injury.description
                 if description and complication_before and complication_after and complication_before != complication_after:
                     description = description.replace(complication_before, complication_after)
+                treatment_conditions = list(injury.treatment_conditions)
+                satisfied_treatment_conditions = list(injury.satisfied_treatment_conditions)
+                if complication_before != complication_after:
+                    old_canonical_conditions = set(treatment_prerequisites_for_complication(complication_before))
+                    custom_conditions = [
+                        condition for condition in treatment_conditions
+                        if condition not in old_canonical_conditions
+                    ]
+                    treatment_conditions = [
+                        *treatment_prerequisites_for_complication(complication_after),
+                        *custom_conditions,
+                    ]
+                    satisfied_treatment_conditions = [
+                        condition for condition in satisfied_treatment_conditions
+                        if condition in treatment_conditions
+                    ]
                 injury = InjuryRecord.model_validate({
                     **injury.model_dump(),
                     "name": f"{injury.body_part} {severity_after} 부상" if injury.body_part else injury.name,
                     "description": description,
                     "severity": severity_after,
                     "effects": updated_effects,
+                    "treatment_conditions": treatment_conditions,
+                    "satisfied_treatment_conditions": satisfied_treatment_conditions,
                     "last_worsened_at_shijin": tick,
                     "incapacitated": incapacitated,
                 })
@@ -304,6 +325,7 @@ def _advance_shijin_injury_effects(state: GameState, *, first_tick: int, last_ti
                         "hp_per_shijin_before": hp_per_shijin_before,
                         "hp_per_shijin_after": hp_per_shijin_after,
                         "stat_penalties_after": updated_effects.get("stat_penalties", {}),
+                        "treatment_conditions_after": treatment_conditions,
                         "worsening_interval_shijin": interval,
                         "last_worsened_at_shijin": tick,
                     },
