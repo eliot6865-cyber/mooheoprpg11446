@@ -537,3 +537,35 @@
 - 《河洛群侠传》의 172페이지 이상은 미술집 분량이며 NPC 수량으로 계산하지 않는다. 《墨武侠》의 100명 이상도 게임 전체 NPC 수이며 공개 페이지의 그림 수가 아니다.
 - 106장·43페이지·컬렉션 작품 수 등은 페이지 표기 수량이며, 실제 다운로드 파일 수나 고유 인물 수와 구분한다.
 - AI 이미지, 게임 원화, 팬/커뮤니티 아트, 상업 소재 사이트를 모두 참고 후보로 수집한다. 이미지 출처·작가·원작 표기를 삭제하지 않는다.
+
+
+## 최종 수집분 — 9차·마감 수집 (2026-12-14)
+
+이번 차수는 게임 진행에 필요한 시각 자료의 공백을 줄이는 실용 수집으로 마감한다. 우선순위는 장소/전투 배경, 아이템·무공 아이콘, 무기, NPC 초상 순이다. 페이지에 표시된 팩 수량은 실제 다운로드·압축 해제·중복 검수를 거친 수량과 구분한다. 픽셀아트는 사용자의 주력 선호(현대 2D 일러스트)와 다른 보조 자료로 분리한다.
+
+| 분류 | 작품/자료 | 출처 | 페이지 표기 수량 | 제작 방식·화풍 | 가격·권리·검수 상태 |
+|---|---|---|---:|---|---|
+| 무공·상태 아이콘 | 8,000 HD ICONS — Wuxia & Xianxia Skills | https://hoantdz.itch.io/icons-wuxia-skills/devlog/1823195/8000-xianxia-wuxia-skill-status-icons | 본편 8,000 아이콘, 무료 데모 280 | AI 보조 그래픽. 검기·오행·부적·경맥·고독 등 28개 동양 수련 카테고리, 256/128/64px | 본편 유료(페이지에 $3.99부터 표시), 무료 샘플 280. AI 보조 표기. 실제 파일 다운로드·중복 검수 전 |
+| 무공·진법·부적 | 75 Xianxia RPG Skills, Array Sigils & Talismans | https://hoantdz.itch.io/75-xianxia-rpg-skills-array-sigils-talismans-icon-pack | 고유 디자인 75, 무료 샘플 9 | AI 보조, 검기·장법·화염·번개 기술 25, 진법 25, 도교 부적 25 | 무료 샘플 9 제공, 본편 유료 옵션. 개인·상업 게임 사용 및 수정 허용, 단독 파일 재배포 금지. 다운로드 검수 전 |
+| 아이템 | Xianxia Item Icons — Mistjar | https://mistjar.com/sets/xianxia-item-icons | PNG 15장 | AI 생성, 반실사 페인팅, 영석·영초·단약·옥패·금괴·고전·두루마리·비검·방울·연꽃 등 | 페이지상 무료·상업 이용 가능·출처표기 불필요. 1024×1024 투명 PNG 설명. 실제 파일 다운로드 검수 전 |
+| 아이템 | Xianxia Cultivation Essentials — 24 Illustrated Item Icons | https://diwa2100.itch.io/xianxia-cultivation-icons | 고유 아이콘 24, 무료 샘플 6 | 2D 일러스트 아이콘, 영석·영초·단약·부적·유물·성장 아이템 | 본편 $2.99부터 표시. 페이지 설명상 상업 사용 라이선스 포함, 무료 샘플 포함. 구매/다운로드하지 않음 |
+| 아이템 | FREE 25 Xianxia Alchemy Pills & Potions | https://hoantdz.itch.io/free-25-xianxia-alchemy-pills-potions-rpg-item-icons | 고유 아이콘 25, 투명/프레임형 2종 및 여러 해상도 | AI 보조, 단약·소모품 아이콘, 32~256px PNG와 스프라이트 시트 | 무료 다운로드, 페이지상 상업 이용·수정 허용, 단독 재배포 금지. 해상도·프레임 변형은 고유 아이템 수에 중복 합산하지 않음 |
+| 아이템·무공 | Wuxia RPG 2D Icons — Starter Pack | https://blue2cat10.itch.io/wuxia-rpg-2d-icons-starter-pack | 고유 아이콘 25: 아이템 16 + 무공 9 | AI 보조 그래픽, 손그림풍 2D, 투명 PNG 256/128px | 페이지상 로열티 프리 상업 라이선스. 무료 다운로드 페이지. 실제 다운로드·스타일 검수 전 |
+| 아이템 | 300 Xianxia & Eastern Fantasy RPG Icons | https://booth.pm/en/items/9064396 | 고유 아이콘 300, 6개 범주 | AI 생성 후 레터치·투명 처리, 단약·영초·법보·비급·부적·진법 등 | 페이지상 상업 이용·수정 허용, 원본 에셋팩 재배포 금지. 유료 판매 페이지이므로 구매하지 않음 |
+| 무기 | Wuxia Weapons Pixel Sprites 64x64 | https://chenyoo.itch.io/wuxia-weapons-pixel-sprites-64x64 | 무기 종류 5, 개별 PNG 5 + 스프라이트 시트 | AI 보조, 16-bit 픽셀아트, 검·도·창·접선·불진 | 페이지상 개인·상업 무료 사용. 픽셀 보조 분류. 5종을 6개 파일 수로 중복 계산하지 않음 |
+| 무기·배경 소품·효과 | Xianxia Pixel Pack — VFX, Parallax Backgrounds & Weapons | https://willyee.itch.io/xianxia-pixel-pack | 무공 효과 24종(332프레임), 배경 소품 30종, 무기 아이콘 36종 | AI 생성 후 수작업 정리, 2D 픽셀아트. 무채색 효과는 런타임 색상 변환을 전제로 설계 | CC0, 상업 이용·수정 허용. 무료 다운로드. 332프레임은 332개 무공이 아니라 24개 효과 애니메이션 프레임으로 계산 |
+| 장소·전투 배경 | FREE 100 Wuxia & Xianxia Pixel Art Battlebacks | https://hoantdz.itch.io/free-100-wuxia-xianxia-pixel-art-battlebacks | 고유 전투 배경 100 | AI 보조, 2.5D 픽셀아트, 강호 거리·대나무 숲·정파 산문·마궁·고분·유적·설원·보스 결전장 | 페이지상 무료 전체 팩, 상업 이용·수정 허용. 실제 다운로드·파일 검수 전 |
+| 장소·배경 | 39 Oriental Fantasy Backgrounds — Taihuang | https://mjbzdhk521520.itch.io/taihuang-backgrounds | 배경 39장 | AI 보조, 2560×1440, 강·나루·동굴·터널·설원·해안·먼 성채 등 중국풍 선협 RPG 배경 | 페이지상 상업 이용·수정 허용, 단독 재판매 금지. $4.99부터 표시, 구매하지 않음 |
+| 장소·마을 타일 | Ancient Chinese Town — Free Pixel Tileset Starter | https://kaymue.itch.io/ancient-chinese-town-free | 무료 타일 8종 | AI 미사용, 16×16 픽셀 타일, 흙길·물·벽·기와지붕·문·소나무·홍등 | 무료 샘플, 상업 이용 허용(세부 조건은 ZIP 내 LICENSE 확인 필요). 전체 마을 구성용 완성 배경이 아닌 타일 |
+| 장소·배경 | VN Backgrounds: Chinese Courtyards & Interiors | https://itch.io/game-assets/newest/free/tag-china/tag-wuxia | 개별 배경 수 미확인 | LinXueLian의 2D 비주얼노벨 배경, 고대 중국 정원·중정·실내 | 무료 태그 검색 결과에서 작품 확인. 개별 작품 페이지에서 정확한 이미지 수·라이선스 확인 필요 |
+| 장소·배경 | VN Backgrounds: Chinese Gardens / Maple Inn / River Villa | https://itch.io/game-assets/newest/free/tag-china/tag-wuxia | 각 작품별 이미지 수 미확인 | LinXueLian의 2D 중국풍 정원(주야간), 객잔, 강변 별장 배경 | 기존 수집 목록의 동일 작품과 대조 후 중복 제거 필요. 무료 목록 노출만 확인, 실제 파일·라이선스는 개별 페이지 확인 전 |
+| NPC | 2D Xianxia Character — SummerEngine | https://www.summerengine.com/pt/asset-store/2d-xianxia-character-008625e3 | 단일 PNG 1장, 1024×1024 | Nano Banana 2 Lite 생성, 2D 선협 캐릭터 일러스트 | 페이지에 CC0 명시. 무료 다운로드 표시. 인물 성별·중복 여부 및 원본 파일은 미검수 |
+| NPC·마을 주민 | VN Character: NPC Village Children (Wuxia) 600px | https://itch.io/game-assets/newest/free/tag-china/tag-wuxia | 페이지별 개별 인물·복식 수 미확인 | LinXueLian의 2D 투명 PNG 비주얼노벨 캐릭터, 중국 무협 마을 아이들(남녀) | 무료 태그 목록에서 작품 확인. 정확한 고유 인물 수와 라이선스는 개별 페이지 확인 전. 아동 NPC 역할 다양화 참고 |
+| NPC·남성 | VN Character: Murong Yi (Xianxia) 700px | https://itch.io/game-assets/newest/free/tag-china/tag-wuxia | 고유 인물 1명, 복식 변형 수 미확인 | 2D PNG 비주얼노벨 남성 캐릭터, 중국 선협풍 | 무료 태그 목록에서 작품 확인. 기존 4차 자료에 이미 등록됐을 가능성이 있어 신규 수량에는 중복 합산하지 않고 출처 재확인 대상으로만 기록 |
+
+### 9차 마감 수집 판단 및 다음 단계
+- 이번 차수에서 게임 진행에 직접 도움이 되는 후보는 아이템·무공 아이콘, 전투 배경, 마을/장소 배경, 무기 아이콘이다. NPC는 기존 1~8차 자료를 보완하는 후보만 추가했다.
+- 페이지 수량 기준으로는 무공 아이콘(8,000 대형 팩/무료 샘플 280, 별도 75종 팩/무료 샘플 9), 아이템(15·24·25·25·300종 팩 등), 전투 배경 100장, 환경 배경 39장, 무기 5종 및 36종 보조 자료 등 대량 후보가 발견됐다. 서로 다른 팩 간 중복 여부와 실제 파일의 고유성은 아직 검수되지 않았으므로 단순 합산을 '확보 완료'로 표현하지 않는다.
+- 주력 시각 방향은 계속 현대 2D 중국 무협 일러스트로 유지한다. 픽셀아트·반실사·3D 자료는 게임 적용 우선순위에서 분리하고 필요할 때 참고만 한다.
+- 이 문서를 최종 이미지 수집 목록으로 삼는다. 이후 개발 단계에서는 새 이미지 탐색을 반복하지 않고, 기존 목록에서 실제 게임 화면에 필요한 자산을 선별·연결하고 UI/상황별 표시가 정상 작동하도록 개발에 집중한다.
+- 이번 수집은 웹 페이지의 설명과 검색 결과를 기록한 것이며, ZIP 다운로드·압축 해제·개별 이미지 파일 검수는 수행하지 않았다. 유료 팩은 구매하지 않았고, 프로젝트의 베타 비용 0원 원칙을 유지한다.
