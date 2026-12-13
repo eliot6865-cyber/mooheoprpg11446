@@ -355,6 +355,48 @@ try {
   );
   await subpathPage.close();
 
+  // Play the new-character flow in an isolated browser profile: no saved name,
+  // no default faction/background, and no campaign creation before explicit confirmation.
+  const freshContext = await browser.newContext();
+  const freshPage = await freshContext.newPage();
+  freshPage.on("pageerror", error => pageErrors.push(error.message));
+  await freshPage.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded" });
+  await freshPage.waitForFunction(() => Boolean(window.localEngineReady && window.localGameEngine));
+  await freshPage.locator("#campaign-create-card").waitFor({ state: "visible", timeout: 60_000 });
+  await freshPage.locator("#campaign-create-form input[name='name']").fill("명시적 생성 검증인");
+  await freshPage.locator("#campaign-create-form input[name='age']").fill("20");
+  await freshPage.locator("#campaign-create-form input[name='gender']").fill("남성");
+  const initialCreationState = await freshPage.evaluate(() => window.localGameEngine.snapshot());
+  assert.equal(initialCreationState.state.player, null, "A new player was created without an explicit confirmation");
+  assert.equal(initialCreationState.state.character_creation_draft, null, "A character draft was created automatically");
+  assert.equal(await freshPage.locator("#starting-background").inputValue(), "",
+    "A starting background was silently preselected");
+  await freshPage.locator("#campaign-create-submit").click();
+  assert.match(await freshPage.locator("#campaign-create-result").textContent(), /시작 배경을 먼저 선택/,
+    "Character creation did not require an explicit starting background");
+  const availableBackgrounds = await freshPage.locator("#starting-background option").evaluateAll(options =>
+    options.filter(option => option.value).map(option => option.value));
+  assert.ok(availableBackgrounds.length > 1, "The new-character screen did not load multiple starting backgrounds");
+  const selectedBackgroundId = availableBackgrounds[1];
+  await freshPage.locator("#starting-background").selectOption(selectedBackgroundId);
+  await freshPage.locator("#campaign-create-submit").click();
+  await freshPage.locator("#character-draft-controls").waitFor({ state: "visible", timeout: 60_000 });
+  const explicitDraft = await freshPage.evaluate(() => window.localGameEngine.readCharacterCreationDraft());
+  assert.equal(explicitDraft.background_id, selectedBackgroundId,
+    "The draft did not preserve the player's selected starting background");
+  assert.equal(explicitDraft.name, "명시적 생성 검증인");
+  const beforeConfirm = await freshPage.evaluate(() => window.localGameEngine.snapshot());
+  assert.equal(beforeConfirm.state.player, null, "The campaign started before the player confirmed the character");
+  await freshPage.locator("#character-confirm-button").click();
+  await freshPage.waitForFunction(() => {
+    const panel = document.querySelector("#player-data-panel");
+    return panel && !panel.hidden && document.body.classList.contains("game-active");
+  }, null, { timeout: 60_000 });
+  const confirmedCreation = await freshPage.evaluate(() => window.localGameEngine.snapshot());
+  assert.equal(confirmedCreation.state.player?.name, "명시적 생성 검증인",
+    "The confirmed new character did not enter the game");
+  await freshContext.close();
+
   // No real-time/offline clock: idle time and a closed tab must not advance the world.
   await page.waitForTimeout(1_500);
   const idleSnapshot = await page.evaluate(() => window.localGameEngine.snapshot());
