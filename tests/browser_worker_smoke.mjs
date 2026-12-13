@@ -39,7 +39,7 @@ if (!appSourceText.includes("buildAiPublicState") || !appSourceText.includes("pl
 if (!gmAiClientText.includes("/api/gm/turn") || !gmAiConfigText.includes("WUXIA_GM_AI_ENDPOINT")) {
   throw new Error("The separate AI provider client or endpoint configuration is missing");
 }
-if (/api[_-]?key|bearer\\s+[A-Za-z0-9_-]{16,}/i.test(gmAiConfigText + gmAiClientText)) {
+if (/api[_-]?key|bearer\s+[A-Za-z0-9_-]{16,}/i.test(gmAiConfigText + gmAiClientText)) {
   throw new Error("An AI credential must never be placed in browser configuration");
 }
 // Public Wikimedia Commons image lookup is an explicitly approved, optional client-side asset source; internal game state remains local-only.
