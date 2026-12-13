@@ -381,8 +381,9 @@
       for (const key of required) {
         if (!Object.prototype.hasOwnProperty.call(payload, key)) throw new Error("필수 행동 정보가 없습니다: " + key);
       }
+      const nonStringKeys = new Set([...(schema.positiveIntegers || []), ...(schema.stringArrays || [])]);
       for (const key of [...required, ...optional]) {
-        if (!Object.prototype.hasOwnProperty.call(payload, key)) continue;
+        if (!Object.prototype.hasOwnProperty.call(payload, key) || nonStringKeys.has(key)) continue;
         if (typeof payload[key] !== "string" || !payload[key].trim()) {
           throw new Error(key + " 값은 비어 있지 않은 문자열이어야 합니다.");
         }
