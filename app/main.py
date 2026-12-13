@@ -355,7 +355,9 @@ class CombatActionRequest(BaseModel):
 class CombatResponseRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     encounter_id: str = Field(min_length=1, max_length=128)
-    response: Literal["evade", "stand"]
+    response: Literal["evade", "stand", "block", "parry"]
+    martial_art_id: str | None = Field(default=None, min_length=1, max_length=128)
+    technique_id: str | None = Field(default=None, min_length=1, max_length=128)
     expected_world_tick: Annotated[StrictInt, Field(ge=0)]
 
 
@@ -1000,6 +1002,7 @@ def player_combat_respond(payload: CombatResponseRequest, request: Request) -> d
     try:
         PlayerCombatActions(session).respond_to_npc_attack(
             encounter_id=payload.encounter_id, response=payload.response,
+            martial_art_id=payload.martial_art_id, technique_id=payload.technique_id,
             expected_world_tick=payload.expected_world_tick,
         )
     except ValueError as exc:
