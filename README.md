@@ -117,3 +117,12 @@ NPC 혼인 의사 판단은 월드 시계에서 각 당사자가 독립적으로
 
 
 2026-12-13 구조화 상태 이상 전투 효과 CI run 49006582211: **1,066 passed / 0 failed**. 상태 이상이 명시한 능력치 페널티, 행동별 AP 추가 비용, 공격/능동 방어 MP 비용 증가를 실제 전투 계산에 연결했다. 최신 관리 진행률 docs/PROGRESS_LEDGER.md: **86.3%**. 부상 치료 도구/API/UI, 부위별 STR 피해 반영, NPC-NPC 전체 피해 경로 등은 여전히 미완료, playable_beta=false.
+
+
+## 2026-12-13 최신 개발 상태
+
+- 진행 원장: docs/PROGRESS_LEDGER.md 기준 **90.8%** (단계별 100/95/95/91/99/99/96/76/90/67).
+- 최신 기능 검증: GitHub Actions run 49065836406 / commit 9e6af27588f30e8449c598d5783a0683f5689f62: **1,198 passed / 0 failed**. Browser JavaScript syntax, Docker build, container startup, /health smoke test 통과.
+- NPC 집단의 마지막 행동 가능 생존자 후퇴, 퀘스트 참여자별 기한 만료, NPC의 실전 무공/초식 숙련 및 실전 통찰 XP를 연결했다.
+- NPC 성격 기반 장기 목표/자율 수련, 남은 도감·UI·이미지·인벤토리 상호작용, 무료 영속 호스팅 확정 및 실제 외부 운영 검증은 미완료다.
+- 비용 0원 원칙, 사용자 도메인 선택 원칙을 유지한다. PR #1은 Draft + Open이며 병합/공개 배포하지 않는다. playable_beta=false.
