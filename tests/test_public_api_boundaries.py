@@ -789,6 +789,15 @@ def test_item_gift_rejects_non_colocated_recipient_and_nonowned_item(monkeypatch
             current_location="장안",
             acquisition_event_id="gift-item:acquired",
         )],
+        events=[EventRecord(
+            event_id="gift-item:acquired",
+            occurred_at="900-01-01T23:00",
+            location="장안",
+            cause="획득",
+            related_entities=["gift-item", "player-a"],
+            event_type="물품 획득",
+            result="횃불 획득",
+        )],
     )
     registry.get_or_create("kakao:1001")._state = state
     config = kakao_auth.load_config()
