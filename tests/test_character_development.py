@@ -1,6 +1,6 @@
 import pytest
 from pydantic import ValidationError
-from app.domain.models import CharacterRecord
+from app.domain.models import CharacterRecord, MartialArtRecord
 from app.services.character_development import (
     INSIGHT_AREAS, REALM_CAPACITY_LIMITS,
     apply_insight_xp, apply_meridian_dantian_xp,
@@ -88,3 +88,25 @@ def test_character_rejects_invalid_insight_and_capacity_xp():
             character_id="bad-capacity", name="잘못된 경맥",
             meridians_dantian={"meridian_capacity": 10, "meridian_capacity_xp": 100},
         )
+
+def test_capacity_growth_keeps_selected_meditation_method_max_mp_profile():
+    base = player(max_mp=120, mp=50)
+    method = MartialArtRecord(
+        martial_art_id="taixu-heart",
+        name="태허심법",
+        category="심법",
+        meditation_max_mp_override=120,
+        meditation_recovery_per_shijin=15,
+    )
+    original = CharacterRecord.model_validate({
+        **base.model_dump(),
+        "martial_arts": [method],
+        "meridians_dantian": {
+            **base.meridians_dantian,
+            "active_meditation_method_id": "taixu-heart",
+        },
+    })
+    updated = apply_meridian_dantian_xp(original, channel="meridian", gained_xp=100)
+    assert updated.meridians_dantian["meridian_capacity"] == 11
+    assert updated.max_mp == 120
+    assert updated.mp == 50
