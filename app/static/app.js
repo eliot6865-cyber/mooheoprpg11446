@@ -851,9 +851,9 @@
   function reusableCommonsLicense(meta = {}) {
     const name = String(meta.LicenseShortName?.value || "").replace(/<[^>]*>/g,"").trim();
     const url = String(meta.LicenseUrl?.value || "").replace(/<[^>]*>/g,"").trim();
-    const approved = /^(?:CC0\\b|CC BY(?:-SA)?\\b|Public domain\\b|PDM\\b|PD(?:-|\\b))/i.test(name);
+    const approved = /^(?:CC0\b|CC BY(?:-SA)?\b|Public domain\b|PDM\b|PD(?:-|\b))/i.test(name);
     if (!approved) return null;
-    if (!/^https:\\/\\//i.test(url) && !/^(?:Public domain|PDM|PD(?:-|\\b))/i.test(name)) return null;
+    if (!/^https:\/\//i.test(url) && !/^(?:Public domain|PDM|PD(?:-|\b))/i.test(name)) return null;
     return {name, url};
   }
 
