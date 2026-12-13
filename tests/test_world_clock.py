@@ -92,7 +92,7 @@ def test_world_clock_applies_only_explicit_active_injury_hp_mp_effects():
     assert len(events) == 2
     assert events[0].conditions["hp_delta"] == -3
     assert events[0].conditions["mp_delta"] == -1
-    assert events[1].occurred_at == "서기 900년 1월 2일 축시"
+    assert events[1].occurred_at == "서기 900년 1월 2일 인시"
 
 
 def test_world_clock_rejects_positive_or_noninteger_injury_tick_effects():
