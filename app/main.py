@@ -19,6 +19,7 @@ from app.domain.models import EventRecord
 from app.services.player_quest_actions import PlayerQuestActions
 from app.services.player_information_actions import PlayerInformationActions
 from app.services.player_currency_actions import PlayerCurrencyActions
+from app.services.player_inventory_actions import PlayerInventoryActions
 from app.services.player_family_actions import PlayerFamilyActions
 from app.services.player_progression_actions import PlayerProgressionActions
 from app.services.player_combat_actions import PlayerCombatActions
@@ -240,6 +241,22 @@ class ShareInformationRequest(BaseModel):
     def validate_ids(self):
         if not self.recipient_id.strip() or not self.source_information_id.strip():
             raise ValueError("recipient_id and source_information_id cannot be blank")
+        return self
+
+
+class TransferItemRequest(BaseModel):
+    """Give one fully player-owned and player-held item stack to a co-located character."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    item_id: str = Field(min_length=1, max_length=128)
+    recipient_id: str = Field(min_length=1, max_length=128)
+    expected_world_tick: Annotated[StrictInt, Field(ge=0)]
+
+    @model_validator(mode="after")
+    def validate_ids(self):
+        if not self.item_id.strip() or not self.recipient_id.strip():
+            raise ValueError("item_id and recipient_id cannot be blank")
         return self
 
 
@@ -904,6 +921,80 @@ def share_player_information(payload: ShareInformationRequest, request: Request)
         "transmission_id": transmission_id,
         "mode": "정확전달",
         "recipient_belief": "보류",
+        "persistence": "sqlite_autosave_unverified_restore_gated",
+        "player": session.read_player_view(),
+    }
+
+
+@app.post("/api/v1/player/actions/transfer-item", tags=["player-actions"])
+def transfer_player_item(payload: TransferItemRequest, request: Request) -> dict:
+    """Give a complete item stack only when the player owns, holds, and co-locates it."""
+    session = get_authenticated_game_session(request)
+    state = session.snapshot()
+    if state.player is None:
+        raise HTTPException(status_code=409, detail="Player character has not been created")
+    player_id = state.player.character_id
+    if payload.recipient_id == player_id:
+        raise HTTPException(status_code=422, detail="Cannot give an item to the player themself")
+    item = next((entry for entry in state.items if entry.item_id == payload.item_id), None)
+    recipient = next(
+        (entry for entry in state.npcs if entry.character_id == payload.recipient_id),
+        None,
+    )
+    if item is None:
+        raise HTTPException(status_code=404, detail="Item not found")
+    if recipient is None:
+        raise HTTPException(status_code=404, detail="Recipient NPC not found")
+    if item.owner_id != player_id or item.holder_id != player_id:
+        raise HTTPException(status_code=422, detail="Player must both own and hold the item to give it")
+    def location_id(value):
+        if isinstance(value, str):
+            return value
+        if isinstance(value, dict):
+            location = value.get("location_id")
+            return location if isinstance(location, str) else None
+        return None
+    player_location = location_id(state.player.location)
+    recipient_location = location_id(recipient.location)
+    item_location = location_id(item.current_location)
+    if (
+        player_location is None
+        or recipient_location is None
+        or item_location is None
+        or player_location != recipient_location
+        or player_location != item_location
+    ):
+        raise HTTPException(status_code=422, detail="Player, recipient, and item must be at the same known location")
+    token = str(uuid4())
+    event = EventRecord(
+        event_id=f"player-item-gift-event:{token}",
+        occurred_at=format_world_datetime(state.world_tick_shijin),
+        location=item.current_location,
+        cause="플레이어의 자발적 물품 증여",
+        related_entities=[player_id, payload.recipient_id, payload.item_id],
+        event_type="물품 소유·보유 상태 변경",
+        result="증여로 소유권 및 보유권 이전",
+    )
+    try:
+        updated = PlayerInventoryActions(session).transfer(
+            payload.item_id,
+            event=event,
+            transfer_kind="증여",
+            new_owner_id=payload.recipient_id,
+            new_holder_id=payload.recipient_id,
+            new_location=item.current_location,
+            expected_world_tick=payload.expected_world_tick,
+        )
+    except ValueError as exc:
+        status_code = 409 if "world clock changed" in str(exc) else 422
+        raise HTTPException(status_code=status_code, detail=str(exc)) from exc
+    transferred_item = next(entry for entry in updated.items if entry.item_id == payload.item_id)
+    return {
+        "transferred": True,
+        "item_id": payload.item_id,
+        "recipient_id": payload.recipient_id,
+        "transfer_kind": "증여",
+        "item": transferred_item.model_dump(),
         "persistence": "sqlite_autosave_unverified_restore_gated",
         "player": session.read_player_view(),
     }
