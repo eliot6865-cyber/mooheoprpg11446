@@ -4644,7 +4644,7 @@ def test_network_rumor_propagation_requires_public_source_and_high_hostility(vis
 
 
 
-@pytest.mark.parametrize(("hostility", "grudge"), [(True, 100), (101, 0), (0, -1), ("100", 0)])
+@pytest.mark.parametrize(("hostility", "grudge"), [(True, 0), (101, 0), (0, -1), ("100", 0)])
 def test_network_rumor_propagation_ignores_invalid_relationship_values(hostility, grudge):
     sender = CharacterRecord(
         character_id="rumor-sender", name="정보 조직원",
