@@ -106,6 +106,8 @@ def _local_dispatch(raw_request):
     expected_tick = request.get("expected_world_tick")
     if action == "snapshot":
         return _local_snapshot()
+    if action == "read_player_view":
+        return _local_session.read_player_view()
     if action == "create_draft":
         actions.create_draft(
             background_id=request["background_id"],
