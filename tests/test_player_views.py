@@ -1434,7 +1434,7 @@ def test_player_view_never_exposes_private_npc_leaks_or_counterintelligence_even
     )
     public_source_event = EventRecord(
         event_id="view-public-source", occurred_at="시각",
-        related_entities=["public-subject"], event_type="공개 정보",
+        related_entities=["player", "public-subject"], event_type="공개 정보",
         result="공개적으로 확인된 사실", information_visibility="공개",
     )
     private_leak_event = EventRecord(
