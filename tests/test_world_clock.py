@@ -2,7 +2,8 @@ from datetime import datetime
 
 import pytest
 
-from app.domain.models import CharacterRecord, GameState
+from app.domain.models import CharacterRecord, GameState, QuestRecord
+from app.services.quests import accept_quest
 from app.services.world_clock import (
     advance_world_time_on_canonical_calendar,
     calendar_datetime_for_tick,
@@ -382,3 +383,32 @@ def test_critical_organ_damage_can_reduce_hp_to_zero_without_declaring_death():
     assert advanced.player.hp == 0
     assert advanced.player.life_status is None
     assert advanced.player.injuries[0]["status"] == "진행중"
+
+
+
+def test_canonical_world_clock_automatically_expires_overdue_quest_participation():
+    state = GameState(
+        player=CharacterRecord(character_id="player", name="주인공"),
+        quests=[QuestRecord(
+            quest_id="clock-deadline-quest",
+            acceptance_mode="협력",
+            deadline=1,
+            status="모집중",
+        )],
+    )
+    accepted = accept_quest(
+        state,
+        quest_id="clock-deadline-quest",
+        character_id="player",
+        current_shijin=0,
+    )
+    updated = advance_world_time_on_canonical_calendar(
+        accepted,
+        elapsed_shijin=1,
+        world_preconditions_by_tick={},
+    )
+    assert updated.world_tick_shijin == 1
+    assert updated.quest_participations[0].status == "실패"
+    assert updated.events[-1].event_type == "퀘스트 참여 결과"
+    assert updated.events[-1].result == "기한 만료"
+    assert updated.events[-1].occurred_at == "서기 900년 1월 2일 축시"
