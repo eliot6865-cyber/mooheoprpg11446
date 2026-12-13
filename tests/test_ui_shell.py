@@ -336,3 +336,13 @@ def test_inventory_panel_gifts_only_currently_owned_and_held_item_stacks():
     assert 'item.holder_id === playerId' in script.text
     assert 'fetch("/api/v1/player/actions/transfer-item"' in script.text
     assert 'expected_world_tick: expectedWorldTick' in script.text
+
+
+def test_travel_panel_offers_direct_route_choices_without_fabricating_map_coordinates():
+    page = client.get("/ui")
+    script = client.get("/static/app.js")
+    assert 'id="player-travel-destination-list"' in page.text
+    assert 'id="player-travel-destination"' in page.text
+    assert "direct_travel_destinations" in script.text
+    assert "populatePlayerTravelDestinationOptions" in script.text
+    assert "서버가 최단 경로와 소지 중량을 검증합니다." in script.text
