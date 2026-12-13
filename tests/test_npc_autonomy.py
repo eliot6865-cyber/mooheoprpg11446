@@ -4538,3 +4538,106 @@ def test_remote_faction_information_network_uses_physical_message_route():
     assert recipient.character_id in arrived.information[0].known_by
     assert arrived.information[0].visibility == "비공개"
     assert arrived.npc_messages[0].delivered_at_shijin == 3
+
+
+
+def test_network_npc_circulates_public_information_as_rumor_to_hostile_rival():
+    sender = CharacterRecord(
+        character_id="rumor-sender", name="정보 조직원",
+        faction={"faction_id": "blood_shadow_tower"}, location="place-a", hp=100,
+    )
+    recipient = CharacterRecord(
+        character_id="rumor-recipient", name="적대 세력 인물",
+        faction={"faction_id": "murim_alliance"}, location="place-a", hp=100,
+    )
+    source_event = EventRecord(
+        event_id="rumor-source-event", occurred_at="서기 900년 1월 1일 자시",
+        related_entities=["public-subject"], event_type="공개 정보",
+        information_visibility="공개",
+    )
+    relation_event = EventRecord(
+        event_id="rumor-hostility-event", occurred_at="서기 900년 1월 1일 자시",
+        related_entities=[sender.character_id, recipient.character_id],
+        event_type="관계 변화", information_visibility="공개",
+    )
+    info = InformationRecord(
+        information_id="rumor-source-info", subject_id="public-subject",
+        source_event_id=source_event.event_id, confidence="확인",
+        visibility="공개", summary="공개적으로 확인된 사건", known_by=[sender.character_id],
+    )
+    state = GameState(
+        npcs=[sender, recipient],
+        relationships=[RelationshipRecord(
+            subject_id=sender.character_id, target_id=recipient.character_id,
+            hostility=80, grudge=0, cause_event_id=relation_event.event_id,
+        )],
+        events=[source_event, relation_event],
+        information=[info], world_tick_shijin=0,
+    )
+    planned = generate_npc_faction_information_plans(
+        state, current_shijin=0, occurred_at="서기 900년 1월 1일 자시",
+    )
+    assert len(planned.information_transmission_plans) == 1
+    plan = planned.information_transmission_plans[0]
+    assert plan.mode == "소문"
+    assert plan.recipient_belief == "의심"
+    assert plan.transmitted_summary == "소문에 따르면, 공개적으로 확인된 사건"
+    assert info.information_id not in plan.plan_id
+
+    with_goals = generate_npc_information_goals(planned, current_shijin=0)
+    scheduled = plan_npc_goal_schedules(with_goals, current_shijin=0)
+    result = execute_npc_schedule(
+        scheduled,
+        schedule_id=scheduled.npc_schedules[0].schedule_id,
+        current_shijin=0,
+        occurred_at="서기 900년 1월 1일 자시",
+        world_preconditions={},
+    )
+    transmission = result.information_transmissions[0]
+    rumor = next(item for item in result.information if item.information_id == transmission.resulting_information_id)
+    assert transmission.mode == "소문"
+    assert transmission.recipient_belief == "의심"
+    assert rumor.confidence == "소문"
+    assert rumor.visibility == "공개"
+    assert recipient.character_id in rumor.known_by
+    assert recipient.character_id not in next(
+        item for item in result.information if item.information_id == info.information_id
+    ).known_by
+
+
+@pytest.mark.parametrize(("visibility", "hostility"), [("비공개", 100), ("공개", 79)])
+def test_network_rumor_propagation_requires_public_source_and_high_hostility(visibility, hostility):
+    sender = CharacterRecord(
+        character_id="rumor-sender", name="정보 조직원",
+        faction={"faction_id": "hyunmyeong_cult"}, location="place-a", hp=100,
+    )
+    recipient = CharacterRecord(
+        character_id="rumor-recipient", name="다른 세력 인물",
+        faction={"faction_id": "murim_alliance"}, location="place-a", hp=100,
+    )
+    source_event = EventRecord(
+        event_id="rumor-source-event", occurred_at="시각",
+        event_type="정보 원천", information_visibility=visibility,
+    )
+    relation_event = EventRecord(
+        event_id="rumor-relation-event", occurred_at="시각",
+        related_entities=[sender.character_id, recipient.character_id],
+        event_type="관계 변화",
+    )
+    info = InformationRecord(
+        information_id="rumor-info", subject_id="subject",
+        source_event_id=source_event.event_id, confidence="확인",
+        visibility=visibility, summary="정보", known_by=[sender.character_id],
+    )
+    state = GameState(
+        npcs=[sender, recipient],
+        relationships=[RelationshipRecord(
+            subject_id=sender.character_id, target_id=recipient.character_id,
+            hostility=hostility, grudge=0, cause_event_id=relation_event.event_id,
+        )],
+        events=[source_event, relation_event], information=[info], world_tick_shijin=0,
+    )
+    updated = generate_npc_faction_information_plans(
+        state, current_shijin=0, occurred_at="시각",
+    )
+    assert updated.information_transmission_plans == []
