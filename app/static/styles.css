@@ -802,3 +802,81 @@ body { background:radial-gradient(ellipse at 50% -20%,#303a48 0%,#171d27 48%,#10
   .brand h1 { font-size:16px; white-space:normal; }
   .brand p { font-size:9px; letter-spacing:.08em; }
 }
+
+
+/* First-entry title screen: consistent with the in-game visual language. */
+body:not(.game-active) .panel-heading { display:none; }
+body:not(.game-active) .main-content { max-width:1280px; width:100%; margin:0 auto; box-sizing:border-box; }
+body:not(.game-active) .data-pending {
+  display:block; min-height:0; padding:clamp(18px,3vw,36px);
+  border:1px solid rgba(205,177,130,.24); border-radius:18px;
+  background:linear-gradient(155deg,rgba(31,38,47,.96),rgba(15,21,29,.98));
+  box-shadow:0 22px 60px rgba(0,0,0,.28); text-align:left;
+}
+body:not(.game-active) .entry-hero {
+  display:grid; grid-template-columns:minmax(190px, .72fr) minmax(0,1.28fr);
+  align-items:center; gap:clamp(20px,4vw,48px);
+  max-width:1040px; margin:0 auto 26px; padding:clamp(18px,3vw,34px);
+  border:1px solid rgba(216,181,121,.26); border-radius:14px;
+  background:radial-gradient(ellipse at 15% 50%,rgba(205,177,130,.12),transparent 54%),linear-gradient(125deg,rgba(235,225,204,.06),rgba(16,22,30,.3));
+}
+.entry-hero > img {
+  display:block; width:100%; max-width:300px; height:auto; justify-self:center;
+  border:1px solid rgba(205,177,130,.38); border-radius:10px;
+  background:#e8dfcd; box-shadow:0 12px 32px rgba(0,0,0,.28);
+}
+.entry-hero-copy { min-width:0; }
+.entry-kicker { margin:0 0 12px!important; color:#c9a96f!important; font-size:10px!important; font-weight:800; letter-spacing:.22em; }
+.entry-hero-copy h3 { margin:0 0 5px!important; color:#f1e3c6; font-family:"Noto Serif KR",serif; font-size:clamp(34px,5.4vw,58px)!important; line-height:1.18; letter-spacing:.12em; }
+.entry-hero-title-ko { margin:0!important; color:#d9c39d!important; font-family:"Noto Serif KR",serif; font-size:clamp(16px,2vw,21px)!important; font-weight:700; letter-spacing:.08em; }
+.entry-hero-title-ko span { color:#a88a5d; padding:0 4px; }
+.entry-hero-description { margin:18px 0 0!important; max-width:560px!important; color:#d0d4d9!important; font-size:14px!important; line-height:1.9!important; word-break:keep-all; }
+.entry-status {
+  display:flex; align-items:center; gap:14px; max-width:1040px; margin:0 auto;
+  padding:17px 20px; border:1px solid rgba(216,181,121,.2); border-radius:11px;
+  background:rgba(9,14,21,.42);
+}
+.entry-status-mark { flex:0 0 10px; width:10px; height:10px; border-radius:50%; background:#c6a16a; box-shadow:0 0 0 5px rgba(198,161,106,.12); }
+.entry-status h3 { margin:0 0 4px!important; color:#f0e3cd; font-size:15px!important; }
+.entry-status p { margin:0!important; color:#b9c1ca!important; font-size:12px!important; }
+body:not(.game-active) .entry-footnote { max-width:1040px; margin:12px auto 0!important; color:#9ca5af!important; font-size:11px!important; }
+body:not(.game-active) .data-pending > .preview-card {
+  width:min(100%,1040px); box-sizing:border-box; margin:16px auto 0;
+  padding:clamp(17px,2.4vw,26px); border-color:rgba(216,181,121,.22);
+  border-radius:12px; background:linear-gradient(145deg,rgba(37,44,54,.96),rgba(22,29,39,.96));
+  box-shadow:0 8px 24px rgba(0,0,0,.15);
+}
+body:not(.game-active) .data-pending > .preview-card h3,
+body:not(.game-active) .data-pending > .preview-card h4 { color:#f0e2c6; font-size:16px; }
+body:not(.game-active) .data-pending > .preview-card > p { color:#c3cbd4; font-size:13px; line-height:1.8; }
+body:not(.game-active) .data-pending .preview-submit {
+  min-height:46px; padding:11px 18px; border:1px solid rgba(233,205,158,.28);
+  border-radius:8px; background:linear-gradient(135deg,#d8bd8d,#b8945c);
+  color:#1c1b18; font-size:13px; font-weight:800; box-shadow:0 4px 12px rgba(0,0,0,.18);
+}
+body:not(.game-active) .data-pending .preview-submit:hover { filter:brightness(1.07); transform:translateY(-1px); }
+body:not(.game-active) .data-pending input,
+body:not(.game-active) .data-pending select {
+  min-height:44px; box-sizing:border-box; border:1px solid #596575; border-radius:8px;
+  background:#111923; color:#f0eee8; font:inherit;
+}
+body:not(.game-active) .data-pending label { color:#d1d6dd; font-size:13px; font-weight:600; }
+body:not(.game-active) .data-pending .preview-result {
+  border:1px solid rgba(216,181,121,.18); background:#111821; color:#d8dce2;
+  font:13px/1.8 "Noto Serif KR",serif;
+}
+body:not(.game-active) #existing-save-choice .preview-actions .preview-submit:first-child { background:linear-gradient(135deg,#e6d2a9,#c7a36b); }
+body:not(.game-active) #existing-save-choice .preview-actions .preview-submit:last-child { background:transparent; border:1px solid #9c835d; color:#e5d2b1; box-shadow:none; }
+body:not(.game-active) #campaign-save-import-controls,
+body:not(.game-active) #character-draft-controls { background:rgba(10,15,22,.48); border-color:rgba(216,181,121,.18); }
+@media(max-width:760px) {
+  body:not(.game-active) .main-content { padding:16px 12px 24px; }
+  body:not(.game-active) .data-pending { padding:12px; border-radius:13px; }
+  body:not(.game-active) .entry-hero { grid-template-columns:1fr; gap:16px; padding:18px 14px; text-align:center; }
+  body:not(.game-active) .entry-hero > img { width:min(100%,260px); }
+  body:not(.game-active) .entry-hero-description { margin-top:12px!important; font-size:13px!important; }
+  body:not(.game-active) .entry-status { padding:14px; align-items:flex-start; }
+  body:not(.game-active) .data-pending > .preview-card { margin-top:12px; }
+  body:not(.game-active) .data-pending .preview-actions { flex-direction:column; }
+  body:not(.game-active) .data-pending .preview-actions .preview-submit { width:100%; margin-top:8px; }
+}
