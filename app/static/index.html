@@ -74,14 +74,14 @@
         </div>
         <div class="preview-card" id="campaign-create-card" hidden>
           <h3>첫 캐릭터 생성</h3>
-          <p>로그인한 계정에 승인된 시작 배경으로 캐릭터를 한 번 생성합니다. 계정별 SQLite 자동 저장이 적용됩니다. 서버 재시작 후 복원은 저장본 외부 검증이 연결될 때까지 차단됩니다.</p>
+          <p>승인된 시작 배경으로 캐릭터를 생성합니다. 게임 상태는 이 기기의 브라우저 저장소에 자동 저장되며, 서버 계정이나 클라우드 동기화는 사용하지 않습니다.</p>
           <form id="campaign-create-form">
             <div class="roll-grid">
               <label>캐릭터 이름 <input name="name" type="text" maxlength="80" required></label>
               <label>나이 <input name="age" type="number" min="0" step="1" required></label>
               <label>성별 <input name="gender" type="text" maxlength="40" required></label>
             </div>
-            <button type="submit" class="preview-submit" id="campaign-create-submit">서버 주사위로 생성 초안 저장</button>
+            <button type="submit" class="preview-submit" id="campaign-create-submit">로컬 주사위로 생성 초안 저장</button>
           </form>
           <div id="character-draft-controls" class="preview-card" hidden>
             <h4>캐릭터 생성 초안</h4>
@@ -109,7 +109,7 @@
         </div>
         <div class="preview-card">
           <h3>캐릭터 능력치 판정 미리보기</h3>
-          <p>직접 굴린 결과를 입력하거나 서버에서 보안 난수로 판정합니다. 재능·능력치·무기 적성·음양은 D100, 체질 희귀도는 D1000입니다. 아직 캐릭터 생성·저장은 진행하지 않습니다.</p>
+          <p>직접 굴린 결과를 입력하거나 브라우저 로컬 엔진의 보안 난수로 판정합니다. 재능·능력치·무기 적성·음양은 D100, 체질 희귀도는 D1000입니다. 아직 캐릭터 생성·저장은 진행하지 않습니다.</p>
           <form id="character-roll-preview-form">
             <div class="roll-grid">
               <label>재능 D100 <input name="talent_roll" type="number" min="1" max="100" required value="50"></label>
@@ -123,7 +123,7 @@
               <label>체질 희귀도 D1000 <input name="constitution_roll" type="number" min="1" max="1000" required value="500"></label>
               <label>음양 성향 D100 <input name="yin_yang_roll" type="number" min="1" max="100" required value="50"></label>
             </div>
-            <div class="preview-actions"><button type="button" id="random-character-roll" class="preview-submit">서버 판정 굴리기</button><button type="submit" class="preview-submit">입력값 판정 미리보기</button></div>
+            <div class="preview-actions"><button type="button" id="random-character-roll" class="preview-submit">로컬 판정 굴리기</button><button type="submit" class="preview-submit">입력값 판정 미리보기</button></div>
           </form>
           <pre id="character-roll-preview-result" class="preview-result" aria-live="polite">결과가 여기에 표시됩니다. 미리보기는 저장되지 않습니다.</pre>
         </div>
