@@ -125,7 +125,7 @@
     13: ["quest_board", "공개 의뢰와 플레이어의 참여 기록"],
     14: ["public_rumors", "세계에 공개된 소문과 정보"],
     15: ["messages", "주인공이 발신하거나 실제 전달받은 서신"],
-    16: ["save_records", "계정별 저장본과 검증 상태"],
+    16: ["save_records", "이 기기의 로컬 저장본과 검증 상태"],
     17: ["character_sheet", "경지·체질·경맥·단전·능력치·무공 성장 정보"],
     18: ["economy", "개인 화폐 및 거래 기록"],
     19: ["player_travel", "현재 이동·경로·거리·시진·도착 기록"],
@@ -200,7 +200,7 @@
     const isTraveling = (playerReadModel.player_travel || []).some(item => item.status === "이동중");
     if (!destinations.length) {
       const empty = document.createElement("p");
-      empty.textContent = "현재 위치에서 직접 연결된 목적지가 없습니다. 다른 알려진 목적지 ID를 입력하면 서버가 전체 경로망에서 확인합니다.";
+      empty.textContent = "현재 위치에서 직접 연결된 목적지가 없습니다. 다른 알려진 목적지 ID를 입력하면 로컬 엔진이 전체 경로망에서 확인합니다.";
       playerTravelDestinationList.append(empty);
       return;
     }
@@ -459,7 +459,7 @@
     savePanelRequest += 1;
     if (!entry) {
       playerDataDescription.textContent = "이 패널의 읽기 데이터 연결은 아직 구현되지 않았습니다.";
-      playerDataContent.textContent = "현재 서버가 제공하는 안전한 플레이어 읽기 모델에 해당 항목이 없습니다.";
+      playerDataContent.textContent = "현재 로컬 엔진의 플레이어 읽기 모델에 해당 항목이 없습니다.";
     } else {
       const [path, description] = entry;
       const value = path.split(".").reduce((current, key) => current && current[key], playerReadModel);
