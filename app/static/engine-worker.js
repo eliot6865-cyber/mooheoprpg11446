@@ -241,7 +241,7 @@ def _local_dispatch(raw_request):
         return _local_snapshot()
 
     if action == "recover":
-        PlayerProgressionActions(_local_session).recover(request["activity"], request["elapsed_shijin"], expected_world_tick=expected_tick)
+        PlayerProgressionActions(_local_session).recover(request["activity"], request["elapsed_shijin"], meditation_method_id=request.get("meditation_method_id"), expected_world_tick=expected_tick)
         return {"recovered": True, "activity": request["activity"], "elapsed_shijin": request["elapsed_shijin"], "player": _local_session.read_player_view()}
     if action == "accept_quest":
         PlayerQuestActions(_local_session).accept(request["quest_id"], expected_world_tick=expected_tick)
