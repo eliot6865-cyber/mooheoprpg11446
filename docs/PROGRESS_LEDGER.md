@@ -1133,3 +1133,14 @@
 - 최종 검증: GitHub Actions run `49076167082`, commit `e09096315affe44ff5e61589a7a72fff678a8238`: **1,214 passed / 0 failed**. Pyodide engine smoke, Chromium Worker + IndexedDB + 실제 UI + 명시적 시간 진행 + 종료/재접속 + 오프라인 정지 + 모바일 viewport + 별도 브라우저 컨텍스트 파일 이전 smoke, browser JavaScript syntax, Docker build, container startup 및 `/health` smoke test 통과.
 - 이 검증은 로컬 브라우저의 저장/복원과 오프라인 시간 정지 경로를 완료한 근거다. 실제 iOS Safari 기기 테스트, 서로 다른 기기 사이의 실제 파일 다운로드/업로드, 사용자 선택 호스팅의 배포·TLS·영속 저장 검증은 별도 미완료다.
 - 새 로컬 통합 WBS의 세부 패키지/가중치 감사가 완료되기 전에는 공식 통합 진행률을 임의로 산정하지 않는다. 외부 배포는 사용자 호스팅·도메인 선택 전까지 보류하고, `playable_beta=false`, PR #1 Draft + Open을 유지한다.
+
+## 2026-12-13 무료 정적 배포 산출물 및 프로젝트 하위 경로 브라우저 검증
+
+- `scripts/build_static_site.py`를 추가했다. 브라우저 엔진 정본 manifest를 포함한 정적 사이트를 `dist/index.html` 및 `dist/static/`로 생성하며, 원본 FastAPI 실행 경로와 게임 소스는 변경하지 않는다.
+- HTML·Worker·Python 엔진 파일 URL을 상대 경로로 변환해 origin 루트뿐 아니라 GitHub Pages 프로젝트 사이트의 `/<repository>/` 하위 경로에서도 Worker와 Pyodide 소스가 로드되도록 했다. `.nojekyll`도 산출물에 포함한다.
+- 실제 Chromium 브라우저 smoke가 정적 산출물을 origin 루트와 `/mooheop-mimic-beta/` 하위 경로에서 각각 실행하고, 29개 패널 초기화 및 로컬 Worker 기동을 확인한다.
+- 모바일 viewport 회귀 검증 폭을 375/390/430px로 확장했다. 세 폭 모두 작업 영역 1열, 메뉴 2열, 가로 페이지 넘침 없음 조건을 통과했다. 이는 Chromium 에뮬레이션이며 실제 iPhone Safari 검증은 아니다.
+- 기존 종단 검증도 함께 통과: IndexedDB 자동 저장/새 Worker 복원, 유휴/게임 종료 중 세계 시계 정지, 명시적 1시진 진행, 변조 세이브 거부, 새 브라우저 컨텍스트의 첫 화면 파일 가져오기 및 캐릭터/세계 시각 복원, 서버 API 호출 없음.
+- GitHub Actions run `49077301483`, commit `b10d2463d5478012f6c59abeb42603c2a50aee13`: **1,214 passed / 0 failed**. Static site build, browser JavaScript syntax, Pyodide engine smoke, Chromium Worker/IndexedDB/UI/offline pause/mobile/subpath/file transfer smoke, Docker build 및 container `/health` smoke test 모두 통과.
+- GitHub Pages는 공개 저장소의 GitHub Free에서 사용할 수 있는 무료 정적 호스팅 후보로 확인했다. 사이트는 공개 접근 가능하므로 현재는 빌드/검증까지만 수행했다. Pages 설정, 공개 배포, 도메인 선택은 수행하지 않았다.
+- 실제 iPhone Safari 기기 테스트, 사용자가 선택한 공개 주소에서의 TLS/실서비스 접속, 사용자 기기 간 실제 다운로드/업로드 확인은 남아 있다. 공식 WBS 진행률은 세부 패키지·가중치 재감사 전까지 미산정하며 `playable_beta=false`, PR #1 Draft + Open을 유지한다.
