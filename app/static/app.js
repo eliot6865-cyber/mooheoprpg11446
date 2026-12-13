@@ -1965,6 +1965,7 @@ remove manual details    const aiHistory = gmAiSession.history;
       playerDeathResult.textContent = "선택한 이전 세이브 파일의 형식과 정본 버전을 확인하고 있습니다...";
       try {
         const snapshot = await window.localGameEngine.importSave(await file.text());
+        resetGmAiSession();
         playerReadModel = snapshot.player;
         playerGameEnded = Boolean(playerReadModel?.player_death?.is_dead);
         playerDeathResult.textContent = playerGameEnded ? "가져온 저장본도 사망 상태입니다. 다른 이전 세이브 파일을 선택해 주세요." : "이전 세이브 파일을 복원했습니다. 외부 검증 상태는 미검증입니다.";
