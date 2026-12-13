@@ -562,9 +562,10 @@ try {
         };
       }
     };
-    const panel = document.querySelector('[aria-label="자유 서술 및 NPC 대화 AI GM"]');
+    const panel = document.querySelector('[aria-label="AI GM 자동 서술"] [aria-label="자유 서술 및 NPC 대화 AI GM"]');
+    if (!panel) throw new Error("Nested free-form AI GM panel was not found");
     panel.querySelector('textarea[aria-label="자유 서술 또는 NPC에게 할 말"]').disabled = false;
-    panel.querySelector('button').disabled = false;
+    panel.querySelector('button.preview-submit').disabled = false;
   });
   const gmInput = gmPanel.locator('textarea[aria-label="자유 서술 또는 NPC에게 할 말"]');
   await gmInput.fill("주변을 살피며 한 시진 동안 상황을 지켜본다.");
