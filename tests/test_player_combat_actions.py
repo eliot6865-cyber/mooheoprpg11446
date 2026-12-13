@@ -974,3 +974,38 @@ def test_npc_only_combat_targets_lowest_hp_opponent_deterministically():
     )
     assert result.combat_actions[-1].actor_id == "npc"
     assert result.combat_actions[-1].target_id == "enemy-weakened"
+
+
+
+def test_low_hp_solo_npc_retreats_to_shortest_existing_route():
+    from decimal import Decimal
+    from app.domain.npc_models import TravelRouteRecord, TravelSegmentRecord
+
+    base = npc_attack_session().snapshot()
+    npc = base.npcs[0].model_copy(update={"hp": 20, "max_hp": 100})
+    route = TravelRouteRecord(
+        route_id="retreat-route",
+        origin_location_id="yard",
+        destination_location_id="safe-haven",
+        segments=[TravelSegmentRecord(
+            origin_location_id="yard",
+            destination_location_id="safe-haven",
+            distance_li=Decimal("20"),
+            travel_time_shijin=2,
+            travel_mode="도보",
+        )],
+    )
+    state = base.model_copy(update={"npcs": [npc], "travel_routes": [route]})
+    result = PlayerCombatActions(GameSession(state)).take_npc_turn(
+        encounter_id="npc-fight",
+        expected_world_tick=7,
+    )
+    encounter = result.combat_encounters[0]
+    assert encounter.status == "종료"
+    assert encounter.winner_id == "player"
+    assert result.combat_actions == []
+    assert result.npc_travels[-1].npc_id == "npc"
+    assert result.npc_travels[-1].route_id == "retreat-route"
+    retreat_event = next(event for event in result.events if event.event_type == "전투 결과")
+    assert retreat_event.result == "도주"
+    assert retreat_event.conditions["retreat_threshold_percent"] == 20
