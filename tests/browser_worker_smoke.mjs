@@ -73,9 +73,9 @@ const fixture = `<!doctype html>
       throw new Error("Local read model omitted required panel data");
     }
     const appSource = await readFile(path.resolve("app/static/app.js"), "utf8");
-    const panelMapMatch = appSource.match(/const playerPanelData = \\{([\\s\\S]*?)\\n  \\};/);
+    const panelMapMatch = appSource.match(/const playerPanelData = \{([\s\S]*?)\n  \};/);
     if (!panelMapMatch) throw new Error("Existing 29-panel read binding map was not found");
-    const panelBindings = [...panelMapMatch[1].matchAll(/^\\s*(\\d+): \\["([^"]+)",/gm)]
+    const panelBindings = [...panelMapMatch[1].matchAll(/^\s*(\d+): \["([^"]+)",/gm)]
       .map(match => ({ index: Number(match[1]), path: match[2] }))
       .filter(binding => binding.index !== 16);
     if (panelBindings.length !== 27) {
