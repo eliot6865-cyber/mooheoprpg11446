@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { readFile, rm, writeFile } from "node:fs/promises";
+import { readFile, rm, symlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import net from "node:net";
@@ -21,7 +21,8 @@ async function reservePort() {
 
 const port = await reservePort();
 const fixtureName = "__local_worker_smoke__.html";
-const fixturePath = path.resolve("app/static", fixtureName);
+const fixturePath = path.resolve("dist/static", fixtureName);
+const projectSubpath = path.resolve("dist/mooheop-mimic-beta");
 const appSourceText = await readFile(path.resolve("app/static/app.js"), "utf8");
 const workerSourceText = await readFile(path.resolve("app/static/engine-worker.js"), "utf8");
 if (appSourceText.includes("fetch(") || appSourceText.includes("/api/v1/") || appSourceText.includes("/auth/kakao/")) {
@@ -167,8 +168,9 @@ let browser;
 let server;
 try {
   await writeFile(fixturePath, fixture, { flag: "wx" });
+  await symlink(".", projectSubpath, "dir");
   server = spawn("python3", ["-m", "http.server", String(port), "--bind", "127.0.0.1"], {
-    cwd: path.resolve("app"),
+    cwd: path.resolve("dist"),
     stdio: "ignore"
   });
   const baseUrl = `http://127.0.0.1:${port}`;
@@ -207,7 +209,7 @@ try {
   page.on("request", request => {
     if (/\/api\/v1\/|\/auth\/kakao\//.test(request.url())) localApiRequests.push(request.url());
   });
-  await page.goto(`${baseUrl}/static/index.html`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => Boolean(window.localEngineReady && window.localGameEngine));
   await page.waitForFunction(() => {
     const panel = document.querySelector("#player-data-panel");
@@ -225,6 +227,26 @@ try {
   assert.equal(uiRestored.panelCount, 29, "Real local UI did not render all 29 panels");
   assert.equal(uiRestored.playerName, result.playerName, "Real UI did not restore the local player");
   assert.equal(uiRestored.worldTick, result.worldTick, "Real UI changed the saved world tick during startup");
+
+  // A GitHub Pages project site is served below /<repository>/; verify relative
+  // asset and Worker URLs from that subpath, not only from the origin root.
+  const subpathPage = await browserContext.newPage();
+  subpathPage.on("pageerror", error => pageErrors.push(error.message));
+  subpathPage.on("request", request => {
+    if (/\/api\/v1\/|\/auth\/kakao\//.test(request.url())) localApiRequests.push(request.url());
+  });
+  await subpathPage.goto(`${baseUrl}/mooheop-mimic-beta/`, { waitUntil: "domcontentloaded" });
+  await subpathPage.waitForFunction(() => Boolean(window.localEngineReady && window.localGameEngine));
+  await subpathPage.waitForFunction(() => {
+    const panel = document.querySelector("#player-data-panel");
+    return panel && !panel.hidden;
+  }, null, { timeout: 60_000 });
+  assert.equal(
+    await subpathPage.locator("#panel-navigation .panel-link").count(),
+    29,
+    "Static site failed to initialize under a repository subpath"
+  );
+  await subpathPage.close();
 
   // No real-time/offline clock: idle time and a closed tab must not advance the world.
   await page.waitForTimeout(1_500);
@@ -251,7 +273,7 @@ try {
   page.on("request", request => {
     if (/\/api\/v1\/|\/auth\/kakao\//.test(request.url())) localApiRequests.push(request.url());
   });
-  await page.goto(`${baseUrl}/static/index.html`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => Boolean(window.localEngineReady && window.localGameEngine));
   await page.waitForFunction(() => {
     const panel = document.querySelector("#player-data-panel");
@@ -307,7 +329,7 @@ try {
   transferPage.on("request", request => {
     if (/\/api\/v1\/|\/auth\/kakao\//.test(request.url())) localApiRequests.push(request.url());
   });
-  await transferPage.goto(`${baseUrl}/static/index.html`, { waitUntil: "domcontentloaded" });
+  await transferPage.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded" });
   await transferPage.waitForFunction(() => Boolean(window.localEngineReady && window.localGameEngine));
   await transferPage.waitForFunction(() => {
     const card = document.querySelector("#campaign-create-card");
@@ -336,4 +358,5 @@ try {
   await browser?.close();
   server?.kill("SIGTERM");
   await rm(fixturePath, { force: true });
+  await rm(projectSubpath, { force: true });
 }
