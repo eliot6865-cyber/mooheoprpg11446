@@ -1174,3 +1174,131 @@ def test_executed_npc_attack_accumulates_mastery_and_combat_insight_xp(monkeypat
         "combat_practice_insight_xp": 1,
     }
     assert resolved.player.insight_xp == {}
+
+def _retreat_session():
+    from app.domain.npc_models import TravelRouteRecord, TravelSegmentRecord
+    from app.services.combat import start_combat_encounter
+
+    player = fighter("player", "주인공").model_copy(update={"max_hp": 100})
+    opponent = fighter("npc", "추격자").model_copy(update={"max_hp": 100})
+    route = TravelRouteRecord(
+        route_id="yard-to-gate",
+        origin_location_id="yard",
+        destination_location_id="gate",
+        segments=[TravelSegmentRecord(
+            origin_location_id="yard",
+            destination_location_id="gate",
+            distance_li=10,
+            travel_time_shijin=2,
+            travel_mode="육로",
+        )],
+    )
+    state = GameState(
+        player=player,
+        npcs=[opponent],
+        travel_routes=[route],
+        world_tick_shijin=7,
+    )
+    state = start_combat_encounter(
+        state,
+        encounter_id="player-retreat-fight",
+        participant_ids=["player", "npc"],
+        turn_order=["player", "npc"],
+        location_id="yard",
+        occurred_at="서기 900년 1월 2일 축시",
+        current_shijin=7,
+    )
+    return GameSession(state)
+
+
+def test_player_retreat_success_ends_combat_and_starts_existing_route_travel(monkeypatch):
+    import app.services.player_combat_actions as combat_module
+
+    monkeypatch.setattr(combat_module.secrets, "randbelow", lambda upper: 0)
+    session = _retreat_session()
+
+    result = PlayerCombatActions(session).retreat(
+        encounter_id="player-retreat-fight",
+        destination_location_id="gate",
+        expected_world_tick=7,
+    )
+
+    encounter = result.combat_encounters[0]
+    assert encounter.status == "종료"
+    assert encounter.current_actor_id is None
+    assert encounter.winner_id == "npc"
+    assert encounter.winner_side_id == "npc"
+    assert encounter.ap_remaining["player"] == encounter.ap_per_round["player"] - 1
+    assert len(result.player_travels) == 1
+    assert result.player_travels[0].destination_location_id == "gate"
+    assert result.player_travels[0].route_ids == ["yard-to-gate"]
+    assert result.player_travels[0].status == "이동중"
+    retreat = next(event for event in result.events if event.event_type == "전투 행동" and event.conditions.get("action") == "후퇴")
+    assert retreat.conditions["d100_roll"] == 1
+    assert retreat.result == "후퇴 성공"
+    assert any(event.event_type == "전투 결과" and event.result == "후퇴한 측의 패배" for event in result.events)
+
+
+def test_player_retreat_failure_spends_ap_and_keeps_combat_active(monkeypatch):
+    import app.services.player_combat_actions as combat_module
+
+    monkeypatch.setattr(combat_module.secrets, "randbelow", lambda upper: upper - 1)
+    session = _retreat_session()
+
+    result = PlayerCombatActions(session).retreat(
+        encounter_id="player-retreat-fight",
+        destination_location_id="gate",
+        expected_world_tick=7,
+    )
+
+    encounter = result.combat_encounters[0]
+    assert encounter.status == "진행중"
+    assert encounter.current_actor_id == "player"
+    assert encounter.ap_remaining["player"] == encounter.ap_per_round["player"] - 1
+    assert result.player_travels == []
+    retreat = next(event for event in result.events if event.event_type == "전투 행동" and event.conditions.get("action") == "후퇴")
+    assert retreat.conditions["d100_roll"] == 100
+    assert retreat.result == "후퇴 실패"
+
+
+def test_player_retreat_rejects_missing_route_without_spending_ap():
+    session = _retreat_session()
+    before = session.snapshot()
+
+    with pytest.raises(ValueError, match="no canonical retreat route"):
+        PlayerCombatActions(session).retreat(
+            encounter_id="player-retreat-fight",
+            destination_location_id="unknown-place",
+            expected_world_tick=7,
+        )
+
+    assert session.snapshot() == before
+
+
+def test_player_retreat_ap_cost_includes_active_status_increase(monkeypatch):
+    import app.services.player_combat_actions as combat_module
+
+    monkeypatch.setattr(combat_module.secrets, "randbelow", lambda upper: 0)
+    session = _retreat_session()
+    state = session.snapshot()
+    player = state.player.model_copy(update={
+        "status_conditions": [{
+            "condition_id": "slowed-retreat",
+            "name": "둔화",
+            "severity": "경미",
+            "duration_unit": "전투 라운드",
+            "remaining_duration": 2,
+            "effects": {"ap_cost_increase": 1},
+        }],
+    })
+    session = GameSession(state.model_copy(update={"player": player}))
+
+    result = PlayerCombatActions(session).retreat(
+        encounter_id="player-retreat-fight",
+        destination_location_id="gate",
+        expected_world_tick=7,
+    )
+
+    assert result.combat_encounters[0].ap_remaining["player"] == 0
+    retreat = next(event for event in result.events if event.event_type == "전투 행동" and event.conditions.get("action") == "후퇴")
+    assert retreat.conditions["ap_spent"] == 2
