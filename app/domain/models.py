@@ -236,6 +236,23 @@ class InjuryRecord(CanonicalModel):
     def validate_satisfied_treatment_conditions(self) -> "InjuryRecord":
         if not set(self.satisfied_treatment_conditions).issubset(set(self.treatment_conditions)):
             raise ValueError("satisfied injury treatment conditions must be declared prerequisites")
+        for key in ("hp_per_shijin", "mp_per_shijin"):
+            value = self.effects.get(key)
+            if value is not None and (
+                isinstance(value, bool) or not isinstance(value, int) or value > 0
+            ):
+                raise ValueError(f"injury {key} must be a non-positive integer")
+        complication = self.effects.get("complication")
+        if complication is not None and complication not in {"출혈", "내상", "장기 손상"}:
+            raise ValueError("injury complication must be 출혈, 내상, or 장기 손상")
+        penalties = self.effects.get("stat_penalties", {})
+        if not isinstance(penalties, dict):
+            raise ValueError("injury stat penalties must be a mapping")
+        for stat, amount in penalties.items():
+            if stat not in {"STR", "AGI", "STA", "DUR", "SENSE"} or (
+                isinstance(amount, bool) or not isinstance(amount, int) or amount < 0
+            ):
+                raise ValueError("injury stat penalties must use non-negative integer core-stat values")
         return self
 
 
