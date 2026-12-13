@@ -373,7 +373,12 @@ def test_allied_npc_turn_resolves_npc_vs_npc_damage_and_injury(monkeypatch):
     state = session.snapshot()
     enemy = state.npcs[0]
     enemy_sword = next(art for art in enemy.martial_arts if art.martial_art_id == "npc-sword")
-    enemy = enemy.model_copy(update={"character_id": "enemy", "max_hp": 100, "martial_arts": [enemy_sword]})
+    enemy = enemy.model_copy(update={
+        "character_id": "enemy",
+        "hp": 300,
+        "max_hp": 300,
+        "martial_arts": [enemy_sword],
+    })
     ally_art = enemy_sword.model_copy(update={
         "martial_art_id": "ally-sword",
         "techniques": [
@@ -427,7 +432,7 @@ def test_allied_npc_turn_resolves_npc_vs_npc_damage_and_injury(monkeypatch):
     assert action.target_id == "enemy"
     assert action.hit is True
     assert action.damage > 0
-    assert updated_enemy.hp < 100
+    assert updated_enemy.hp < 300
     assert updated_enemy.injuries
     injury_event = next(event for event in result.events if event.event_type == "부상 발생")
     assert "enemy" in injury_event.related_entities
