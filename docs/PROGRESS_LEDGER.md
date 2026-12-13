@@ -1043,3 +1043,12 @@
 - 검증: GitHub Actions run 49066701548, commit 33b16c5423859b536a33e220654fc7b52b665670: **1,202 passed / 0 failed**; browser JavaScript syntax, Docker build, container startup 및 /health smoke test 통과.
 - 8단계 UI/상호작용 **76→77%**. 단계별 **100/95/95/92/99/99/96/77/90/67**, 동일 가중 전체 **91.0%**. 장비 장착/해제, 지도·이미지, 추가 도감/상호작용 등은 계속 미완료다.
 - playable_beta=false. PR #1 Draft + Open 유지; 병합/공개 배포하지 않는다.
+
+
+## 2026-12-13 Pyodide WebAssembly 엔진 실행 기술 검증
+
+- 브라우저 이전 후보인 Pyodide 314.0.8을 Node의 Emscripten/WebAssembly 런타임에서 실행하는 자동화 smoke test를 추가했다. 저장소의 `app/**/*.py`를 Pyodide 가상 파일시스템에 적재하고 Pydantic 도메인 모델과 기존 `GameSession`을 직접 import한다.
+- `GameState` 생성, `GameSession` 생성, 정본 세계 시계 1시진 진행을 실제 실행해 tick **0→1** 및 반환 모델 타입을 확인했다. 실행 환경은 Python 3.14.2 / `sys.platform=emscripten`, Pydantic 2.12.5 및 `pydantic_core`다.
+- Pyodide에서 `threading`을 사용할 수 없는 제약에 대응해 `app/services/runtime_lock.py`를 추가했다. Emscripten에서는 단일 스레드 직렬 호출 전제의 context manager를 사용하고, 일반 서버에서는 기존 re-entrant `RLock`을 유지한다. 브라우저 단일 스레드 잠금과 서버 재진입 잠금 테스트를 추가했다.
+- CI run `49068556694`, commit `b2049d8fa3e354013ef179709e9addede762ef25`: **1,206 passed / 0 failed**. Pyodide 엔진 smoke, 브라우저 JavaScript 문법 검사, Docker build, 컨테이너 startup 및 `/health` smoke test 통과.
+- 이는 3단계 핵심 엔진의 브라우저 실행 가능성을 입증하는 기술 검증 성과다. 실제 브라우저 Worker, 게임 행동 전체 연결, 브라우저 영속 저장, 세이브 파일 이전, 모바일 브라우저 종단 검증은 아직 미완료다. 새 통합 WBS의 공식 진행률은 계속 재감사 대기이며 숫자를 올리지 않는다.
