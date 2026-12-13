@@ -2795,6 +2795,7 @@ def execute_npc_schedule(
                 event_type="NPC 정보 전달 실행",
                 actor_id=schedule.npc_id,
                 result=plan.mode,
+                information_visibility="비공개" if plan.mode == "유출" else "공개",
             )
         )
         result_text = "정보 전달"
