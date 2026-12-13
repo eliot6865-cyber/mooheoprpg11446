@@ -278,8 +278,8 @@ try {
     return {
       viewportWidth: window.innerWidth,
       documentWidth: document.documentElement.scrollWidth,
-      workspaceColumns: getComputedStyle(workspace).gridTemplateColumns.trim().split(/\\s+/).length,
-      navigationColumns: getComputedStyle(navigation).gridTemplateColumns.trim().split(/\\s+/).length
+      workspaceColumns: getComputedStyle(workspace).gridTemplateColumns.trim().split(/\s+/).length,
+      navigationColumns: getComputedStyle(navigation).gridTemplateColumns.trim().split(/\s+/).length
     };
   });
   assert.equal(mobileLayout.workspaceColumns, 1, "Mobile layout should use one workspace column");
