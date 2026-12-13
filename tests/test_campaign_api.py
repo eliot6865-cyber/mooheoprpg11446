@@ -841,6 +841,14 @@ def test_authenticated_player_claims_every_canonical_completed_quest_item_reward
     session = main_module._account_sessions.get_or_create("kakao:9001")
     quest_id = session.snapshot().quests[0].quest_id
     reward_id = session.snapshot().quests[0].rewards["item_reward_definition_ids"][0]
+    reward_name = next(
+        item.name for item in session.snapshot().reward_definitions
+        if item.reward_definition_id == reward_id
+    )
+    reward_quantity = next(
+        item.quantity for item in session.snapshot().reward_definitions
+        if item.reward_definition_id == reward_id
+    )
 
     accepted = client.post(
         "/api/v1/player/actions/accept-quest",
@@ -912,7 +920,7 @@ def test_authenticated_player_claims_every_canonical_completed_quest_item_reward
         reward_id, "api-reward-pill",
     }
     assert {item["name"]: item["quantity"] for item in payload["items"]} == {
-        "설령초": 1,
+        reward_name: reward_quantity,
         "청심환": 2,
     }
     assert all(item["owner_id"] == session.snapshot().player.character_id for item in payload["items"])
