@@ -17,10 +17,7 @@ from app.rules.calculations import calculate_max_hp, calculate_max_mp
 def preview_character_rolls(payload) -> dict:
     """Resolve only canonical D100 fields already supported by the rule engine."""
     talent = classify_talent_roll(payload.talent_roll)
-    try:
-        core_stats = resolve_initial_core_stats(payload.core_stat_rolls)
-    except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    core_stats = resolve_initial_core_stats(payload.core_stat_rolls)
     weapon_affinity = None
     if payload.weapon_affinity_roll is not None:
         grade = classify_weapon_affinity_roll(payload.weapon_affinity_roll)
