@@ -30,6 +30,94 @@ from app.rules.combat import (
 from app.services.session import GameSession
 from app.services.quest_evidence import attach_quest_evidence_context
 from app.services.injury_adjudication import calculate_active_combat_stat_penalties, calculate_status_effects, apply_status_mp_cost
+from app.services.character_development import apply_insight_xp
+from app.services.character_progression import apply_martial_art_mastery_xp
+
+
+def _record_npc_combat_growth(
+    state: GameState,
+    *,
+    actor_id: str,
+    encounter_id: str,
+    martial_art_id: str,
+    technique_id: str,
+    action_id: str,
+) -> GameState:
+    """Accumulate one verified practice XP from an executed NPC combat action."""
+    event_id = f"npc-combat-growth:{action_id}"
+    if any(event.event_id == event_id for event in state.events):
+        return state
+    npc = next((item for item in state.npcs if item.character_id == actor_id), None)
+    if npc is None:
+        return state
+
+    updated_npc = npc
+    awarded = {}
+    art = next(
+        (item for item in updated_npc.martial_arts if item.martial_art_id == martial_art_id),
+        None,
+    )
+    if art is not None:
+        if (
+            art.overall_mastery_stars is not None
+            and art.overall_mastery_xp is not None
+            and art.overall_mastery_stars < 10
+        ):
+            updated_npc = apply_martial_art_mastery_xp(
+                updated_npc, martial_art_id=martial_art_id, gained_xp=1,
+            )
+            awarded["overall_mastery_xp"] = 1
+        technique = next(
+            (item for item in art.techniques if item.technique_id == technique_id),
+            None,
+        )
+        if (
+            technique is not None
+            and technique.mastery_stars is not None
+            and technique.mastery_xp is not None
+            and technique.mastery_stars < 10
+        ):
+            updated_npc = apply_martial_art_mastery_xp(
+                updated_npc, martial_art_id=martial_art_id,
+                technique_id=technique_id, gained_xp=1,
+            )
+            awarded["technique_mastery_xp"] = 1
+
+    if updated_npc.insights.get("combat_practice", 1) < 100:
+        updated_npc = apply_insight_xp(
+            updated_npc, area="combat_practice", gained_xp=1,
+        )
+        awarded["combat_practice_insight_xp"] = 1
+    if not awarded:
+        return state
+
+    encounter = next(
+        (item for item in state.combat_encounters if item.encounter_id == encounter_id),
+        None,
+    )
+    event = EventRecord(
+        event_id=event_id,
+        occurred_at=format_world_datetime(state.world_tick_shijin),
+        location=encounter.location_id if encounter is not None else None,
+        cause=f"{npc.name}의 실전 경험 축적",
+        related_entities=[actor_id, martial_art_id, technique_id, action_id],
+        event_type="NPC 성장",
+        conditions={
+            "combat_action_id": action_id,
+            "martial_art_id": martial_art_id,
+            "technique_id": technique_id,
+            "awarded_xp": awarded,
+        },
+        result="실전 경험 축적",
+    )
+    return GameState.model_validate({
+        **state.model_dump(),
+        "npcs": [
+            updated_npc.model_dump() if item.character_id == actor_id else item.model_dump()
+            for item in state.npcs
+        ],
+        "events": [*state.events, event.model_dump()],
+    })
 
 
 class PlayerCombatActions:
@@ -524,6 +612,11 @@ class PlayerCombatActions:
                         occurred_at=format_world_datetime(working_state.world_tick_shijin),
                         current_shijin=working_state.world_tick_shijin,
                     )
+                    working_state = _record_npc_combat_growth(
+                        working_state, actor_id=current_actor_id, encounter_id=encounter_id,
+                        martial_art_id=art.martial_art_id,
+                        technique_id=technique.technique_id, action_id=action_id,
+                    )
                     processed_any = True
                     continue
 
@@ -577,6 +670,11 @@ class PlayerCombatActions:
                     current_shijin=working_state.world_tick_shijin,
                     injury_roll=secrets.SystemRandom().randint(1, 100),
                     body_part_roll=secrets.SystemRandom().randint(1, 100),
+                )
+                working_state = _record_npc_combat_growth(
+                    working_state, actor_id=current_actor_id, encounter_id=encounter_id,
+                    martial_art_id=art.martial_art_id,
+                    technique_id=technique.technique_id, action_id=action_id,
                 )
                 processed_any = True
                 continue
@@ -710,6 +808,11 @@ class PlayerCombatActions:
                 defense_succeeded=defense_succeeded,
                 defense_martial_art_id=defense_art_id,
                 defense_technique_id=defense_technique_id,
+            )
+            resolved = _record_npc_combat_growth(
+                resolved, actor_id=pending.actor_id, encounter_id=encounter_id,
+                martial_art_id=pending.martial_art_id,
+                technique_id=pending.technique_id, action_id=pending.action_id,
             )
             if (
                 defense_type is None or defense_succeeded is not True
