@@ -1,13 +1,18 @@
+import { LocalSaveStore } from "./local-save-store.mjs";
 import { encodeLocalSave, decodeLocalSave } from "./local-save.mjs";
 
 /** Request/response bridge for the dedicated local Python engine worker. */
 export class LocalGameEngine {
-  constructor({ workerUrl = "/static/engine-worker.js" } = {}) {
+  constructor({
+    workerUrl = "/static/engine-worker.js",
+    saveStore = new LocalSaveStore(),
+  } = {}) {
     this.worker = new Worker(workerUrl, { type: "module" });
     this.nextId = 1;
     this.pending = new Map();
     this.metadata = null;
     this.closed = false;
+    this.saveStore = saveStore;
     this.worker.addEventListener("message", event => {
       const message = event.data;
       const pending = this.pending.get(message?.id);
@@ -44,19 +49,63 @@ export class LocalGameEngine {
       world_version: result.world_version,
       rules_hash: result.rules_hash,
     };
-    return result;
+    await this.saveStore.open();
+    const storedSave = await this.saveStore.load();
+    if (storedSave) {
+      const record = await decodeLocalSave(storedSave, this.metadata);
+      const snapshot = await this.request({ action: "import_save", record });
+      return { ...result, snapshot, resumed: true };
+    }
+    await this.persistCurrentState();
+    return { ...result, resumed: false };
   }
 
   async exportSave() {
     if (!this.metadata) throw new Error("Initialize the local engine before exporting a save");
     const result = await this.request({ action: "export_save" });
-    return encodeLocalSave(result.record, this.metadata);
+    const contents = await encodeLocalSave(result.record, this.metadata);
+    await this.saveStore.write(contents);
+    return contents;
   }
 
   async importSave(fileText) {
     if (!this.metadata) throw new Error("Initialize the local engine before importing a save");
     const record = await decodeLocalSave(fileText, this.metadata);
-    return this.request({ action: "import_save", record });
+    const previous = await this.saveStore.load();
+    const snapshot = await this.request({ action: "import_save", record });
+    try {
+      await this.saveStore.write(fileText);
+    } catch (error) {
+      if (previous) {
+        const previousRecord = await decodeLocalSave(previous, this.metadata);
+        await this.request({ action: "import_save", record: previousRecord });
+      }
+      throw new Error(`Save import was not persisted locally: ${error.message}`);
+    }
+    return snapshot;
+  }
+
+  async persistCurrentState() {
+    if (!this.metadata) throw new Error("Initialize the local engine before saving");
+    const result = await this.request({ action: "export_save" });
+    const contents = await encodeLocalSave(result.record, this.metadata);
+    await this.saveStore.write(contents);
+    return contents;
+  }
+
+  async applyMutation(payload) {
+    const previous = await this.saveStore.load();
+    const result = await this.request(payload);
+    try {
+      await this.persistCurrentState();
+      return result;
+    } catch (error) {
+      if (previous) {
+        const previousRecord = await decodeLocalSave(previous, this.metadata);
+        await this.request({ action: "import_save", record: previousRecord });
+      }
+      throw new Error(`Action was not auto-saved locally: ${error.message}`);
+    }
   }
 
   snapshot() {
@@ -64,11 +113,11 @@ export class LocalGameEngine {
   }
 
   createDraft(details) {
-    return this.request({ action: "create_draft", ...details });
+    return this.applyMutation({ action: "create_draft", ...details });
   }
 
   reroll(field, expectedWorldTick) {
-    return this.request({
+    return this.applyMutation({
       action: "reroll",
       field,
       expected_world_tick: expectedWorldTick,
@@ -76,14 +125,14 @@ export class LocalGameEngine {
   }
 
   confirm(expectedWorldTick) {
-    return this.request({
+    return this.applyMutation({
       action: "confirm",
       expected_world_tick: expectedWorldTick,
     });
   }
 
   advanceTime(shijin, expectedWorldTick) {
-    return this.request({
+    return this.applyMutation({
       action: "advance_time",
       shijin,
       expected_world_tick: expectedWorldTick,
@@ -94,6 +143,7 @@ export class LocalGameEngine {
     if (this.closed) return;
     this.closed = true;
     this.worker.terminate();
+    this.saveStore.close();
     const error = new Error("Local game engine worker terminated");
     for (const pending of this.pending.values()) pending.reject(error);
     this.pending.clear();
