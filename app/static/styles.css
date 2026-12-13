@@ -433,7 +433,7 @@ button.primary,
 .readable-item-card { display:grid; grid-template-columns:minmax(112px,150px) minmax(0,1fr); align-items:start; gap:16px; }
 .readable-item-art { grid-row:1 / span 20; min-height:150px; overflow:hidden; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; border:1px solid #776447; border-radius:10px; background:radial-gradient(ellipse at 50% 38%,rgba(228,189,121,.18),transparent 68%),linear-gradient(145deg,#27303a,#121820); color:#e4bd79; font-family:var(--font-wuxia); font-size:32px; }
 .readable-item-art img { display:block; width:100%; height:150px; object-fit:cover; }
-.readable-item-art a { color:#c3ccd8; font:10px/1.4 inherit; text-decoration:underline; }
+.readable-item-art a { color:#c3ccd8; font-family:inherit; font-size:10px; line-height:1.4; text-decoration:underline; }
 .readable-item-art.image-unavailable { color:#d8b778; }
 .readable-item-card h4 { align-self:end; }
 .readable-item-card .readable-fields { grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr)); }
