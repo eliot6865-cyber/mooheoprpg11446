@@ -94,6 +94,7 @@
   }
 
   let playerReadModel = null;
+  let playerRecoveryStatusText = "";
   let currentPanelIndex = 0;
   const playerDataPanel = document.getElementById("player-data-panel");
   const playerDataTitle = document.getElementById("player-data-title");
@@ -1557,6 +1558,7 @@
       renderReadablePanel(displayedValue ?? null, index === 6 ? "character_codex" : "");
     }
     playerDataPanel.hidden = false;
+    if (playerRecoveryResult && playerRecoveryStatusText) playerRecoveryResult.textContent = playerRecoveryStatusText;
   }
 
   const nav = document.getElementById("panel-navigation");
@@ -1968,15 +1970,16 @@
     const activity = document.getElementById("player-recovery-activity").value;
     const elapsedShijin = Number(document.getElementById("player-recovery-duration").value);
     const submit = playerRecoveryForm.querySelector("button[type='submit']");
-    submit.disabled = true; playerRecoveryResult.textContent = "로컬 세계 시계·NPC 일정·회복을 처리하고 있습니다...";
+    submit.disabled = true; playerRecoveryStatusText = "로컬 세계 시계·NPC 일정·회복을 처리하고 있습니다..."; playerRecoveryResult.textContent = playerRecoveryStatusText;
     try {
       const result = await window.localGameEngine.runAction("recover", { activity, elapsed_shijin: elapsedShijin, expected_world_tick: playerReadModel.dashboard.world_clock.tick });
       playerReadModel = result.player;
       const labels = { rest: "일반 휴식", sleep: "수면", meditation: "집중 좌공" };
       const character = playerReadModel.dashboard.character;
       renderPlayerPanel(currentPanelIndex);
-      playerRecoveryResult.textContent = labels[result.activity] + " " + result.elapsed_shijin + "시진 완료 · HP " + character.hp + "/" + character.max_hp + " · MP " + character.mp + "/" + character.max_mp + " · " + playerReadModel.dashboard.world_clock.datetime;
-    } catch (error) { playerRecoveryResult.textContent = "활동 실패: " + error.message; }
+      playerRecoveryStatusText = labels[result.activity] + " " + result.elapsed_shijin + "시진 완료 · HP " + character.hp + "/" + character.max_hp + " · MP " + character.mp + "/" + character.max_mp + " · " + playerReadModel.dashboard.world_clock.datetime;
+      playerRecoveryResult.textContent = playerRecoveryStatusText;
+    } catch (error) { playerRecoveryStatusText = "활동 실패: " + error.message; playerRecoveryResult.textContent = playerRecoveryStatusText; }
     finally { submit.disabled = false; }
   });
   playerDeathEndButton.addEventListener("click", () => {
