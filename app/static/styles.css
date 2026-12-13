@@ -171,3 +171,33 @@ body {
 .preview-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .preview-actions .preview-submit { margin-top: 16px; }
 .preview-submit:disabled { opacity: .6; cursor: wait; }
+
+/* Immersive player dashboard and collapsible navigation */
+.menu-toggle { flex:0 0 auto; padding:9px 13px; border:1px solid var(--border); border-radius:8px; background:var(--surface-raised); color:var(--text); font:inherit; font-size:13px; font-weight:700; cursor:pointer; }
+.menu-toggle:hover { border-color:var(--accent); color:#f0d6a8; }
+.workspace.menu-collapsed { grid-template-columns:minmax(0,1fr); }
+.workspace.menu-collapsed .sidebar { display:none; }
+.game-scene { width:100%; min-height:190px; margin:0 0 18px; padding:26px; border:1px solid #625039; border-radius:14px; background:radial-gradient(ellipse at 80% 20%,rgba(197,163,107,.16),transparent 48%),linear-gradient(135deg,#242a32,#151b24 72%); }
+.game-scene-kicker { margin:0 0 12px; color:var(--accent); font-size:10px; letter-spacing:.2em; font-weight:800; }
+.game-scene-title { margin:0; font-size:clamp(27px,5vw,40px); letter-spacing:.04em; }
+.game-scene-subtitle { margin:9px 0 0; color:#d0b98f; font-size:13px; }
+.game-scene-copy { margin:18px 0 0; color:#c1c9d3; line-height:1.8; font-size:14px; }
+.game-character-card,.game-info-card,.game-shortcuts { width:100%; margin:0 0 16px; padding:20px; border:1px solid var(--border); border-radius:12px; background:var(--surface); }
+.game-character-name { font-size:22px; font-weight:800; }
+.game-character-meta { margin:7px 0 18px; color:var(--muted); font-size:13px; }
+.game-resource-grid,.game-summary-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.game-resource,.game-summary-item { padding:13px; border:1px solid var(--border); border-radius:9px; background:#111720; }
+.game-resource-label,.game-summary-item span { display:block; margin-bottom:7px; color:var(--muted); font-size:12px; }
+.game-resource-value,.game-summary-item strong { font-size:17px; }
+.game-info-card h4,.game-shortcuts h4 { margin:0 0 14px; font-size:15px; }
+.game-stat-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; }
+.game-stat { padding:10px 5px; border-radius:8px; background:#111720; text-align:center; }
+.game-stat span,.game-stat strong { display:block; }
+.game-stat span { color:var(--muted); font-size:10px; }
+.game-stat strong { margin-top:6px; font-size:16px; }
+.game-summary-grid { margin-bottom:16px; }
+.game-shortcuts { display:flex; flex-wrap:wrap; gap:9px; }
+.game-shortcuts h4 { flex-basis:100%; }
+.game-shortcut { padding:10px 13px; border:1px solid #65543b; border-radius:8px; background:var(--accent-soft); color:#f0d6a8; font:inherit; font-size:13px; cursor:pointer; }
+.game-shortcut:hover { background:rgba(197,163,107,.24); }
+@media(max-width:760px) { .topbar { align-items:center; flex-wrap:wrap; } .menu-toggle { order:3; } .game-scene { padding:21px; } .game-stat-grid { grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px; } .game-stat { padding:9px 2px; } .game-stat strong { font-size:14px; } }
