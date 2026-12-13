@@ -105,6 +105,105 @@ def generate_npc_faction_information_plans(
             npcs_by_faction.setdefault(faction_id, []).append(npc)
 
     updated = state
+    # Network agents can collect only public events they explicitly witnessed
+    # or personally performed. The information summary is copied from the
+    # recorded result; no event facts or confidence are invented.
+    for faction_id in sorted(npcs_by_faction):
+        for observer in sorted(npcs_by_faction[faction_id], key=lambda item: item.character_id):
+            if (
+                _npc_is_unable_to_act(updated, observer)
+                or any(
+                    travel.npc_id == observer.character_id and travel.status == "이동중"
+                    for travel in updated.npc_travels
+                )
+            ):
+                continue
+            for source_event in sorted(state.events, key=lambda item: item.event_id):
+                if (
+                    source_event.information_visibility != "공개"
+                    or source_event.event_type in {
+                        "정보 전달", "정보 전달 계획", "NPC 정보 전달 실행", "NPC 정보 수집",
+                    }
+                    or (
+                        observer.character_id not in source_event.witnesses
+                        and source_event.actor_id != observer.character_id
+                    )
+                    or not isinstance(source_event.result, str)
+                    or not source_event.result.strip()
+                ):
+                    continue
+                confidence = (
+                    source_event.information_confidence
+                    if source_event.information_confidence in {"확인", "추정", "소문", "미검증"}
+                    else "확인"
+                )
+                existing_info = next(
+                    (
+                        info for info in updated.information
+                        if info.source_event_id == source_event.event_id
+                        and info.summary == source_event.result
+                        and info.confidence == confidence
+                        and info.visibility == "공개"
+                    ),
+                    None,
+                )
+                opaque_key = hashlib.sha256(
+                    f"observed|{source_event.event_id}|{source_event.result}|{confidence}".encode("utf-8")
+                ).hexdigest()[:24]
+                information_id = (
+                    existing_info.information_id
+                    if existing_info is not None
+                    else f"npc-observed-info:{opaque_key}"
+                )
+                if existing_info is not None and observer.character_id in existing_info.known_by:
+                    continue
+                collection_event_id = f"npc-info-gather:{opaque_key}:{observer.character_id}"
+                if any(event.event_id == collection_event_id for event in updated.events):
+                    continue
+                if existing_info is None:
+                    subject_id = next(
+                        (
+                            entity_id for entity_id in source_event.related_entities
+                            if entity_id != observer.character_id
+                        ),
+                        source_event.event_id,
+                    )
+                    information = InformationRecord(
+                        information_id=information_id,
+                        subject_id=subject_id,
+                        source_event_id=source_event.event_id,
+                        confidence=confidence,
+                        visibility="공개",
+                        summary=source_event.result,
+                        known_by=[observer.character_id],
+                    )
+                    updated = _replace_state(
+                        updated, information=[*updated.information, information],
+                    )
+                else:
+                    updated = _replace_state(
+                        updated,
+                        information=[
+                            info.model_copy(update={
+                                "known_by": [*info.known_by, observer.character_id],
+                            }) if info.information_id == information_id else info
+                            for info in updated.information
+                        ],
+                    )
+                updated = _replace_state(
+                    updated,
+                    events=[*updated.events, EventRecord(
+                        event_id=collection_event_id,
+                        occurred_at=occurred_at,
+                        location=_location_id(observer.location),
+                        cause="직접 목격하거나 수행한 공개 사건에서 정보 수집",
+                        related_entities=[observer.character_id, information_id, source_event.event_id],
+                        event_type="NPC 정보 수집",
+                        actor_id=observer.character_id,
+                        result="공개 정보 확인",
+                        information_visibility="공개",
+                    )],
+                )
     for faction_id in sorted(npcs_by_faction):
         members = sorted(npcs_by_faction[faction_id], key=lambda item: item.character_id)
         for sender in members:
