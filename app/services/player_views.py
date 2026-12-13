@@ -855,6 +855,21 @@ def get_player_read_model(state: GameState) -> dict[str, Any]:
             for location_id in sorted({route.destination_location_id for route in state.travel_routes} | {route.origin_location_id for route in state.travel_routes})
             if location_id != _location_id_for_view(state.player.location)
         ],
+        "direct_travel_destinations": [
+            {
+                "location_id": location_id,
+                "route_count": sum(
+                    1 for route in state.travel_routes
+                    if route.origin_location_id == _location_id_for_view(state.player.location)
+                    and route.destination_location_id == location_id
+                ),
+            }
+            for location_id in sorted({
+                route.destination_location_id
+                for route in state.travel_routes
+                if route.origin_location_id == _location_id_for_view(state.player.location)
+            })
+        ],
     }
 
 
