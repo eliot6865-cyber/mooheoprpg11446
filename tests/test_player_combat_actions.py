@@ -373,7 +373,7 @@ def test_allied_npc_turn_resolves_npc_vs_npc_damage_and_injury(monkeypatch):
     state = session.snapshot()
     enemy = state.npcs[0]
     enemy_sword = next(art for art in enemy.martial_arts if art.martial_art_id == "npc-sword")
-    enemy = enemy.model_copy(update={"martial_arts": [enemy_sword]})
+    enemy = enemy.model_copy(update={"character_id": "enemy", "max_hp": 100, "martial_arts": [enemy_sword]})
     ally_art = enemy_sword.model_copy(update={
         "martial_art_id": "ally-sword",
         "techniques": [
