@@ -509,7 +509,7 @@ h1,h2,h3,h4,.panel-title,.menu-section-title,.game-title { font-family:"Noto Ser
 .readable-item-card .readable-field { padding:9px; }
 .readable-item-card .readable-value { font-size:13px; }
 .readable-identifier { display:none !important; }
-.readable-item-art { aspect-ratio:4/3; background:#111720; }
+.readable-item-art { aspect-ratio:4/3; display:grid; place-items:center; overflow:hidden; background:transparent; }
 .readable-item-art img { object-fit:contain; }
 .game-context-image { margin-bottom:16px; }
 .game-context-image img { max-height:320px; object-fit:cover; }
@@ -630,7 +630,7 @@ body { background:radial-gradient(ellipse at 50% -20%,#303a48 0%,#171d27 48%,#10
 .web-character-art img { display:block; width:100%; max-height:440px; aspect-ratio:3/4; object-fit:cover; object-position:center top; }
 .image-credit { display:block; padding:5px 8px 8px; color:#c5b99f; font-size:10px; line-height:1.5; }
 .image-credit a { color:#e4bd79; text-decoration:underline; }
-.readable-item-art img { object-fit:contain; background:linear-gradient(145deg,#1d2938,#101722); }
+.readable-item-art img { display:block; width:100%; height:100%; max-height:260px; padding:10px; object-fit:contain; object-position:center; background:transparent; }
 .readable-item-art figcaption, .game-context-image figcaption { color:#bfb6a5; font-size:10px; line-height:1.5; }
 .readable-item-art figcaption a, .game-context-image figcaption a { color:#dfbd83; }
 @media(max-width:760px) { .web-character-art img { max-height:480px; } }
