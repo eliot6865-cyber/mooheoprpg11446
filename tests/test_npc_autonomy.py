@@ -118,7 +118,7 @@ def test_npc_generates_and_executes_agreed_trade_goal_and_completes_matching_que
         quest_participations=[participation],
         events=[
             EventRecord(event_id="event-item-origin", occurred_at="서기 900년 1월 1일 자시", event_type="물품 획득"),
-            EventRecord(event_id="event-offer-goal", occurred_at="서기 900년 1월 1일 자시", event_type="거래 제안"),
+            EventRecord(event_id="event-offer-goal", occurred_at="서기 900년 1월 1일 자시", location="place-a", related_entities=["offer-goal", "item-trade-goal", "player", "npc-a"], event_type="거래 제안", result="50문 합의"),
         ],
         world_tick_shijin=0,
     )
@@ -169,7 +169,7 @@ def test_npc_trade_goal_is_not_created_when_settlement_preconditions_fail():
         player=player, npcs=[npc], items=[item], trade_offers=[offer],
         events=[
             EventRecord(event_id="event-item-origin", occurred_at="서기 900년 1월 1일 자시", event_type="물품 획득"),
-            EventRecord(event_id="event-offer-unaffordable", occurred_at="서기 900년 1월 1일 자시", event_type="거래 제안"),
+            EventRecord(event_id="event-offer-unaffordable", occurred_at="서기 900년 1월 1일 자시", location="place-a", related_entities=["offer-unaffordable", "item-trade-unaffordable", "player", "npc-a"], event_type="거래 제안", result="50문 합의"),
         ],
         world_tick_shijin=0,
     )
