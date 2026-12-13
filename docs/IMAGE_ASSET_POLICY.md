@@ -30,3 +30,11 @@ The image search result is a candidate selected by metadata and relevance scorin
 ## Scope
 
 This document records image handling only. It does not add game mechanics, alter canonical world rules, or change the free-only deployment requirement.
+
+
+## 2026-12-14 표시·캐시 정합성 보완
+
+- 장면 배경의 검색어와 캐시 키는 플레이어 위치가 문자열인 경우뿐 아니라 정본 위치 객체의 place/location_id도 사용한다. 초기 캠페인의 region/place/location_id 구조에서 현재 위치 문맥이 누락되거나 모든 장면이 unknown-location으로 묶이지 않게 한다.
+- 캐시된 NPC·물품·장면 이미지 URL의 로드가 실패하면 해당 메모리/브라우저 캐시 항목을 제거한다. 다음 렌더에서 만료된 썸네일을 계속 재사용하지 않고 출처 카탈로그를 다시 검색할 수 있다.
+- 외부 이미지 후보는 여전히 CC0·CC BY·CC BY-SA·Public Domain 계열 및 상업적 재사용 조건을 통과해야 하며, 이미지 로드 실패 시 무관한 그림이나 실사 사진으로 대체하지 않는다.
+- 자동 검색은 후보 선별이지 사람의 최종 화질·인물 동일성 검수가 아니다. 실제 iPhone Safari 화면의 이미지 표시와 캐시 지속성은 기기 검증 단계에서 별도 확인한다.
