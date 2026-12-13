@@ -104,6 +104,8 @@ def transmit_information(
         ],
         event_type="정보 전달",
         result=f"{sender_id} → {recipient_id}: {mode}",
+        information_visibility=source.visibility,
+        information_confidence=source.confidence,
     )
     transmission = InformationTransmissionRecord(
         transmission_id=transmission_id,
@@ -214,6 +216,8 @@ def create_information_transmission_plan(
         related_entities=[plan_id, sender_id, recipient_id, source_information_id],
         event_type="정보 전달 계획",
         result=mode,
+        information_visibility=source.visibility,
+        information_confidence=source.confidence,
     )
     return GameState.model_validate({
         **state.model_dump(),
