@@ -91,6 +91,9 @@ const fixture = `<!doctype html>
     if (!randomPreview.preview_only || randomPreview.talent?.roll < 1 || randomPreview.talent?.roll > 100) {
       throw new Error("Local random character preview did not produce canonical rolls");
     }
+    if (randomPreview.weapon_affinities?.length !== 12 || new Set(randomPreview.weapon_affinities.map(item => item.weapon_type)).size !== 12) {
+      throw new Error("Local random preview did not roll all twelve weapon families independently");
+    }
     const manualPreview = await engine.previewCharacterRolls({
       talent_roll: 50, core_stat_rolls: { STR: 50, AGI: 50, STA: 50, DUR: 50, SENSE: 50 },
       weapon_type: background.weapon_type, background_id: background.background_id,
