@@ -421,10 +421,10 @@ def test_untreated_complication_worsens_by_severity_interval_and_records_each_tr
             hp=100,
             max_hp=100,
             injuries=[{
-                "injury_id": "bleeding-torso",
-                "name": "출혈성 몸통 부상",
+                "injury_id": "bleeding-arm",
+                "name": "출혈성 팔 부상",
                 "severity": "경미",
-                "body_part": "몸통",
+                "body_part": "왼팔",
                 "effects": {"complication": "출혈"},
                 "status": "진행중",
                 "occurred_at_shijin": 0,
@@ -442,17 +442,26 @@ def test_untreated_complication_worsens_by_severity_interval_and_records_each_tr
     )
     assert first.player.injuries[0]["severity"] == "중상"
     assert first.player.injuries[0]["last_worsened_at_shijin"] == 12
-    assert first.player.injuries[0]["incapacitated"] is False
+    assert first.player.injuries[0]["effects"]["hp_per_shijin"] == -1
+    assert first.player.injuries[0]["effects"]["stat_penalties"] == {"STR": 2}
     second = advance_world_time_on_canonical_calendar(
         first, elapsed_shijin=8, world_preconditions_by_tick={},
     )
     assert second.player.injuries[0]["severity"] == "중증"
     assert second.player.injuries[0]["last_worsened_at_shijin"] == 20
-    assert second.player.injuries[0]["incapacitated"] is True
-    worsening_events = [event for event in second.events if event.event_type == "부상 악화"]
-    assert len(worsening_events) == 2
-    assert worsening_events[0].conditions["severity_after"] == "중상"
-    assert worsening_events[1].conditions["severity_after"] == "중증"
+    assert second.player.injuries[0]["incapacitated"] is False
+    assert second.player.injuries[0]["effects"]["hp_per_shijin"] == -2
+    third = advance_world_time_on_canonical_calendar(
+        second, elapsed_shijin=4, world_preconditions_by_tick={},
+    )
+    assert third.player.injuries[0]["severity"] == "위중"
+    assert third.player.injuries[0]["last_worsened_at_shijin"] == 24
+    assert third.player.injuries[0]["incapacitated"] is True
+    assert third.player.injuries[0]["effects"]["hp_per_shijin"] == -3
+    assert third.player.injuries[0]["effects"]["stat_penalties"] == {"STR": 4}
+    worsening_events = [event for event in third.events if event.event_type == "부상 악화"]
+    assert len(worsening_events) == 3
+    assert [event.conditions["severity_after"] for event in worsening_events] == ["중상", "중증", "위중"]
 
 
 def test_internal_and_organ_complications_use_slower_worsening_intervals():
