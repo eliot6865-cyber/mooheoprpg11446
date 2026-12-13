@@ -55,6 +55,23 @@ def test_campaign_creation_uses_canonical_start_time_and_resolved_rules():
 
 
 
+def test_campaign_creation_persists_independent_affinity_for_every_weapon_family():
+    from app.rules.combat import WEAPON_AFFINITY_TYPES
+
+    rolls = {weapon_type: index + 1 for index, weapon_type in enumerate(WEAPON_AFFINITY_TYPES)}
+    state = create_initial_campaign(
+        background_id="wudang_outer_disciple", name="백검", age=21, gender="남성",
+        talent_roll=50,
+        core_stat_rolls={"STR": 50, "AGI": 50, "STA": 50, "DUR": 50, "SENSE": 50},
+        weapon_affinity_roll=rolls["검"], weapon_affinity_rolls=rolls,
+        constitution_roll=500, yin_yang_roll=50,
+    )
+    assert [item.weapon_type for item in state.player.weapon_affinities] == list(WEAPON_AFFINITY_TYPES)
+    assert [item.roll for item in state.player.weapon_affinities] == list(range(1, 13))
+    assert state.player.weapon_affinity.weapon_type == "검"
+    assert state.player.weapon_affinity.roll == rolls["검"]
+
+
 def test_campaign_creation_generates_distinct_server_side_uuid4_ids():
     state = _create()
     identifiers = [
