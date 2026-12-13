@@ -770,6 +770,44 @@ def get_player_death_status(state: GameState) -> dict[str, Any] | None:
     }
 
 
+def get_player_reputation_history(state: GameState) -> list[dict[str, Any]]:
+    """Show only recorded reputation/fame events that explicitly involve the player."""
+    player_id = _require_player(state)
+    terms = ("명성", "별호", "평판", "악명", "범죄", "현상금", "수배")
+    return [
+        _json(event)
+        for event in state.events
+        if (
+            any(term in event.event_type for term in terms)
+            and event.information_visibility != "비공개"
+            and (
+                event.actor_id == player_id
+                or player_id in event.related_entities
+                or player_id in event.witnesses
+            )
+        )
+    ]
+
+
+def get_player_crafting_research_history(state: GameState) -> list[dict[str, Any]]:
+    """Show only actual crafting/research events performed or witnessed by the player."""
+    player_id = _require_player(state)
+    terms = ("제작", "연구")
+    return [
+        _json(event)
+        for event in state.events
+        if (
+            any(term in event.event_type for term in terms)
+            and event.information_visibility != "비공개"
+            and (
+                event.actor_id == player_id
+                or player_id in event.related_entities
+                or player_id in event.witnesses
+            )
+        )
+    ]
+
+
 def get_player_read_model(state: GameState) -> dict[str, Any]:
     """Assemble the supported read-only player console from one validated state."""
     player_id = _require_player(state)
@@ -808,6 +846,8 @@ def get_player_read_model(state: GameState) -> dict[str, Any]:
         "opportunity_journal": get_player_opportunity_journal(state),
         "combat_history": get_player_combat_history(state),
         "combat_preparation": get_player_combat_preparation(state),
+        "reputation_history": get_player_reputation_history(state),
+        "crafting_research_history": get_player_crafting_research_history(state),
         "chronicle": [_json(event) for event in relevant_events],
         "player_travel": [_json(item) for item in state.player_travels if item.player_id == player_id],
         "travel_destinations": [
@@ -835,6 +875,8 @@ __all__ = [
     "get_player_opportunity_journal",
     "get_player_combat_history",
     "get_player_combat_preparation",
+    "get_player_reputation_history",
+    "get_player_crafting_research_history",
     "get_player_read_model",
     "get_player_death_status",
 ]
