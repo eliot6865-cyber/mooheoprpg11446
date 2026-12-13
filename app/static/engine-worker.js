@@ -378,13 +378,15 @@ async function handleRequest(message) {
   }
   const pyodide = await initializeRuntime();
   pyodide.globals.set("_local_request_json", JSON.stringify(message.payload));
-  const result = await pyodide.runPythonAsync(
-    "_local_dispatch(_local_request_json)"
-  );
   try {
-    self.postMessage({ id: message.id, ok: true, result: result.toJs({ dict_converter: Object.fromEntries }) });
+    // JSON serialization preserves Python None as JSON null. Pyodide's generic
+    // object conversion can otherwise turn optional values into undefined,
+    // which would silently drop required nullable fields from local saves.
+    const resultJson = await pyodide.runPythonAsync(
+      "json.dumps(_local_dispatch(_local_request_json), ensure_ascii=False, default=str)"
+    );
+    self.postMessage({ id: message.id, ok: true, result: JSON.parse(String(resultJson)) });
   } finally {
-    result.destroy();
     pyodide.globals.delete("_local_request_json");
   }
 }
