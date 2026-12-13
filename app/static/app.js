@@ -1148,7 +1148,7 @@
     return 'Chinese wuxia manhua webtoon hand drawn ' + (type || 'artifact') + ' item illustration single object isolated white background ' + name;
   }
   const itemImageCache = new Map();
-  const itemImagePrefix = "wuxia-rpg-item-image-v7:";
+  const itemImagePrefix = "wuxia-rpg-item-image-v8:";
   function readItemImage(item) {
     const id = String(item?.item_id || item?.id || item?.uuid || item?.name || item?.title || "");
     if (!id) return null;
@@ -1217,7 +1217,7 @@
 
 
   const characterImageCache = new Map();
-  const characterImagePrefix = "wuxia-rpg-character-image-v4:";
+  const characterImagePrefix = "wuxia-rpg-character-image-v5:";
   function scoreCharacterImage(page, person = {}) {
     const title = (String(page.title || "")+" "+String(page.tags || "")).toLowerCase();
     const gender = String(person?.gender || person?.sex || "");
@@ -1353,7 +1353,7 @@
     } catch { container.replaceChildren();container.classList.add("image-unavailable");container.setAttribute("aria-hidden","true"); }
   }
   const sceneImageCache = new Map();
-  const sceneImageStoragePrefix = "wuxia-rpg-context-image-v6:";
+  const sceneImageStoragePrefix = "wuxia-rpg-context-image-v7:";
   let sceneImageRequest = 0;
   function getSceneImageCacheKey(index) {
     const identity = playerReadModel?.character_sheet?.identity || {};
