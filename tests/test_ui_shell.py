@@ -80,6 +80,12 @@ def test_ui_connects_kakao_account_and_authenticated_player_read_model():
     assert "renderPlayerPanel" in script.text
     assert "playerReadModel = await window.localGameEngine.readPlayerView()" in script.text
 
+def test_player_dashboard_uses_korean_wuxia_labels_not_developer_abbreviations():
+    script = client.get("/static/app.js").text
+    assert 'game-scene-kicker","강호의 세계"' in script
+    assert 'statLabels = { STR:"근력", AGI:"민첩", STA:"체력", DUR:"내구", SENSE:"감각" }' in script
+    assert "THE WORLD OF WUXIA" not in script
+
 
 def test_ui_exposes_server_loaded_starting_background_selector():
     page = client.get("/ui")
