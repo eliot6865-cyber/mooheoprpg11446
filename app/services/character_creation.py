@@ -29,7 +29,9 @@ from app.rules.character import (
     YIN_YANG_RARITY,
     resolve_initial_core_stats,
 )
-from app.rules.combat import classify_weapon_affinity_roll
+from app.rules.combat import (
+    classify_weapon_affinity_roll, WEAPON_AFFINITY_TYPES, WEAPON_AFFINITY_ROLL_FIELDS,
+)
 
 
 @dataclass(frozen=True)
@@ -126,6 +128,7 @@ def create_initial_campaign(
     core_stat_rolls: dict[str, int],
     weapon_affinity_roll: int,
     constitution_roll: int,
+    weapon_affinity_rolls: dict[str, int] | None = None,
     yin_yang_roll: int,
 ) -> GameState:
     """Create a complete, validated starting player state at 900-01-01 자시.
@@ -157,7 +160,24 @@ def create_initial_campaign(
 
     talent = classify_talent_roll(talent_roll)
     stats = resolve_initial_core_stats(core_stat_rolls)
-    affinity_grade = classify_weapon_affinity_roll(weapon_affinity_roll)
+    resolved_affinity_rolls = dict(weapon_affinity_rolls or {background.weapon_type: weapon_affinity_roll})
+    if set(resolved_affinity_rolls) - set(WEAPON_AFFINITY_TYPES):
+        raise ValueError("unknown weapon type in weapon affinity rolls")
+    affinity_records = [
+        WeaponAffinityRecord(
+            weapon_type=weapon_type,
+            grade=classify_weapon_affinity_roll(roll).value,
+            roll=roll,
+        )
+        for weapon_type in WEAPON_AFFINITY_TYPES
+        if (roll := resolved_affinity_rolls.get(weapon_type)) is not None
+    ]
+    primary_affinity = next(
+        (record for record in affinity_records if record.weapon_type == background.weapon_type),
+        None,
+    )
+    if primary_affinity is None:
+        raise ValueError("starting weapon type requires a weapon affinity roll")
     constitution_rarity = classify_constitution_rarity_roll(constitution_roll)
     yin_yang_type = classify_yin_yang_roll(yin_yang_roll)
 
@@ -214,11 +234,8 @@ def create_initial_campaign(
             "effect_status": "확정",
             "mechanical_effect": "무공 음양 속성 상응/상극에 따른 피해 배율",
         },
-        weapon_affinity=WeaponAffinityRecord(
-            weapon_type=background.weapon_type,
-            grade=affinity_grade.value,
-            roll=weapon_affinity_roll,
-        ),
+        weapon_affinity=primary_affinity,
+        weapon_affinities=affinity_records,
         realm=realm,
         realm_stage=realm_stage,
         hp=max_hp,
