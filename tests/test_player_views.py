@@ -1478,3 +1478,68 @@ def test_player_view_never_exposes_private_npc_leaks_or_counterintelligence_even
     assert "view-public-source" in chronicle_ids
     assert "view-private-leak" not in chronicle_ids
     assert "view-private-detection" not in chronicle_ids
+
+
+def test_read_model_exposes_only_direct_travel_destinations_from_player_location():
+    base = base_state()
+    routes = [
+        TravelRouteRecord(
+            route_id="route-a-b",
+            origin_location_id="장안",
+            destination_location_id="낙양",
+            segments=[TravelSegmentRecord(
+                origin_location_id="장안",
+                destination_location_id="낙양",
+                distance_li=10,
+                travel_time_shijin=2,
+                travel_mode="도보",
+            )],
+        ),
+        TravelRouteRecord(
+            route_id="route-a-c-1",
+            origin_location_id="장안",
+            destination_location_id="소주",
+            segments=[TravelSegmentRecord(
+                origin_location_id="장안",
+                destination_location_id="소주",
+                distance_li=8,
+                travel_time_shijin=2,
+                travel_mode="도보",
+            )],
+        ),
+        TravelRouteRecord(
+            route_id="route-a-c-2",
+            origin_location_id="장안",
+            destination_location_id="소주",
+            segments=[TravelSegmentRecord(
+                origin_location_id="장안",
+                destination_location_id="소주",
+                distance_li=12,
+                travel_time_shijin=3,
+                travel_mode="도보",
+            )],
+        ),
+        TravelRouteRecord(
+            route_id="route-c-d",
+            origin_location_id="소주",
+            destination_location_id="항주",
+            segments=[TravelSegmentRecord(
+                origin_location_id="소주",
+                destination_location_id="항주",
+                distance_li=5,
+                travel_time_shijin=1,
+                travel_mode="도보",
+            )],
+        ),
+    ]
+    state = GameState.model_validate({
+        **base.model_dump(),
+        "travel_routes": [route.model_dump() for route in routes],
+    })
+
+    destinations = get_player_read_model(state)["direct_travel_destinations"]
+
+    assert destinations == [
+        {"location_id": "낙양", "route_count": 1},
+        {"location_id": "소주", "route_count": 2},
+    ]
