@@ -59,6 +59,7 @@
   // Bind the menu before the larger panel code runs so unrelated rendering errors
   // cannot leave the primary navigation button inert.
   const menuToggle = document.getElementById("menu-toggle");
+  const aiGmShortcut = document.getElementById("ai-gm-shortcut");
   const workspace = document.querySelector(".workspace");
   const gameSidebar = document.getElementById("game-sidebar");
   if (menuToggle && workspace && gameSidebar) {
@@ -72,6 +73,7 @@
     };
     const setGameMenuVisible = (visible) => {
       menuToggle.hidden = !visible;
+      if (aiGmShortcut) aiGmShortcut.hidden = !visible;
       if (!visible) {
         gameSidebar.hidden = true;
         workspace.classList.add("menu-collapsed");
@@ -2126,6 +2128,21 @@
     section.append(button);
   });
   description.textContent = panels[0][1];
+  if (aiGmShortcut) {
+    aiGmShortcut.addEventListener("click", () => {
+      const helpButton = nav.querySelector('.panel-link[data-panel-index="28"]');
+      if (helpButton) helpButton.click();
+      if (gameSidebar && workspace && menuToggle) {
+        gameSidebar.hidden = true;
+        workspace.classList.add("menu-collapsed");
+        menuToggle.setAttribute("aria-expanded", "false");
+        menuToggle.setAttribute("aria-label", "게임 메뉴 열기");
+        menuToggle.textContent = "☰ 메뉴 열기";
+      }
+      const gmPanel = document.querySelector('[aria-label="자유 서술 및 NPC 대화 AI GM"]');
+      if (gmPanel) gmPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }
 
   async function connectApi() {
     try {
