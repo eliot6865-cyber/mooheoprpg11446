@@ -1274,7 +1274,8 @@ def _npc_goal_personality_adjustment(npc: CharacterRecord, goal: NpcGoalRecord) 
         for personal_goal in npc.goals:
             if not isinstance(personal_goal, dict):
                 continue
-            if personal_goal.get("status", "active") not in {"active", "활성", "진행중"}:
+            status = personal_goal.get("status", "active")
+            if not isinstance(status, str) or status not in {"active", "활성", "진행중"}:
                 continue
             selectors = {
                 "action_type": goal.action_type,
