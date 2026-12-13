@@ -7,7 +7,7 @@ import secrets
 from uuid import uuid4
 
 from app.domain.calendar import format_world_datetime
-from app.domain.models import GameState, PendingCombatAttackRecord
+from app.domain.models import EventRecord, GameState, PendingCombatAttackRecord
 from app.rules.calculations import (
     calculate_evasion_threshold, calculate_defensive_technique_threshold,
     is_evasion_success, is_hit,
@@ -301,6 +301,106 @@ class PlayerCombatActions:
                     if processed_any:
                         return working_state
                     raise ValueError("current combat actor must be an NPC")
+                npc_side = current_encounter.side_by_participant.get(npc.character_id, npc.character_id)
+                same_side_ids = [
+                    participant_id for participant_id in current_encounter.participant_ids
+                    if current_encounter.side_by_participant.get(participant_id, participant_id) == npc_side
+                ]
+                retreat_routes = [
+                    route for route in working_state.travel_routes
+                    if route.origin_location_id == (
+                        npc.location if isinstance(npc.location, str)
+                        else npc.location.get("location_id") if isinstance(npc.location, dict)
+                        else None
+                    )
+                ]
+                already_traveling = any(
+                    travel.npc_id == npc.character_id and travel.status == "이동중"
+                    for travel in working_state.npc_travels
+                )
+                if (
+                    len(same_side_ids) == 1
+                    and not already_traveling
+                    and isinstance(npc.hp, int) and not isinstance(npc.hp, bool)
+                    and isinstance(npc.max_hp, int) and not isinstance(npc.max_hp, bool)
+                    and npc.max_hp > 0 and npc.hp > 0
+                    and npc.hp * 5 <= npc.max_hp
+                    and retreat_routes
+                ):
+                    from app.services.npc_autonomy import start_npc_travel
+
+                    opposing_ids = [
+                        participant_id for participant_id in current_encounter.participant_ids
+                        if current_encounter.side_by_participant.get(participant_id, participant_id) != npc_side
+                        and participant_id in {
+                            character.character_id
+                            for character in ([working_state.player] if working_state.player is not None else []) + working_state.npcs
+                        }
+                    ]
+                    living_opponents = [
+                        participant_id for participant_id in opposing_ids
+                        if next(
+                            character for character in ([working_state.player] if working_state.player is not None else []) + working_state.npcs
+                            if character.character_id == participant_id
+                        ).hp is not None
+                        and next(
+                            character for character in ([working_state.player] if working_state.player is not None else []) + working_state.npcs
+                            if character.character_id == participant_id
+                        ).hp > 0
+                    ]
+                    if living_opponents:
+                        route = min(
+                            retreat_routes,
+                            key=lambda item: (item.total_travel_time_shijin, item.route_id),
+                        )
+                        winner_id = next(
+                            participant_id for participant_id in current_encounter.turn_order
+                            if participant_id in living_opponents
+                        )
+                        winner_side_id = current_encounter.side_by_participant.get(winner_id, winner_id)
+                        ended_encounter = current_encounter.model_copy(update={
+                            "status": "종료",
+                            "winner_id": winner_id,
+                            "winner_side_id": winner_side_id,
+                            "current_actor_id": None,
+                            "pending_attack": None,
+                        })
+                        event = EventRecord(
+                            event_id=f"npc-retreat:{encounter_id}:{npc.character_id}:{expected_world_tick if expected_world_tick is not None else working_state.world_tick_shijin}",
+                            occurred_at=format_world_datetime(working_state.world_tick_shijin),
+                            location=route.origin_location_id,
+                            cause=f"{npc.name}이 열세를 판단하고 전투에서 이탈",
+                            related_entities=[encounter_id, npc.character_id, winner_id, route.route_id],
+                            actor_id=npc.character_id,
+                            event_type="전투 결과",
+                            conditions={
+                                "result": "도주",
+                                "hp": npc.hp,
+                                "max_hp": npc.max_hp,
+                                "retreat_threshold_percent": 20,
+                                "route_id": route.route_id,
+                                "destination_location_id": route.destination_location_id,
+                            },
+                            result="도주",
+                        )
+                        encounters = [
+                            ended_encounter if item.encounter_id == encounter_id else item
+                            for item in working_state.combat_encounters
+                        ]
+                        working_state = GameState.model_validate({
+                            **working_state.model_dump(),
+                            "combat_encounters": [item.model_dump() for item in encounters],
+                            "events": [*working_state.events, event],
+                        })
+                        return start_npc_travel(
+                            working_state,
+                            npc_id=npc.character_id,
+                            route_id=route.route_id,
+                            travel_id=f"npc-retreat-travel:{encounter_id}:{npc.character_id}",
+                            event_id=f"npc-retreat-travel-start:{encounter_id}:{npc.character_id}",
+                            occurred_at=format_world_datetime(working_state.world_tick_shijin),
+                            started_at_shijin=working_state.world_tick_shijin,
+                        )
                 current_characters = {
                     character.character_id: character
                     for character in ([working_state.player] if working_state.player is not None else []) + working_state.npcs
