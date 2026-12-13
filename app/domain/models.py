@@ -634,8 +634,6 @@ class CombatActionRecord(CanonicalModel):
         if not self.evasion_attempted:
             if self.evasion_succeeded is not None or self.evasion_roll is not None:
                 raise ValueError("non-attempted evasion cannot have a result or roll")
-            if self.evasion_selected:
-                raise ValueError("selected evasion must be recorded as an attempt")
         else:
             if not self.evasion_selected or self.evasion_succeeded is None or self.defender_ap_spent < 1 or self.evasion_roll is None:
                 raise ValueError("attempted evasion requires selection, a roll, a result, and one AP")
