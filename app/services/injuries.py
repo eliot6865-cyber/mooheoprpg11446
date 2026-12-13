@@ -72,10 +72,34 @@ def _replace_injury(state: GameState, character, injuries: list, index: int, inj
     })
 
 
+def _verified_treatment_conditions(
+    state: GameState, *, character_id: str, injury: InjuryRecord,
+) -> list[str]:
+    """Derive prerequisites only from server-recorded, player-relevant events."""
+    known_character_ids = {
+        item.character_id
+        for item in ([state.player] if state.player is not None else []) + state.npcs
+    }
+    evidenced = {
+        event.event_type
+        for event in state.events
+        if (
+            event.event_type in injury.treatment_conditions
+            and event.actor_id in known_character_ids
+            and character_id in event.related_entities
+            and injury.injury_id in event.related_entities
+            and event.information_visibility != "비공개"
+        )
+    }
+    return [
+        condition for condition in injury.treatment_conditions
+        if condition in evidenced
+    ]
+
+
 def begin_injury_treatment(
     state: GameState, *, character_id: str, injury_id: str,
-    satisfied_conditions: list[str], event_id: str, occurred_at: str,
-    current_shijin: int,
+    event_id: str, occurred_at: str, current_shijin: int,
 ) -> GameState:
     """Start treatment only after every declared prerequisite is evidenced.
 
@@ -90,10 +114,15 @@ def begin_injury_treatment(
         raise ValueError("a permanent injury cannot enter ordinary recovery treatment")
     if not injury.treatment_conditions:
         raise ValueError("injury has no declared treatment prerequisites")
-    if not isinstance(satisfied_conditions, list) or any(not isinstance(item, str) for item in satisfied_conditions):
-        raise ValueError("satisfied treatment conditions must be a list of declared strings")
-    if len(satisfied_conditions) != len(set(satisfied_conditions)) or set(satisfied_conditions) != set(injury.treatment_conditions):
-        raise ValueError("all and only declared injury treatment conditions must be satisfied")
+    satisfied_conditions = _verified_treatment_conditions(
+        state, character_id=character_id, injury=injury,
+    )
+    if set(satisfied_conditions) != set(injury.treatment_conditions):
+        missing = [item for item in injury.treatment_conditions if item not in satisfied_conditions]
+        raise ValueError(
+            "injury treatment prerequisites lack linked event evidence: "
+            + ", ".join(missing)
+        )
     event = _treatment_event(
         state, character_id=character_id, injury=injury, event_id=event_id,
         occurred_at=occurred_at, phase="시작", conditions=satisfied_conditions,
