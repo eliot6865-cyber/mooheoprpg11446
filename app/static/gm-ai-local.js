@@ -77,13 +77,13 @@
     "mode가 resolution이면 kind=resolution으로 반환하고 추가 command를 만들지 않는다."
   ].join("\n");
   function compactValue(value, depth) {
-    if (typeof value === "string") return value.slice(0, 100);
+    if (typeof value === "string") return value.slice(0, 80);
     if (value === null || typeof value === "number" || typeof value === "boolean") return value;
-    if (depth >= 3) return undefined;
-    if (Array.isArray(value)) return value.slice(-4).map(function (item) { return compactValue(item, depth + 1); });
+    if (depth >= 2) return undefined;
+    if (Array.isArray(value)) return value.slice(-3).map(function (item) { return compactValue(item, depth + 1); });
     if (value && typeof value === "object") {
       const result = {};
-      Object.keys(value).slice(0, 10).forEach(function (key) {
+      Object.keys(value).slice(0, 8).forEach(function (key) {
         const compact = compactValue(value[key], depth + 1);
         if (compact !== undefined) result[key] = compact;
       });
@@ -111,11 +111,11 @@
     };
     const shrink = ["public_rumors", "opportunity_journal", "known_information", "quest_board", "quest_journal", "relationships", "nearby_known_npcs", "faction_codex", "player_travel"];
     for (const key of shrink) {
-      if (JSON.stringify(compact).length <= 3_800) break;
+      if (JSON.stringify(compact).length <= 2_500) break;
       if (Array.isArray(compact[key])) compact[key] = compact[key].slice(-2);
     }
     for (const key of ["public_rumors", "opportunity_journal", "known_information", "quest_board", "quest_journal", "relationships", "faction_codex", "player_schedule", "player_travel", "travel_destinations", "direct_travel_destinations", "combat_preparation"]) {
-      if (JSON.stringify(compact).length <= 3_800) break;
+      if (JSON.stringify(compact).length <= 2_500) break;
       delete compact[key];
     }
     return compact;
@@ -141,7 +141,7 @@
       player_input: String(payload.player_input || "").slice(0, 1_200),
       continuity_summary: String(payload.continuity_summary || "").slice(-600),
       conversation_history: Array.isArray(payload.conversation_history) ? payload.conversation_history.slice(-2).map(function (item) {
-        return { role: item.role, content: String(item.content || "").slice(-250) };
+        return { role: item.role, content: String(item.content || "").slice(-200) };
       }) : [],
       player_visible_state: compactPublicState(payload.player_visible_state || {}),
       engine_metadata: payload.engine_metadata,
@@ -150,19 +150,19 @@
     if (payload.mode === "resolution") userContent.engine_result = payload.engine_result;
     const removableStateFields = ["public_rumors", "opportunity_journal", "known_information", "quest_board", "quest_journal", "relationships", "faction_codex", "player_schedule", "player_travel", "travel_destinations", "direct_travel_destinations", "combat_preparation"];
     for (const key of removableStateFields) {
-      if (JSON.stringify(userContent).length <= 5_600) break;
+      if (JSON.stringify(userContent).length <= 4_500) break;
       delete userContent.player_visible_state[key];
     }
-    while (JSON.stringify(userContent).length > 5_600 && userContent.conversation_history.length > 1) userContent.conversation_history.shift();
-    if (JSON.stringify(userContent).length > 5_600) userContent.continuity_summary = userContent.continuity_summary.slice(-250);
-    if (JSON.stringify(userContent).length > 5_600) userContent.player_input = userContent.player_input.slice(0, 700);
-    if (JSON.stringify(userContent).length > 5_600) throw new Error("기기 내 AI에 전달할 공개 문맥이 너무 큽니다. 최신 장면을 줄여 다시 시도해 주세요.");
+    while (JSON.stringify(userContent).length > 4_500 && userContent.conversation_history.length > 1) userContent.conversation_history.shift();
+    if (JSON.stringify(userContent).length > 4_500) userContent.continuity_summary = userContent.continuity_summary.slice(-200);
+    if (JSON.stringify(userContent).length > 4_500) userContent.player_input = userContent.player_input.slice(0, 600);
+    if (JSON.stringify(userContent).length > 4_500) throw new Error("기기 내 AI에 전달할 공개 문맥이 너무 큽니다. 최신 장면을 줄여 다시 시도해 주세요.");
     const result = await instance.chat.completions.create({
       messages: [{ role: "system", content: systemPrompt }, { role: "user", content: JSON.stringify(userContent) }],
       response_format: { type: "json_object" },
       temperature: 0.65,
       top_p: 0.85,
-      max_tokens: 700,
+      max_tokens: 500,
       extra_body: { enable_thinking: false }
     });
     const choice = result && result.choices && result.choices[0];
