@@ -481,3 +481,27 @@
 - Old Man의 3개 ZIP은 같은 캐릭터의 복식/표정 변형일 가능성이 있으므로, 압축파일 확인 전 고유 인물은 1명으로만 센다. 15 PNG를 15명으로 세지 않는다.
 - 여성·남성 각 1명은 검색 후보로 등록했으나 상세 라이선스가 불명확하므로 게임 적용 가능 수량과 분리한다. 수묵화에 가까운 질감도 주력 기준과 맞지 않아 우선순위는 낮다.
 - 다운로드 파일 자체를 이 작업에서 확보·검수한 것은 아니다. 페이지에서 확인한 수량과 실제 다운로드/검증 완료 수량을 혼동하지 않는다.
+
+
+## 저작권 제한 없이 참고 이미지 후보 확장 — 7차 수집분 (2026-12-14)
+
+사용자 지시에 따라 이 단계의 **자료 발견·참고 후보 수집에는 저작권/라이선스 제한을 검색 필터로 적용하지 않는다.** 공개 웹에 게시된 중국 무협·선협·고풍 인물 이미지를 폭넓게 기록한다. 다만 출처·작가·라이선스는 가능한 범위에서 메타데이터로 보존하고, 이 목록의 '참고 수집'과 실제 게임 배포·내장 가능 여부는 구분한다. 이미지 자체를 무단 복제해 배포해도 된다는 뜻으로 표시하지 않는다.
+
+| 분류 | 작품/자료 | 출처 | 확인된 수량 | 제작 방식·화풍 | 참고 수집 메모 |
+|---|---|---|---:|---|---|
+| 인물·혼합 NPC | Wuxia, Xianxia and Traditional Chinese Figures — xsdyx Gallery | https://www.deviantart.com/xsdyx/art/Wuxia-Xianxia-and-Traditional-Chinese-Figures-1364585487 | 갤러리 내 개별 작품 수 추가 탐색 필요, 현재 확인 개별 작품 1건 | AI 생성, 2944×1648, 중국 무협·선협·전통 중국풍 인물 초상 | 작가가 AI 생성 및 CC BY 3.0을 표시. 개별 그림 단위로 추가 탐색. 가로형/세로형 초상 분류와 인물 중복 확인 필요 |
+| 여성 NPC | Character design: an ancient Chinese female assassin — Medrow | https://www.artstation.com/artwork/k4WYJ0 | 1명 | Photoshop, 2D 디지털 컨셉아트, 고대 중국 여성 암살자 | 게임 캐릭터 디자인 연습작. 현대 게임 원화풍에 가까워 스타일 참고 가치 높음. 작가 설명상 실제 역사 복식 고증보다는 현대적 재해석 |
+| 여성 NPC | Female Ancient Chinese Warrior — Robin Hu | https://highstring.artstation.com/projects/KeVeQx | 1명 | 고대 중국 여성 전사 컨셉 스케치 | 중국풍 전사 디자인 참고. 세부 해상도/다운로드 파일 수 미확인 |
+| 남성 NPC | 飛珍 — PixAI Guofeng/Wuxia Male Character | https://pixai.art/artwork/2062713604508862309 | 1명 | AI 생성, 성인 남성·장발·한푸·중국풍 문양, 고풍 디지털 일러스트 | 웹툰/소설 삽화풍과 가까운 남성 초상 후보. 배경은 고대 중국 도시 야경. 작품별 이용 조건 확인은 별도 |
+| 남성 NPC | 仙侠古风俊美男子半身插画 — AI Topic | https://www.aitopic.com/xian-xia-gu-feng-jun-mei-nan-zi-ban-shen-cha-hua.html | 예시 1장 | AI 생성 프롬프트/예시, 중국 선협풍 남성 반신 일러스트 | 프롬프트와 미리보기 중심 페이지. 원본 파일/작가 권리 미확인. 참고 이미지 후보로만 분류 |
+| 노년 NPC·고수 | VN Character: NPC Old Man (Xianxia Wuxia) — LinXueLian | https://linxuelian.itch.io/charres-xxwx-mob-oldman | 고유 인물 1명, ZIP 3개 × 5 PNG | 2D 투명 PNG, 중국 선협/무협 노년 사부 캐릭터 | 기존 6차 후보와 동일 자료. 중복 수량 추가 금지. CC BY-SA 4.0 표기, 작가 댓글에서 상업 이용 문의 답변은 원문 전체 확인 필요 |
+| 여성 NPC·AI 이미지 | wuxia-female-hero — pei liu | https://www.summerengine.com/asset-store/wuxia-female-hero-b1df3e82 | 1명 | Grok Imagine AI 생성, 송대풍 한푸, 여성 무인, 반실사 수묵 질감 | 기존 6차 후보와 동일 자료. CC0 표기. 중복 수량 추가 금지 |
+| 남성 NPC·AI 이미지 | wuxia-male-portrait — pei liu | https://www.summerengine.com/asset-store/wuxia-male-portrait-e078fa6d | 1명 | Grok Imagine AI 생성, 송대풍 남성 무인 초상, 수묵 붓질 | 기존 6차 후보와 동일 자료. 상세 페이지의 라이선스 표기가 불명확한 상태로 유지. 중복 수량 추가 금지 |
+| 남성 NPC·AI 이미지 | wuxia-male-hero — pei liu | https://www.summerengine.com/asset-store/wuxia-male-hero-6384c6e6 | 1명 | Grok Imagine AI 생성, 남성 검객, 남청색·회색 한푸, 검 손잡이에 손을 얹은 구도 | 중국 무협 RPG 캐릭터 초상. 수묵/반실사 질감. 상세 이용 조건 재확인 대상 |
+| 캐릭터 집합 | Ancient Chinese Fantasy Character Lineup — Yeri AI | https://yeri.ai/zh-cn/image/36904976-ancient-chinese-fantasy-character-lineup | 5명 한 장면 | AI 이미지, 고대 중국풍 도시 배경, 남성 전사·도사·여성 암살자·여성 전사 등 | 개별 캐릭터 분리 파일이 아닌 단체 이미지. 고유 캐릭터 5명으로 보되 개별 NPC 초상 수량에는 파일 분리 확인 전 합산하지 않음 |
+
+### 7차 수집분 처리 규칙
+- 저작권/라이선스 미확인 자료도 참고 후보에서 제외하지 않는다. 권리 상태는 '미확인/제한 가능/표기 확인'으로 그대로 기록한다.
+- 중국 무협·선협의 복식·헤어·무기·색채·인물 역할이 확인되는 자료를 우선하며, 서양 기사·엘프·중세 마법사 이미지는 계속 배제한다.
+- 갤러리/작품 페이지는 이미지 수량과 별개다. 한 장에 여러 캐릭터가 있어도 개별 초상 파일로 확인되기 전까지 게임 초상 수량에 중복 합산하지 않는다.
+- 출처를 잃지 않도록 원본 페이지 URL과 작가명을 보존한다. 실제 배포용 파일에 넣을지는 별도 판단이며, 현재는 수집·시각 참고 데이터로만 기록한다.
