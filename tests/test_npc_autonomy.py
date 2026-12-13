@@ -5229,7 +5229,7 @@ def test_npc_personal_long_term_goal_bonus_ranks_only_matching_existing_goal():
     state = npc_state()
     npc = state.npcs[0].model_copy(update={
         "goals": [
-            {"action_type": "trade", "target_id": "offer-a", "priority_bonus": 25},
+            {"action_type": "travel", "target_id": "route-ab", "priority_bonus": 25},
             {"action_type": "travel", "priority_bonus": 1000},  # outside the supported range
             {"action_type": "train", "priority_bonus": True},   # bool is not an integer score
             {"action_type": "train", "priority_bonus": 30, "status": []},  # malformed status is ignored
@@ -5243,10 +5243,10 @@ def test_npc_personal_long_term_goal_bonus_ranks_only_matching_existing_goal():
             precondition_key="npc_can_train", source_event_id="source-event",
         ),
         NpcGoalRecord(
-            goal_id="goal-trade", npc_id="npc-a", goal_type="거래",
-            description="합의 거래", priority=40, urgency=0,
-            created_at_shijin=0, action_type="trade", target_id="offer-a",
-            precondition_key="trade_ready", source_event_id="source-event",
+            goal_id="goal-travel", npc_id="npc-a", goal_type="원정",
+            description="정본 경로 이동", priority=40, urgency=0,
+            created_at_shijin=0, action_type="travel", target_id="route-ab",
+            precondition_key="npc_ready", source_event_id="source-event",
         ),
     ]
     state = GameState.model_validate({
@@ -5256,7 +5256,7 @@ def test_npc_personal_long_term_goal_bonus_ranks_only_matching_existing_goal():
     planned = plan_npc_goal_schedules(state, current_shijin=0)
 
     assert len(planned.npc_schedules) == 1
-    assert planned.npc_schedules[0].goal_id == "goal-trade"
+    assert planned.npc_schedules[0].goal_id == "goal-travel"
 
 
 def test_npc_goal_scoring_ignores_unstructured_or_out_of_range_personality_data():
