@@ -1088,7 +1088,7 @@
       const list=document.createElement("div"); list.className="readable-list";
       value.forEach((item,index) => {
         const card=document.createElement("article");
-        const isItemCollection = /item|inventory|owned|held|equipment|weapon|물품|장비/i.test(key);
+        const isItemCollection = /item|inventory|owned|held|equipment|weapon|martial.?arts|skill|technique|물품|장비|무공/i.test(key);
         const isCharacterCollection = /character_codex|public_npc_profiles|npc_codex|character_profiles/i.test(key);
         card.className = (isItemCollection || isCharacterCollection) ? "readable-item readable-item-card" : "readable-item";
         if ((isItemCollection || isCharacterCollection) && item && typeof item === "object") {
@@ -1141,10 +1141,11 @@
     if (/목봉|봉|곤|staff|gun/i.test(label)) return 'Chinese wuxia manhua webtoon staff weapon hand drawn illustration single object isolated white background';
     if (/검|도|칼|sword|blade|jian|dao/i.test(label)) return 'Chinese wuxia manhua webtoon sword weapon hand drawn illustration single object isolated white background';
     if (/창|모|spear|qiang/i.test(label)) return 'Chinese wuxia manhua webtoon spear halberd weapon hand drawn illustration single object isolated white background';
-    if (/책|비급|서책|두루마리|manual|scroll/i.test(label)) return 'Chinese antique book martial arts manual woodblock';
-    if (/약|환|단약|영약|herb|pill|elixir/i.test(label)) return 'traditional Chinese medicine antique herbal medicine illustration';
-    if (/갑옷|의복|옷|armor|clothing/i.test(label)) return 'Qing dynasty Chinese armor traditional clothing museum';
-    return 'Chinese historical martial arts ' + (type || 'artifact') + ' ' + name;
+    if (/책|비급|서책|두루마리|manual|scroll/i.test(label)) return 'Chinese wuxia manhua webtoon hand drawn martial arts manual scroll illustration single object isolated white background';
+    if (/약|환|단약|영약|herb|pill|elixir/i.test(label)) return 'Chinese wuxia manhua hand drawn medicine pill herb jar illustration single object isolated white background';
+    if (/갑옷|의복|옷|armor|clothing/i.test(label)) return 'Chinese wuxia webtoon hand drawn traditional armor robe item illustration single object plain background';
+    if (/무공|초식|심법|martial.?arts|technique|skill/i.test(label + ' ' + type)) return 'Chinese martial arts manual hand drawn illustrated sequence diagram traditional wuxia technique';
+    return 'Chinese wuxia manhua webtoon hand drawn ' + (type || 'artifact') + ' item illustration single object isolated white background ' + name;
   }
   const itemImageCache = new Map();
   const itemImagePrefix = "wuxia-rpg-item-image-v7:";
@@ -1190,7 +1191,7 @@
           /검|도|sword|blade/i.test(label + type) ? "Chinese wuxia webtoon sword prop hand drawn isolated white background" : "",
           /창|극|spear|halberd|qiang/i.test(label + type) ? "Chinese wuxia manhua spear halberd prop drawing isolated white background" : "",
           /책|비급|서책|scroll|manual/i.test(label + type) ? "Chinese antique martial arts manual woodblock book" : "",
-          "traditional Chinese historical " + (type || "martial arts object") + " " + label
+          "Chinese wuxia manhua webtoon hand drawn " + (type || "martial arts object") + " item illustration single object plain background " + label
         ].filter(Boolean))];
         photo=await findOpenverseIllustration(queries.map(q=>q+" wuxia game concept art manhua illustration"),page=>scoreItemImage({title:page.title,imageinfo:page.imageinfo,tags:page.tags},item),20);
         if (!photo) photo=await findCommonsIllustration(queries, page=>scoreItemImage(page,item),0);
