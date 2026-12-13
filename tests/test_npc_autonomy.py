@@ -2658,6 +2658,88 @@ def test_npc_information_goal_generation_waits_until_sender_can_act():
     assert blocked.npc_goals == []
 
 
+def test_npc_information_goal_executes_and_completes_matching_personal_quest():
+    info = InformationRecord(
+        information_id="info-quest-source",
+        subject_id="subject-quest",
+        source_event_id="source-event",
+        confidence="확인",
+        visibility="비공개",
+        summary="전달할 비공개 사실",
+        known_by=["npc-a"],
+    )
+    plan = InformationTransmissionPlanRecord(
+        plan_id="plan-info-quest",
+        transmission_id="trans-info-quest",
+        sender_id="npc-a",
+        recipient_id="player",
+        source_information_id="info-quest-source",
+        mode="정확전달",
+        created_at_shijin=0,
+        plan_event_id="event-plan-info-quest",
+        transmission_event_id="event-trans-info-quest",
+    )
+    plan_event = EventRecord(
+        event_id="event-plan-info-quest",
+        occurred_at="서기 900년 1월 1일 자시",
+        location="place-a",
+        related_entities=["plan-info-quest", "npc-a", "player", "info-quest-source"],
+        event_type="정보 전달 계획",
+        result="정확전달",
+    )
+    quest = QuestRecord(
+        quest_id="quest-info-quest",
+        status="진행중",
+        objective={"evidence_requirements": [{
+            "event_type": "NPC 정보 전달 실행",
+            "related_entity_id": "plan-info-quest",
+            "minimum_count": 1,
+            "result_equals": "정확전달",
+            "actor_id": "npc-a",
+        }]},
+    )
+    participation = QuestParticipationRecord(
+        quest_id=quest.quest_id,
+        character_id="npc-a",
+        accepted_at_shijin=0,
+        status="진행중",
+    )
+    state = npc_state(
+        info=info,
+        npc_location="place-a",
+        player_location="place-a",
+    )
+    state = GameState.model_validate({
+        **state.model_dump(),
+        "information_transmission_plans": [plan.model_dump()],
+        "quests": [quest.model_dump()],
+        "quest_participations": [participation.model_dump()],
+        "events": [*state.events, plan_event.model_dump()],
+    })
+
+    generated = generate_npc_information_goals(state, current_shijin=0)
+    repeated = generate_npc_information_goals(generated, current_shijin=0)
+    assert len(generated.npc_goals) == 1
+    assert repeated.npc_goals == generated.npc_goals
+    assert generated.npc_goals[0].quest_id == quest.quest_id
+
+    planned = plan_npc_goal_schedules(generated, current_shijin=0)
+    schedule = next(item for item in planned.npc_schedules if item.action_type == "share_information")
+    assert schedule.quest_id == quest.quest_id
+    executed = run_due_npc_schedules(
+        planned,
+        current_shijin=0,
+        occurred_at="서기 900년 1월 1일 자시",
+        world_preconditions={},
+    )
+    assert executed.information_transmission_plans[0].status == "전달"
+    assert executed.quests[0].status == "완료"
+    assert executed.quest_participations[0].status == "완료"
+    event = next(item for item in executed.events if item.event_type == "NPC 정보 전달 실행")
+    assert event.quest_id == quest.quest_id
+    assert event.actor_id == "npc-a"
+
+
 def test_game_state_rejects_tampered_npc_travel_schedule_event():
     schedule = NpcScheduleRecord(
         schedule_id="schedule-travel-ledger",
