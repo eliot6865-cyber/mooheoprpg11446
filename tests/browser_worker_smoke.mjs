@@ -269,17 +269,17 @@ try {
   assert.equal(uiRestored.worldTick, result.worldTick, "Real UI changed the saved world tick during startup");
 
   // Verify that menu labels always open their own canonical panels, regardless of grouped DOM order.
-  await page.getByRole("button", { name: "지도·이동", exact: true }).click();
+  await page.locator("#panel-navigation").getByRole("button", { name: "지도·이동", exact: true }).click();
   await page.waitForFunction(() => document.querySelector("#panel-title")?.textContent === "지도·이동");
   assert.equal(await page.locator("#panel-number").textContent(), "PANEL 20 / 29");
   assert.equal(await page.locator("#player-travel-controls").isVisible(), true,
     "지도·이동 did not open the player travel controls");
-  await page.getByRole("button", { name: "종합 기록·통계", exact: true }).click();
+  await page.locator("#panel-navigation").getByRole("button", { name: "종합 기록·통계", exact: true }).click();
   await page.waitForFunction(() => document.querySelector("#panel-title")?.textContent === "종합 기록·통계");
   assert.equal(await page.locator("#panel-number").textContent(), "PANEL 28 / 29");
   assert.equal(await page.locator("#player-travel-controls").isVisible(), false,
     "Travel controls leaked into the chronicle panel");
-  await page.getByRole("button", { name: "인물 도감", exact: true }).click();
+  await page.locator("#panel-navigation").getByRole("button", { name: "인물 도감", exact: true }).click();
   await page.waitForFunction(() => document.querySelector("#panel-title")?.textContent === "인물 도감");
   const codexPortraitContainers = await page.locator(".readable-item-art[aria-label='인물 초상화']").count();
   const expectedCodexEntries = await page.evaluate(async () => (await window.localGameEngine.readPlayerView()).character_codex?.length || 0);
