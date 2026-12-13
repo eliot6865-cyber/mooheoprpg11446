@@ -342,16 +342,19 @@ class PlayerCombatActions:
                             for character in ([working_state.player] if working_state.player is not None else []) + working_state.npcs
                         }
                     ]
+                    opposing_characters = {
+                        character.character_id: character
+                        for character in ([working_state.player] if working_state.player is not None else []) + working_state.npcs
+                    }
                     living_opponents = [
                         participant_id for participant_id in opposing_ids
-                        if next(
-                            character for character in ([working_state.player] if working_state.player is not None else []) + working_state.npcs
-                            if character.character_id == participant_id
-                        ).hp is not None
-                        and next(
-                            character for character in ([working_state.player] if working_state.player is not None else []) + working_state.npcs
-                            if character.character_id == participant_id
-                        ).hp > 0
+                        if opposing_characters[participant_id].hp is not None
+                        and opposing_characters[participant_id].hp > 0
+                        and not any(
+                            (injury.get("incapacitated") if isinstance(injury, dict) else getattr(injury, "incapacitated", False)) is True
+                            and (injury.get("status") if isinstance(injury, dict) else getattr(injury, "status", None)) != "회복"
+                            for injury in opposing_characters[participant_id].injuries
+                        )
                     ]
                     if living_opponents:
                         route = min(
