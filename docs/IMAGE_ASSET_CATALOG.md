@@ -375,3 +375,27 @@
 - 아이템·무기 아이콘은 고유 디자인 수로만 기록하며, 다중 해상도 PNG·스프라이트 시트는 중복 계산하지 않는다.
 - 픽셀아트/벡터 아이콘 자료는 현대 디지털 페인팅 캐릭터·배경 목표 수량과 분리한다.
 - 무료 다운로드 가능 여부와 상업적 이용 권리는 원본 페이지의 안내를 기준으로 1차 기록했으며, 실제 다운로드 ZIP 내부 라이선스 파일을 확인하기 전에는 게임 적용 확정으로 표시하지 않는다.
+
+
+## AI 생성·AI 보조 현대 일러스트 후보 — 3차 수집분 (2026-12-14)
+
+| 분류 | 작품/팩 | 출처 | 명시 수량 | 가격·권리 요약 | 제작 방식·선별 |
+|---|---|---|---:|---|---|
+| 인물·초상 | 385 Free Fantasy Portraits (본문은 358 AI portraits로 명시) | https://warheaddnc.itch.io/385-fantasy-portraits | 358 고유 초상으로 소개 | Name-your-own-price, 개인·상업 이용 무료, 출처 불필요로 안내. 독립 에셋 재배포 제한은 다운로드 라이선스 확인 필요 | AI 생성, 512×768 PNG, 남녀·노년·다양한 종족/직업. 수량 표기가 제목 385와 설명 358로 달라 358로 보수 기록하고 실제 ZIP 파일 목록 검증 전 확보 수량으로 확정하지 않음. 서양 판타지 중심이라 동양풍 적합성은 개별 검토 |
+| 인물·초상 | Hero Avatar Portrait Pack — GCC Vol.1 AI | https://warheaddnc.itch.io/hero-avatar-portrait-pack-gcc-vol1 | 10 고유 캐릭터 × 5 변형 = 50 PNG | 무료, 상업 인디게임 사용 허용, 원본 그대로 재판매/재배포 금지, 출처 불필요 | AI 생성 초상. 변형 50파일을 고유 인물 50명으로 세지 않고 캐릭터 10명 + 표정/조명/복식 변형 40개로 분리 |
+| 무공·스킬 | 32 Free Fantasy Class Skill Icons | https://assetsmithy.itch.io/32-free-fantasy-class-skill-icons-rpg-hotbar-talent-spell-sampler | 고유 스킬 아이콘 32종, 5개 해상도 | 무료 샘플, 상업용 로열티 프리·출처 불필요 안내. 원본 파일 재배포 제한은 동봉 라이선스 확인 | AI 생성 후 Photoshop 수작업 보정·색상 교정·검수. 전투/방어/지원/패시브 스킬. 만화풍 아이콘이므로 무공 동작 원화가 아닌 UI 스킬 아이콘 후보 |
+| 무공·스킬 | Spell & Skill Icons — 46 Painterly Game Icons | https://steadykeel.itch.io/spell-skill-icons-v1 | 고유 아이콘 46종, 무료 샘플 7종 | Name-your-price. 상업 게임 사용 허용, 출처 불필요. 샘플/본편 동봉 라이선스 확인 필요 | Stable Diffusion XL 생성 후 선별·보정·일관성 검수. 불·얼음·번개·자연·성스러움·그림자·비전·버프/디버프. 페인터리 질감이지만 추상 마법 효과 중심이므로 무공 UI 참고용 |
+| 무공·생활기술 | 32 Medieval Skill & Profession Icons | https://itch.io/t/6912319/free-32-medieval-skill-profession-icons-combat-crafting-trade-royalty-free | 32종 | 무료 샘플, 상업용 로열티 프리·출처 불필요 안내. 다운로드 페이지와 동봉 라이선스 추가 확인 필요 | AI 생성 후 Photoshop 보정. 검격·기병·공성·대장장이·직조·농사·항해·교역·의술 등 '행동'을 나타내는 아이콘. 전통 무공 자세 도판과는 별도 UI/행동 아이콘 후보 |
+| 아이템·서책 | 32 Fantasy Spellbook & Scroll Icons | https://itch.io/t/7187498/free-32-fantasy-spellbook-scroll-icons-rarity-tiers-royalty-free | 32종 | 무료 샘플, 상업용 로열티 프리·출처 불필요 안내. 다운로드 페이지와 동봉 라이선스 확인 필요 | AI 생성 후 Photoshop 보정. 서책·두루마리 4개 계열 및 희귀도 표현. 무협 비급·서찰·문서 아이템 참고 후보 |
+| 아이템·전리품 | Dark Fantasy & Arcane RPG Loot Icons — 60 Item Pack | https://prologuefoundry.itch.io/dark-fantasy-arcane-rpg-loot-icons-60-item-pack | 본편 60종, 무료 샘플 15종 | 샘플 무료, 본편 유료. 상업용 라이선스는 동봉 파일 기준, 독립 에셋 재배포 금지 | AI 생성 후 여러 변형 중 선별·재생성·배경 제거·검수. 다크 판타지 아이템 아이콘. 무료 샘플 15종만 무지출 후보로 기록 |
+| 요괴·영물 | 100 Xianxia Fiends & Spirit Beasts Portraits | https://hoantdz.itch.io/100-xianxia-fiends-spirit-beasts-portraits-nether-demons-divine-creatures | 고유 존재 100종, 무료 샘플 8종 | 샘플 무료. 본편 유료. 상업 게임 사용·수정 허용, 원본 PNG/시트 단독 재배포 금지 | AI 생성 후 검수·크롭·리사이즈·프레이밍. 동양 판타지 요괴·영수·마물에 직접 적합. 무료 샘플 8종만 후보 수량에 반영 |
+| 인물·초상 | RPG Character Portraits Vol.1 — 36 Fantasy Portraits | https://younghokang.itch.io/rpg-character-portraits-vol1 | 본편 36명, 무료 데모 수량은 별도 확인 | 본편 $4.99 유료. 상업 이용·수정 허용, 이미지 파일 단독 재배포 및 AI 학습 금지 | Stable Diffusion XL 생성, ComfyUI, 배경 제거·개별 검수. 본편 구매 금지, 무료 데모만 확인 대상으로 보류 |
+
+### 3차 수집분의 수량 처리
+
+- 358 초상 팩은 제목(385)과 본문(358)이 불일치하므로 358을 임시 표기한다. 실제 파일 검증 전 확보 수량으로 확정하지 않는다.
+- 50개 초상 파일 중 실제 캐릭터는 10명이며 나머지는 동일 인물의 변형으로 별도 분리한다.
+- 스킬·직업 아이콘은 전통 무공 동작 원화 수량과 합산하지 않는다.
+- 동양풍 요괴·영수 샘플은 세계관 적합도가 높아 우선 검토하되 무료 샘플 8종만 확보 가능 후보로 기록한다.
+- 유료 본편은 다운로드/구매하지 않는다. 무료 데모나 무료 샘플에 포함된 범위만 검토한다.
+- 이 배치의 모든 후보는 실제 다운로드 파일과 동봉 LICENSE/README 확인 전까지 '권리 1차 안내 확인, 최종 적용 보류' 상태다.
