@@ -80,6 +80,8 @@
   const injuryTreatmentTarget = document.getElementById("injury-treatment-target");
   const injuryTreatmentCondition = document.getElementById("injury-treatment-condition");
   const injuryBeginTarget = document.getElementById("injury-begin-target");
+  const injuryCompleteTreatmentForm = document.getElementById("injury-complete-treatment-form");
+  const injuryCompleteTarget = document.getElementById("injury-complete-target");
   const injuryActionResult = document.getElementById("injury-action-result");
   const combatControls = document.getElementById("combat-controls");
   const trainingControls = document.getElementById("training-controls");
@@ -249,11 +251,13 @@
   }
 
   function populateInjuryTreatmentOptions() {
-    if (!injuryTreatmentTarget || !injuryTreatmentCondition || !injuryBeginTarget) return;
+    if (!injuryTreatmentTarget || !injuryTreatmentCondition || !injuryBeginTarget || !injuryCompleteTarget) return;
     const injuries = playerReadModel?.character_sheet?.condition?.injuries || [];
     const active = injuries.filter((injury) => injury && injury.injury_id && injury.status === "진행중");
+    const treating = injuries.filter((injury) => injury && injury.injury_id && injury.status === "치료중");
     const previousTarget = injuryTreatmentTarget.value;
     const previousBegin = injuryBeginTarget.value;
+    const previousComplete = injuryCompleteTarget.value;
     const makeOption = (value, label) => {
       const option = document.createElement("option");
       option.value = value;
@@ -262,6 +266,11 @@
     };
     injuryTreatmentTarget.replaceChildren(makeOption("", "진행 중인 부상 선택"));
     injuryBeginTarget.replaceChildren(makeOption("", "진행 중인 부상 선택"));
+    injuryCompleteTarget.replaceChildren(makeOption("", "치료 중인 부상 선택"));
+    treating.forEach((injury) => {
+      const label = `${injury.name || injury.injury_id} · ${injury.severity || "심각도 미상"}`;
+      injuryCompleteTarget.append(makeOption(injury.injury_id, label));
+    });
     active.forEach((injury) => {
       const label = `${injury.name || injury.injury_id} · ${injury.severity || "심각도 미상"}`;
       injuryTreatmentTarget.append(makeOption(injury.injury_id, label));
@@ -275,6 +284,9 @@
     }
     if ([...injuryBeginTarget.options].some((option) => option.value === previousBegin)) {
       injuryBeginTarget.value = previousBegin;
+    }
+    if ([...injuryCompleteTarget.options].some((option) => option.value === previousComplete)) {
+      injuryCompleteTarget.value = previousComplete;
     }
     populateSelectedInjuryConditions();
   }
@@ -662,6 +674,34 @@
       injuryActionResult.textContent = "치료가 시작되었습니다. 실제 회복량과 기간은 별도 정본 판정이 필요합니다.";
     } catch (error) {
       injuryActionResult.textContent = `치료 시작 실패: ${error.message}`;
+    } finally {
+      submit.disabled = false;
+    }
+  });
+
+  injuryCompleteTreatmentForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!injuryCompleteTreatmentForm.reportValidity() || !playerReadModel) return;
+    const injuryId = injuryCompleteTarget.value;
+    const expectedWorldTick = playerReadModel.dashboard.world_clock.tick;
+    injuryActionResult.textContent = "치료 경과 시간과 현지 의원의 진료 가능 여부를 확인하는 중...";
+    const submit = injuryCompleteTreatmentForm.querySelector("button[type='submit']");
+    submit.disabled = true;
+    try {
+      const response = await fetch("/api/v1/player/actions/injuries/complete-treatment", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ injury_id: injuryId, expected_world_tick: expectedWorldTick })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(typeof result.detail === "string" ? result.detail : JSON.stringify(result.detail));
+      playerReadModel = result.player;
+      populateInjuryTreatmentOptions();
+      renderPlayerPanel(currentPanelIndex);
+      injuryActionResult.textContent = "치료 완료 판정이 기록되었습니다. HP 회복이나 후유증 제거는 별도 효과로 자동 처리하지 않습니다.";
+    } catch (error) {
+      injuryActionResult.textContent = `치료 완료 실패: ${error.message}`;
     } finally {
       submit.disabled = false;
     }
