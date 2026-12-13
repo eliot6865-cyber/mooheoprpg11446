@@ -160,7 +160,7 @@ class PlayerInjuryActions:
                     condition,
                 ],
             }).model_dump()
-            updated_player = player.model_copy(update={"injuries": updated_injuries})
+            updated_player = healed_player.model_copy(update={"injuries": updated_injuries})
             return GameState.model_validate({
                 **state.model_dump(),
                 "player": updated_player.model_dump(),
@@ -234,6 +234,21 @@ class PlayerInjuryActions:
             if not doctors:
                 raise ValueError("no available medical NPC is present at the player's location")
             doctor = sorted(doctors, key=lambda npc: npc.character_id)[0]
+            hp_restore = effect.get("hp_restore", 0)
+            mp_restore = effect.get("mp_restore", 0)
+            for label, amount in (("hp_restore", hp_restore), ("mp_restore", mp_restore)):
+                if isinstance(amount, bool) or not isinstance(amount, int) or amount < 0:
+                    raise ValueError(f"treatment item {label} must be a non-negative integer")
+            if hp_restore and (player.hp is None or player.max_hp is None):
+                raise ValueError("player HP and max HP must be known to apply this treatment item")
+            if mp_restore and (player.mp is None or player.max_mp is None):
+                raise ValueError("player MP and max MP must be known to apply this treatment item")
+            actual_hp_restore = min(hp_restore, player.max_hp - player.hp) if hp_restore else 0
+            actual_mp_restore = min(mp_restore, player.max_mp - player.mp) if mp_restore else 0
+            healed_player = player.model_copy(update={
+                "hp": player.hp + actual_hp_restore if player.hp is not None else None,
+                "mp": player.mp + actual_mp_restore if player.mp is not None else None,
+            })
             event = EventRecord(
                 event_id=f"injury-treatment-item:{uuid4()}",
                 occurred_at=format_world_datetime(state.world_tick_shijin),
@@ -250,6 +265,8 @@ class PlayerInjuryActions:
                     "item_name": item.name,
                     "quantity_consumed": 1,
                     "treatment_condition": condition,
+                    "hp_restored": actual_hp_restore,
+                    "mp_restored": actual_mp_restore,
                 },
                 result=f"{doctor.name}이 {item.name}을 1개 사용하여 {condition} 시행",
                 witnesses=[player_id],
