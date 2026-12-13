@@ -239,6 +239,11 @@ try {
   }, uiRestored.worldTick, { timeout: 30_000 });
   const explicitlyAdvanced = await page.evaluate(() => window.localGameEngine.snapshot());
   assert.equal(explicitlyAdvanced.state.world_tick_shijin, uiRestored.worldTick + 1, "Explicit time action did not advance exactly one shijin");
+  const postAdvanceSave = await page.evaluate(async () => JSON.parse(await window.localGameEngine.exportSave()));
+  const missingItemWeights = postAdvanceSave.record.state.items
+    .filter(item => !Object.prototype.hasOwnProperty.call(item, "weight"))
+    .map(item => item.item_id);
+  assert.deepEqual(missingItemWeights, [], "Pyodide Worker dropped nullable canonical item weights from the save file");
   await page.close();
   await new Promise(resolve => setTimeout(resolve, 1_500));
   page = await browserContext.newPage();
