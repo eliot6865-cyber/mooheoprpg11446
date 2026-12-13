@@ -25,6 +25,23 @@ const fixturePath = path.resolve("dist/static", fixtureName);
 const projectSubpath = path.resolve("dist/mooheoprpg11446");
 const appSourceText = await readFile(path.resolve("app/static/app.js"), "utf8");
 const workerSourceText = await readFile(path.resolve("app/static/engine-worker.js"), "utf8");
+const gmAiClientText = await readFile(path.resolve("app/static/gm-ai-client.js"), "utf8");
+const gmAiConfigText = await readFile(path.resolve("app/static/gm-ai-config.js"), "utf8");
+if (!appSourceText.includes("window.WuxiaGmAI.turn") || !appSourceText.includes("자유 서술 · NPC 대화")) {
+  throw new Error("The in-game free-form AI GM conversation UI is not connected");
+}
+if (appSourceText.includes("engine_result: actionResult")) {
+  throw new Error("The GM handback must not expose raw engine action results or hidden GameState");
+}
+if (!appSourceText.includes("buildAiPublicState") || !appSourceText.includes("player_visible_state_after_action: playerReadModel")) {
+  throw new Error("The AI GM must receive only the player-facing read model");
+}
+if (!gmAiClientText.includes("/api/gm/turn") || !gmAiConfigText.includes("WUXIA_GM_AI_ENDPOINT")) {
+  throw new Error("The separate AI provider client or endpoint configuration is missing");
+}
+if (/api[_-]?key|bearer\\s+[A-Za-z0-9_-]{16,}/i.test(gmAiConfigText + gmAiClientText)) {
+  throw new Error("An AI credential must never be placed in browser configuration");
+}
 // Public Wikimedia Commons image lookup is an explicitly approved, optional client-side asset source; internal game state remains local-only.
 if (appSourceText.includes("/api/v1/") || appSourceText.includes("/auth/kakao/")) {
   throw new Error("Local player UI still contains a server API or account network dependency");
