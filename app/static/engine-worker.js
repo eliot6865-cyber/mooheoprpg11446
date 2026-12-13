@@ -159,7 +159,9 @@ def _local_dispatch(raw_request):
             weapon_affinity_roll=rolls["weapon_affinity_roll"],
             constitution_roll=rolls["constitution_roll"], yin_yang_roll=rolls["yin_yang_roll"],
         )
-        return preview_character_rolls(payload)
+        result = preview_character_rolls(payload)
+        result["roll_source"] = "browser_local_secure_random"
+        return result
 
     if action == "preview_character_creation_draft":
         state = _local_session.snapshot()
