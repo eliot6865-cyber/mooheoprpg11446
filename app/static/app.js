@@ -991,61 +991,39 @@
     }
   });
 
-  function wireCombatForm(formId, endpoint, resultLabel) {
-    const form = document.getElementById(formId);
-    if (!form) return;
+  function wireCombatForm(formId, action, resultLabel) {
+    const form = document.getElementById(formId); if (!form) return;
     form.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      if (!playerReadModel || !form.reportValidity()) return;
+      event.preventDefault(); if (!playerReadModel || !form.reportValidity()) return;
       const values = Object.fromEntries(new FormData(form).entries());
-      const payload = {
-        ...values,
-        expected_world_tick: playerReadModel.dashboard.world_clock.tick
-      };
+      const payload = { ...values, expected_world_tick: playerReadModel.dashboard.world_clock.tick };
       if (formId === "combat-start-form") {
-        const opponentIds = String(values.opponent_ids || "")
-          .split(",").map(value => value.trim()).filter(Boolean);
-        if (opponentIds.length) payload.opponent_ids = opponentIds;
-        else delete payload.opponent_ids;
+        const opponentIds = String(values.opponent_ids || "").split(",").map(value => value.trim()).filter(Boolean);
+        if (opponentIds.length) payload.opponent_ids = opponentIds; else delete payload.opponent_ids;
       }
       if (formId === "combat-response-form") {
-        for (const field of ["martial_art_id", "technique_id", "counter_martial_art_id", "counter_technique_id"]) {
-          if (!String(payload[field] || "").trim()) delete payload[field];
-        }
+        for (const field of ["martial_art_id", "technique_id", "counter_martial_art_id", "counter_technique_id"]) if (!String(payload[field] || "").trim()) delete payload[field];
       }
       const submit = form.querySelector("button[type='submit']");
-      const resultNode = document.getElementById("combat-action-result");
-      submit.disabled = true;
-      resultNode.textContent = `${resultLabel} 처리 중... 서버에서 전투 규칙과 자원을 검증합니다.`;
+      const resultNode = document.getElementById("combat-action-result"); submit.disabled = true;
+      resultNode.textContent = resultLabel + " 처리 중... 로컬 정본 엔진에서 전투 규칙과 자원을 검증합니다.";
       try {
-        const response = await fetch(endpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Accept: "application/json" },
-          credentials: "same-origin",
-          body: JSON.stringify(payload)
-        });
-        const result = await response.json();
-        if (!response.ok) throw new Error(typeof result.detail === "string" ? result.detail : JSON.stringify(result.detail));
+        const result = await window.localGameEngine.runAction(action, payload);
         playerReadModel = result.player;
-        resultNode.textContent = `${resultLabel} 완료. 전투 기록과 대기 응답을 갱신했습니다.`;
+        resultNode.textContent = resultLabel + " 완료. 전투 기록과 대기 응답을 갱신했습니다.";
         renderPlayerPanel(currentPanelIndex);
-      } catch (error) {
-        resultNode.textContent = `${resultLabel} 실패: ${error.message}`;
-      } finally {
-        submit.disabled = false;
-      }
+      } catch (error) { resultNode.textContent = resultLabel + " 실패: " + error.message; }
+      finally { submit.disabled = false; }
     });
   }
 
-  wireCombatForm("combat-start-form", "/api/v1/player/actions/combat/start", "전투 시작");
-  wireCombatForm("combat-attack-form", "/api/v1/player/actions/combat/attack", "플레이어 공격");
-  wireCombatForm("combat-defense-form", "/api/v1/player/actions/combat/activate-defense", "능동 방어");
-  wireCombatForm("combat-passive-defense-form", "/api/v1/player/actions/combat/activate-passive-defense", "수동 방어");
-  wireCombatForm("combat-npc-turn-form", "/api/v1/player/actions/combat/npc-turn", "NPC 행동");
-  wireCombatForm("combat-response-form", "/api/v1/player/actions/combat/respond", "피격 응답");
-  wireCombatForm("combat-status-recovery-form", "/api/v1/player/actions/combat/recover-status", "상태 회복");
-
-
+  wireCombatForm("combat-start-form", "combat_start", "전투 시작");
+  wireCombatForm("combat-attack-form", "combat_attack", "플레이어 공격");
+  wireCombatForm("combat-defense-form", "combat_activate_defense", "능동 방어");
+  wireCombatForm("combat-passive-defense-form", "combat_activate_passive_defense", "수동 방어");
+  wireCombatForm("combat-npc-turn-form", "combat_npc_turn", "NPC 행동");
+  wireCombatForm("combat-response-form", "combat_respond", "피격 응답");
+  wireCombatForm("combat-status-recovery-form", "combat_recover_status", "상태 회복");
   const trainingForm = document.getElementById("training-form");
   trainingForm.addEventListener("submit", async (event) => {
     event.preventDefault(); if (!playerReadModel || !trainingForm.reportValidity()) return;
