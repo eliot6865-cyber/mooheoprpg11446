@@ -383,12 +383,11 @@ def test_incapacitating_injury_prevents_combat_entry_and_player_action():
 
 
 def test_incapacitated_combatant_is_skipped_when_turn_advances():
-    state = combat_state()
-    additional_npc = fighter("npc-b", "丙")
-    state = GameState.model_validate({
-        **state.model_dump(),
-        "npcs": [state.npcs[0].model_dump(), additional_npc.model_dump()],
-    })
+    state = GameState(
+        player=fighter("player", "甲", arts=[attacking_art()]),
+        npcs=[fighter("npc-a", "乙"), fighter("npc-b", "丙")],
+        world_tick_shijin=1,
+    )
     state = start_combat_encounter(
         state,
         encounter_id="fight-1",
