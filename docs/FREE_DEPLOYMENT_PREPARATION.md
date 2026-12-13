@@ -115,3 +115,16 @@ docker run --rm \\
 - Northflank Sandbox는 월 $20 상당 리소스 한도와 always-on 서비스를 표기하지만, 공식 billing 문서는 리소스 생성 전에 결제 수단 등록을 요구하고 Sandbox를 production application에 사용하지 말라고 명시한다. 영속 디스크는 별도 과금 표에 있어 실제 저장 비용이 0원인지 사전 확인이 필요하다. 공식 근거: https://northflank.com/pricing 및 https://northflank.com/docs/v1/application/billing/pricing-on-northflank
 - 따라서 이 검토에서 사용자 조건을 모두 충족한다고 검증된 무료 영속 호스팅 후보는 확인되지 않았다. 유료 옵션·결제 수단 등록·무료 한도 초과 가능성을 가진 후보를 임의 선택하지 않는다. Oracle Cloud 등 카드/계정 검증과 지역별 용량 제한이 있는 무료 VM도 사용자의 0원 조건이 안전하게 보장되는지 확인 전에는 선택하지 않는다.
 - 다음 단계는 무료 영속 디스크가 실제로 0원이며 청구 전환 위험이 없는 공식 조건을 확인하는 것이다. 그렇지 않으면 호스팅은 베타 공개 차단 항목으로 남긴다. 도메인은 계속 사용자 선택 사항이다.
+
+## 2026-12-13 로컬 브라우저 게임의 무료 정적 호스팅 검토
+
+기본 플레이 구조가 기기 로컬 실행 및 IndexedDB 저장/세이브 파일 이전 방식으로 전환되므로, 서버·SQLite 영속 디스크를 운영하는 대신 게임 정적 파일만 전달하는 호스팅을 별도로 검토한다.
+
+- 현재 저장소는 공개 저장소다. GitHub 공식 문서상 GitHub Pages는 GitHub Free의 공개 저장소에서 사용할 수 있고, 프로젝트 사이트는 `https://<owner>.github.io/<repositoryname>` 형태의 하위 경로에 게시된다. 게시된 사이트는 공개 접근 가능하다.
+- 표준 GitHub Actions runner도 공개 저장소에서는 무료로 제공된다고 공식 문서에 안내되어 있다. 다만 사이트 게시 자체는 저장소 Pages 설정과 게시 workflow가 필요하다.
+- 근거: https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site, https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages
+- 정적 배포 산출물은 `python3 scripts/build_browser_engine.py` 후 `python3 scripts/build_static_site.py`로 `dist/index.html` 및 `dist/static/`에 생성한다. 원본 게임 소스와 기존 FastAPI 실행 경로는 변경하지 않는다.
+- 빌드 스크립트는 브라우저 HTML·Worker·엔진 manifest의 자산 주소를 상대 경로로 바꿔 GitHub Pages 프로젝트 하위 경로에서도 동작하도록 한다. CI 브라우저 검증은 산출물을 루트와 `/mooheop-mimic-beta/` 하위 경로에서 각각 실행한다.
+- 로컬 게임 저장은 브라우저 IndexedDB에 남고 세이브 파일 내보내기/가져오기로 기기 간 이전한다. 정적 호스트에 플레이 상태를 업로드하거나 서버 저장소를 두지 않는다.
+- 정적 빌드/하위 경로 브라우저 검증은 배포 적합성 확인이며, 실제 Pages 설정·공개 배포·사용자 도메인 선택을 수행했다는 뜻은 아니다. 사이트가 공개되므로 사용자가 공개 배포를 선택하기 전에는 게시하지 않는다.
+- 실제 iPhone Safari 기기 검증은 자동 Chromium 에뮬레이션으로 대체하지 않는다. 실제 기기 테스트는 배포 URL 또는 사용자가 직접 실행하는 정적 산출물이 준비된 뒤 별도 확인한다.
