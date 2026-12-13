@@ -722,7 +722,7 @@ remove manual details    const aiHistory = gmAiSession.history;
         executeButton.disabled = false;
       }
     });
-    bridge.append(heading, aiPanel);
+    bridge.append(heading, aiPanel, commandArea, executeButton, resultArea);
     helpPanelLinks.append(bridge);
   }
 
