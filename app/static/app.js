@@ -567,6 +567,39 @@
     injuryTreatmentCondition.disabled = conditions.length === 0;
   }
 
+  function renderGameDashboard() {
+    const dashboard = playerReadModel?.dashboard || {};
+    const identity = playerReadModel?.character_sheet?.identity || {};
+    const cultivation = playerReadModel?.character_sheet?.cultivation || {};
+    const stats = playerReadModel?.character_sheet?.growth?.core_stats || {};
+    const loc = identity.location;
+    const location = typeof loc === "string" ? loc : loc?.label || loc?.location_name || loc?.location_id || "위치 정보 없음";
+    const character = dashboard.character || {};
+    const make = (tag, cls, value) => { const el = document.createElement(tag); if (cls) el.className = cls; el.textContent = value == null || value === "" ? "—" : String(value); return el; };
+    playerDataContent.replaceChildren();
+    playerDataDescription.textContent = "현재 강호에서 확인된 주인공의 상태입니다. 실제 세계 시각과 게임 기록은 로컬 엔진의 정본 데이터를 따릅니다.";
+    const scene = make("section","game-scene","");
+    scene.append(make("p","game-scene-kicker","THE WORLD OF WUXIA"),make("h3","game-scene-title",location),make("p","game-scene-subtitle",dashboard.world_clock?.datetime || "시각 정보 없음"),make("p","game-scene-copy","당신의 강호 여정이 이곳에서 이어집니다. 아래 메뉴에서 주변을 살피고 다음 행동을 선택하세요."));
+    const hero = make("section","game-character-card","");
+    hero.append(make("div","game-character-name",identity.name || character.name || "이름 없는 협객"));
+    hero.append(make("p","game-character-meta",[identity.age != null ? identity.age+"세" : "",identity.faction || "",cultivation.realm || "",cultivation.realm_stage || ""].filter(Boolean).join(" · ")));
+    const resources = make("div","game-resource-grid","");
+    for (const [label,value,max] of [["기혈",cultivation.hp,cultivation.max_hp],["내력",cultivation.mp,cultivation.max_mp]]) {
+      const card=make("div","game-resource",""); card.append(make("span","game-resource-label",label),make("strong","game-resource-value",(value ?? "—")+(max != null ? " / "+max : ""))); resources.append(card);
+    }
+    hero.append(resources);
+    const abilities=make("section","game-info-card",""); abilities.append(make("h4","","기본 능력"));
+    const grid=make("div","game-stat-grid","");
+    for (const key of ["STR","AGI","STA","DUR","SENSE"]) { const item=make("div","game-stat",""); item.append(make("span","",key),make("strong","",stats[key] ?? "—")); grid.append(item); }
+    abilities.append(grid);
+    const summary=make("section","game-summary-grid","");
+    const currency=Number.isFinite(character.currency_wen) ? character.currency_wen.toLocaleString("ko-KR")+"문" : "—";
+    for (const [label,value] of [["은자",currency],["진행 중 임무",dashboard.quests?.active ?? 0],["보유 물품",dashboard.inventory?.held_item_quantity ?? 0],["휴대 중량",dashboard.encumbrance?.carried_weight_kg != null ? dashboard.encumbrance.carried_weight_kg+"kg" : "—"]]) { const item=make("div","game-summary-item",""); item.append(make("span","",label),make("strong","",value)); summary.append(item); }
+    const shortcuts=make("section","game-shortcuts",""); shortcuts.append(make("h4","","강호 둘러보기"));
+    for (const [label,index] of [["지도·이동",19],["대화·상호작용",15],["퀘스트·임무",13],["인벤토리",5],["무공",3],["인물 도감",6]]) { const button=make("button","game-shortcut",label); button.type="button"; button.addEventListener("click",()=>nav.querySelectorAll(".panel-link")[index]?.click()); shortcuts.append(button); }
+    playerDataContent.append(scene,hero,abilities,summary,shortcuts);
+  }
+
   function renderPlayerPanel(index) {
     if (!playerReadModel && index !== 16 && index !== 28) return;
     const entry = playerPanelData[index];
@@ -621,6 +654,7 @@
       playerDataPanel.hidden = false;
       return;
     }
+    if (index === 0) { playerDataTitle.textContent = "강호의 여정"; playerDataPanel.hidden = false; renderGameDashboard(); return; }
     if (index === 28) {
       playerDataTitle.textContent = panels[index][0];
       playerDataDescription.textContent = "전투·성장·무공·지도 분야별 바로가기를 제공합니다. 실제 기록과 규칙은 각 패널에서 확인합니다.";
@@ -710,6 +744,9 @@
   const description = document.getElementById("panel-description");
   const number = document.getElementById("panel-number");
   const breadcrumb = document.getElementById("breadcrumb-current");
+  const workspace = document.querySelector(".workspace");
+  const menuToggle = document.getElementById("menu-toggle");
+  menuToggle.addEventListener("click", () => { const closed = workspace.classList.toggle("menu-collapsed"); menuToggle.setAttribute("aria-expanded",String(!closed)); menuToggle.setAttribute("aria-label",closed?"게임 메뉴 열기":"게임 메뉴 닫기"); menuToggle.textContent = closed ? "☰ 메뉴 열기" : "☰ 메뉴 닫기"; });
   const connection = document.querySelector(".connection-state");
   const accountStatus = document.getElementById("account-status");
   const loginButton = document.getElementById("kakao-login");
