@@ -486,6 +486,62 @@ def test_player_character_sheet_detaches_all_nested_mutable_character_fields():
     assert state.player.status_conditions == [{"condition_id": "tired", "name": "피로"}]
 
 
+def test_player_reputation_and_crafting_panels_show_only_own_nonprivate_event_evidence():
+    state = base_state()
+    events = [
+        EventRecord(
+            event_id="player-fame",
+            occurred_at="서기 900년 1월 1일 자시",
+            related_entities=["player"],
+            actor_id="player",
+            event_type="명성 상승",
+            result="공적이 알려짐",
+            information_visibility="공개",
+        ),
+        EventRecord(
+            event_id="other-reputation",
+            occurred_at="서기 900년 1월 1일 자시",
+            related_entities=["npc"],
+            actor_id="npc",
+            event_type="평판 하락",
+            result="타인의 평판 변화",
+            information_visibility="공개",
+        ),
+        EventRecord(
+            event_id="private-wanted",
+            occurred_at="서기 900년 1월 1일 자시",
+            related_entities=["player"],
+            actor_id="player",
+            event_type="현상금 변경",
+            result="비공개 수배",
+            information_visibility="비공개",
+        ),
+        EventRecord(
+            event_id="player-research",
+            occurred_at="서기 900년 1월 1일 자시",
+            related_entities=["player", "material-a"],
+            actor_id="player",
+            event_type="연구 진행",
+            result="실험 기록",
+            information_visibility="공개",
+        ),
+        EventRecord(
+            event_id="other-crafting",
+            occurred_at="서기 900년 1월 1일 자시",
+            related_entities=["npc"],
+            actor_id="npc",
+            event_type="제작 완료",
+            result="타인의 제작",
+            information_visibility="공개",
+        ),
+    ]
+    state = GameState.model_validate({**state.model_dump(), "events": [item.model_dump() for item in events]})
+    view = get_player_read_model(state)
+
+    assert [item["event_id"] for item in view["reputation_history"]] == ["player-fame"]
+    assert [item["event_id"] for item in view["crafting_research_history"]] == ["player-research"]
+
+
 def test_player_chronicle_excludes_explicitly_private_events():
     state = base_state()
     state = GameState.model_validate({
