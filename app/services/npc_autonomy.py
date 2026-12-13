@@ -915,13 +915,43 @@ def generate_npc_information_goals(state: GameState, *, current_shijin: int) -> 
         if plan.status != "대기":
             continue
         goal_id = f"npc-auto:information:{plan.plan_id}"
-        if goal_id in existing_ids or any(
-            goal.npc_id == plan.sender_id
-            and goal.action_type == "share_information"
-            and goal.target_id == plan.plan_id
-            and goal.status in {"활성", "계획됨", "완료"}
-            for goal in goals
-        ):
+        existing_goal = next(
+            (
+                goal for goal in goals
+                if goal.npc_id == plan.sender_id
+                and goal.action_type == "share_information"
+                and goal.target_id == plan.plan_id
+                and goal.status in {"활성", "계획됨", "완료"}
+            ),
+            None,
+        )
+        if existing_goal is not None or goal_id in existing_ids:
+            if (
+                existing_goal is not None
+                and existing_goal.quest_id is None
+                and existing_goal.status in {"활성", "계획됨"}
+            ):
+                quest_id = _matching_npc_opportunity_quest_id(
+                    state,
+                    npc_id=plan.sender_id,
+                    related_entity_ids={plan.plan_id},
+                    action_type="share_information",
+                    expected_result_override=plan.mode,
+                )
+                if quest_id is not None:
+                    goals = [
+                        goal.model_copy(update={"quest_id": quest_id})
+                        if goal.goal_id == existing_goal.goal_id else goal
+                        for goal in goals
+                    ]
+                    schedules = [
+                        schedule.model_copy(update={"quest_id": quest_id})
+                        if schedule.goal_id == existing_goal.goal_id and schedule.status == "pending"
+                        else schedule
+                        for schedule in state.npc_schedules
+                    ]
+                    state = _replace_state(state, npc_goals=goals, npc_schedules=schedules)
+                    changed = True
             continue
         sender = next((npc for npc in state.npcs if npc.character_id == plan.sender_id), None)
         if sender is None or _npc_is_unable_to_act(state, sender):
