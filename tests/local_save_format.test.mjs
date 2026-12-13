@@ -54,3 +54,11 @@ test("local save export refuses external validation claims", async () => {
     /unsupported validation/
   );
 });
+
+test("local save checksum canonicalization matches JSON omission of undefined object fields", async () => {
+  const withOptionalUndefined = { ...record, optional_runtime_field: undefined };
+  const encoded = await encodeLocalSave(withOptionalUndefined, metadata);
+  const decoded = await decodeLocalSave(encoded, metadata);
+  assert.equal(Object.hasOwn(decoded, "optional_runtime_field"), false);
+  assert.deepEqual(decoded, record);
+});
