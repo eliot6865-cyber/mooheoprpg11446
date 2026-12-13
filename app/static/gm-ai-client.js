@@ -33,7 +33,9 @@
       throw new Error("AI GM 서버가 올바른 응답을 반환하지 않았습니다.");
     }
     if (!response.ok) {
-      throw new Error(typeof result.error === "string" ? result.error : "AI GM 요청에 실패했습니다.");
+      const error = new Error(typeof result.error === "string" ? result.error : "AI GM 요청에 실패했습니다.");
+      if (typeof result.code === "string") error.code = result.code;
+      throw error;
     }
     if (!result || typeof result.kind !== "string" || typeof result.narration !== "string") {
       throw new Error("AI GM 응답 형식이 올바르지 않습니다.");
