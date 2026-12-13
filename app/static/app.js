@@ -1216,14 +1216,27 @@
 
   const characterImageCache = new Map();
   const characterImagePrefix = "wuxia-rpg-character-image-v4:";
-  function scoreCharacterImage(page) {
-    const title = (String(page.title || "")+" "+String(page.tags || "")).toLowerCase(); let score = 0;
+  function scoreCharacterImage(page, person = {}) {
+    const title = (String(page.title || "")+" "+String(page.tags || "")).toLowerCase();
+    const gender = String(person?.gender || person?.sex || "");
+    const female = /여|female|woman/i.test(gender);
+    const male = /남|male|man/i.test(gender);
+    let score = 0;
     if (/illustration|painting|drawing|artwork|manhua|manga|comic|anime|woodblock|mural|scroll|portrait|print|concept.?art|character.?design|digital.?art|video.?game|game.?art/i.test(title)) score += 55;
-    if (/woman|female|lady|swordswoman|warrior|武女|女俠|女侠|仕女|美人|劍客|剑客/i.test(title)) score += 35;
+    if (/woman|female|lady|swordswoman|武女|女俠|女侠|仕女|美人/i.test(title)) score += female ? 45 : male ? -45 : 10;
+    if (/man|male|gentleman|swordsman|warrior|俠客|侠客|武者|劍客|剑客/i.test(title)) score += male ? 40 : female ? -40 : 10;
     if (/sword|sabre|martial|武術|武术|劍|剑|刀/i.test(title)) score += 25;
     if (/photograph|photography|photo|selfie|statue|sculpture|cosplay|modern|logo|screenshot|interface/i.test(title)) score -= 100;
-    const info = page.imageinfo?.[0] || {}; if (Math.max(Number(info.width || 0),Number(info.height || 0)) >= 900) score += 20;
-    if (Math.min(Number(info.width || 0),Number(info.height || 0)) < 350) score -= 35; return score;
+    const role = String(person?.role || person?.occupation || person?.identity || person?.title || person?.position || "").toLowerCase();
+    const faction = String(person?.sect || person?.faction || person?.clan || person?.organization || "").toLowerCase();
+    const weapon = String(person?.weapon || person?.preferred_weapon || person?.weapon_type || "").toLowerCase();
+    for (const term of [role, faction, weapon]) {
+      if (term.length >= 2 && title.includes(term)) score += 12;
+    }
+    const info = page.imageinfo?.[0] || {};
+    if (Math.max(Number(info.width || 0),Number(info.height || 0)) >= 900) score += 20;
+    if (Math.min(Number(info.width || 0),Number(info.height || 0)) < 350) score -= 35;
+    return score;
   }
   function reusableCommonsLicense(meta = {}) {
     const name = String(meta.LicenseShortName?.value || "").replace(/<[^>]*>/g,"").trim();
@@ -1316,8 +1329,8 @@
           [role,weapon,female?"Chinese woman":"Chinese man","traditional Chinese martial arts painting"].filter(Boolean).join(" "),
           female?"Chinese female warrior traditional costume portrait painting":"Chinese male warrior traditional costume portrait painting"
         ];
-        photo=await findOpenverseIllustration(queries.map(q=>q+" wuxia character illustration manhua game concept art"),scoreCharacterImage,35);
-        if (!photo) photo=await findCommonsIllustration(queries,scoreCharacterImage,20);
+        photo=await findOpenverseIllustration(queries.map(q=>q+" wuxia character illustration manhua game concept art"),page=>scoreCharacterImage(page,person),35);
+        if (!photo) photo=await findCommonsIllustration(queries,page=>scoreCharacterImage(page,person),20);
         if (!photo) throw new Error("No sufficiently relevant reusable character illustration");
         characterImageCache.set(key,photo); try { localStorage.setItem(key,JSON.stringify(photo)); } catch {}
       }
