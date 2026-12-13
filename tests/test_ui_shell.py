@@ -109,7 +109,7 @@ def test_game_art_search_uses_approved_wuxia_webtoon_directions():
     assert "CC BY-NC" not in script
     assert "CC BY-ND" not in script
     assert "wuxia-rpg-item-image-v8:" in script
-    assert "wuxia-rpg-character-image-v5:" in script
+    assert "wuxia-rpg-character-image-v6:" in script
     assert "wuxia-rpg-context-image-v8:" in script
 
 
@@ -414,3 +414,20 @@ def test_context_illustrations_match_their_canonical_game_panels():
     assert 'query+" illustrated Chinese wuxia scene background art"' in script
     assert 'query+" illustrated ancient Chinese village street comic background art"' not in script
     assert "wuxia-rpg-context-image-v8:" in script
+
+
+def test_character_portrait_gender_matching_does_not_confuse_female_with_male():
+    script = client.get("/static/app.js").text
+    assert r"/여성|여자|여인|\b(?:female|woman|girl)\b/i.test(gender)" in script
+    assert r"/남성|남자|남인|\b(?:male|man|boy)\b/i.test(gender)" in script
+    assert r"/\b(?:woman|female|lady|swordswoman)\b|武女|女俠|女侠|仕女|美人/i.test(title)" in script
+    assert r"/\b(?:man|male|gentleman|swordsman|warrior)\b|俠客|侠客|武者|劍客|剑客/i.test(title)" in script
+    assert "wuxia-rpg-character-image-v6:" in script
+
+
+def test_character_codex_keeps_collection_key_for_portrait_rendering():
+    script = client.get("/static/app.js").text
+    assert "function renderReadablePanel(value, rootKey = \\"\\")" in script
+    assert "playerDataContent.append(renderReadableValue(value, rootKey));" in script
+    assert "const isCharacterCollection = /character_codex|public_npc_profiles|npc_codex|character_profiles/i.test(key);" in script
+    assert "if (isCharacterCollection) void attachCharacterImage(art, item);" in script
