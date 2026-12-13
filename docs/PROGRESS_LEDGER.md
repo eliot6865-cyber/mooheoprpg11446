@@ -1012,3 +1012,12 @@
 - 검증: GitHub Actions run 49065551726, commit 3e37e46df051612064f4532101c7bf7bb702131d: **1,197 passed / 0 failed**; browser JavaScript syntax, Docker build, container startup 및 /health smoke test 통과.
 - 7단계 사건·퀘스트·보상 95→96%. 단계별 **100/95/95/90/99/99/96/76/90/67**, 동일 가중 전체 **90.7%**. 6단계는 NPC 성장·성격 기반 장기 목표가 남아 있어 99% 유지한다.
 - 외부 무료 영속 호스팅 선택/계정, 사용자 도메인, 실제 TLS·볼륨·백업/복원·외부 health 운영 검증은 여전히 사용자 결정 및 외부 환경이 필요하다. playable_beta=false 유지. PR #1 Draft + Open 유지; 병합/공개 배포하지 않는다.
+
+
+## 2026-12-13 NPC 실전 행동 기반 숙련·통찰 XP
+
+- NPC 공격 행동이 실제 전투 행동 원장에 확정되면 명중 여부와 무관하게 사용 무공 전체 숙련 1 XP, 사용 초식 숙련 1 XP, 실전 통찰 1 XP를 각각 반영한다. 플레이어 응답 대기 공격은 응답 후 실제 행동이 확정될 때 지급한다.
+- 성장 서비스의 기존 100 XP당 1성/점 규칙과 10성·100점 상한을 재사용한다. 숙련 별점/XP가 불완전하거나 상한에 도달한 트랙은 변경하지 않는다. 결정론적 NPC 성장 사건에 지급 근거를 기록하며 플레이어 성장에는 영향이 없다.
+- 검증: GitHub Actions run 49065836406, commit 9e6af27588f30e8449c598d5783a0683f5689f62: **1,198 passed / 0 failed**; browser JavaScript syntax, Docker build, container startup 및 /health smoke test 통과.
+- 4단계 능력치·성장·자원 **90→91%**. 단계별 **100/95/95/91/99/99/96/76/90/67**, 동일 가중 전체 **90.8%**. 6단계는 NPC 성격 기반 장기 목표·자율 수련 일정이 남아 있어 99% 유지한다.
+- 미완료 외부 경계: 0원 영속 호스팅 확정, 사용자의 호스팅/도메인 선택, 실제 TLS·볼륨·백업/복원·외부 health 운영 검증. playable_beta=false, PR #1 Draft + Open 유지.
