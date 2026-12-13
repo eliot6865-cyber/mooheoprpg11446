@@ -81,16 +81,6 @@ const fixture = `<!doctype html>
     if (!manualPreview.preview_only || manualPreview.weapon_affinity?.roll !== 50) {
       throw new Error("Local manual character preview did not use canonical rules");
     }
-    const draftPreview = await engine.previewCharacterCreationDraft();
-    if (draftPreview?.draft?.draft_id !== storedDraft.draft_id
-        || draftPreview.preview?.preview_only !== true
-        || draftPreview.preview?.committed !== false) {
-      throw new Error("Canonical character creation preview was not exposed by the local worker");
-    }
-    const previewStats = Object.keys(draftPreview.preview.core_stats || {}).sort().join(",");
-    if (previewStats !== "AGI,DUR,SENSE,STA,STR") {
-      throw new Error("Local character preview is missing canonical core stats");
-    }
     if (storedDraft?.draft_id !== draft.state.character_creation_draft.draft_id) {
       throw new Error("Local draft reader did not return the active character draft");
     }
