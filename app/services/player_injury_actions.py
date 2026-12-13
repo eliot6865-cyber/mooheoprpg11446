@@ -215,6 +215,19 @@ class PlayerInjuryActions:
                 raise ValueError("player must own or be authorized to use the treatment item")
             if _location_id(item.current_location) != location_id:
                 raise ValueError("treatment item must be at the player's current location")
+            if not item.acquisition_event_id:
+                raise ValueError("treatment item acquisition evidence is missing")
+            acquisition = next(
+                (event for event in state.events if event.event_id == item.acquisition_event_id),
+                None,
+            )
+            if (
+                acquisition is None
+                or acquisition.information_visibility == "비공개"
+                or item.item_id not in acquisition.related_entities
+                or (player_id not in acquisition.related_entities and player_id not in acquisition.witnesses)
+            ):
+                raise ValueError("treatment item acquisition evidence is invalid")
             effect = item.effect
             supported = effect.get("treatment_conditions") if isinstance(effect, dict) else None
             if not isinstance(supported, list) or condition not in supported:
