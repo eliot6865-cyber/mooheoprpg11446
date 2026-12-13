@@ -1194,3 +1194,11 @@
 - 초기 NPC 10명의 공개 프로필은 성격·장기 동기를 수치화할 근거가 충분하지 않아 임의로 채우지 않았다. 따라서 이번 작업은 해당 데이터가 명시된 NPC에 대한 기존 목표 선택 보완이며, 범용 장기 목표 생성 전체의 완료로 계산하지 않는다.
 - GitHub Actions Tests run 49123370552, commit 7a1ad7bfd715e99ec869b1f59f97780e51f38593: **1,225 passed / 0 failed**. Pyodide engine smoke, browser JavaScript syntax, Chromium Worker/IndexedDB/29개 UI·모바일·파일 이전 smoke, Docker build, container startup 및 /health smoke test 통과.
 - 진행률은 기존 감사값 **91.3%**를 유지한다. 이 하위 작업만으로 NPC 자율성 단계를 완료 처리하거나 전체 진행률을 임의 상향하지 않는다. playable_beta=false, PR #1 Draft + Open, 미병합 상태를 유지.
+
+
+## 2026-12-13 Python 테스트 구문 오류 수정 및 전체 CI 재검증
+
+- `tests/test_ui_shell.py`의 `renderReadablePanel(value, rootKey = "")` 계약 검사 문자열이 잘못 이스케이프되어 테스트 모듈 자체가 SyntaxError로 수집되지 않던 문제를 수정했다. 기대 문자열을 단일 인용 문자열로 작성해 Python 구문을 정상화했다.
+- 수정 커밋: `c98f8b1d5a2283d1bc8ce39dab9d6d112d52f8a9`.
+- GitHub Actions Tests run `49133559986`: **1,229 passed / 0 failed**. 정적 사이트 빌드, 브라우저 JavaScript 문법 검사, Pyodide 엔진 검사, 실제 Chromium Worker/IndexedDB 통합 검사, 의존성 설치, 배포 컨테이너 빌드 및 시작, `/health` smoke test, Python 전체 테스트가 모두 통과했다.
+- 이번 변경은 테스트 코드의 구문 오류 수정이며 게임 기능 완료 항목을 추가하지 않는다. 공식 진행률은 기존 **91.3%**를 유지한다. 실제 iOS Safari 기기 검증, 물리 기기 간 파일 이전, 구버전 정본 마이그레이션 및 장기 플레이 검증은 별도 미완료다. `playable_beta=false`, PR #1 Draft + Open, 미병합 상태를 유지한다.
