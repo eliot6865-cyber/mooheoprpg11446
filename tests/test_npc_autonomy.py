@@ -4,7 +4,7 @@ from typing import get_type_hints
 import pytest
 from pydantic import ValidationError
 
-from app.domain.models import CharacterRecord, CombatEncounterRecord, EventRecord, GameState, ItemRecord, QuestParticipationRecord, QuestRecord, RewardDefinitionRecord, TradeOfferRecord
+from app.domain.models import CharacterRecord, CombatEncounterRecord, EventRecord, GameState, ItemRecord, RelationshipRecord, QuestParticipationRecord, QuestRecord, RewardDefinitionRecord, TradeOfferRecord
 from app.domain.npc_models import (
     InformationRecord,
     InformationTransmissionPlanRecord,
@@ -35,6 +35,7 @@ from app.services.npc_autonomy import (
     generate_npc_quest_goals,
     generate_npc_trade_goals,
     generate_npc_message_goals,
+    generate_npc_hostility_encounters,
     create_npc_goal,
 )
 
@@ -4203,3 +4204,95 @@ def test_quest_linked_npc_travel_completes_only_after_arrival_evidence():
     assert arrival.result == "도착"
     assert arrived.quest_participations[0].status == "완료"
     assert next(item for item in arrived.quests if item.quest_id == quest.quest_id).status == "완료"
+
+
+
+def npc_hostility_state(*, hostility=85, grudge=10, location_a="inn", location_b="inn",
+                        source_event=True, visibility="공개"):
+    stats = {"STR": 20, "AGI": 20, "STA": 20, "DUR": 20, "SENSE": 20}
+    first = CharacterRecord(
+        character_id="npc-a", name="NPC A", realm="삼류", realm_stage="초입",
+        hp=100, max_hp=100, mp=50, max_mp=50, core_stats=stats,
+        location=location_a,
+    )
+    second = CharacterRecord(
+        character_id="npc-b", name="NPC B", realm="삼류", realm_stage="초입",
+        hp=100, max_hp=100, mp=50, max_mp=50, core_stats=stats,
+        location=location_b,
+    )
+    events = []
+    cause_id = "relationship-source"
+    if source_event:
+        events.append(EventRecord(
+            event_id=cause_id,
+            occurred_at="서기 900년 1월 1일 자시",
+            location="inn",
+            cause="NPC 간 관계 악화",
+            related_entities=["npc-a", "npc-b"],
+            event_type="관계 변화",
+            result="적대 심화",
+            information_visibility=visibility,
+        ))
+    relationship = RelationshipRecord(
+        subject_id="npc-a",
+        target_id="npc-b",
+        hostility=hostility,
+        grudge=grudge,
+        cause_event_id=cause_id,
+    )
+    return GameState(
+        npcs=[first, second],
+        relationships=[relationship],
+        events=events,
+        world_tick_shijin=5,
+    )
+
+
+def test_event_backed_high_npc_hostility_starts_npc_only_combat():
+    state = npc_hostility_state(hostility=80)
+    updated = generate_npc_hostility_encounters(
+        state, current_shijin=5, occurred_at="서기 900년 1월 1일 축시",
+    )
+    assert len(updated.combat_encounters) == 1
+    encounter = updated.combat_encounters[0]
+    assert encounter.participant_ids == ["npc-a", "npc-b"]
+    assert encounter.side_by_participant == {"npc-a": "공격측", "npc-b": "방어측"}
+    start_event = next(event for event in updated.events if event.event_id.endswith(":start"))
+    assert start_event.conditions["autonomous_hostility"]["relationship_event_id"] == "relationship-source"
+    assert start_event.conditions["autonomous_hostility"]["hostility_threshold"] == 80
+
+
+def test_npc_hostility_requires_threshold_and_public_linked_relationship_evidence():
+    below = generate_npc_hostility_encounters(
+        npc_hostility_state(hostility=79, grudge=89),
+        current_shijin=5, occurred_at="서기 900년 1월 1일 축시",
+    )
+    assert below.combat_encounters == []
+
+    private = generate_npc_hostility_encounters(
+        npc_hostility_state(visibility="비공개"),
+        current_shijin=5, occurred_at="서기 900년 1월 1일 축시",
+    )
+    assert private.combat_encounters == []
+
+    missing = generate_npc_hostility_encounters(
+        npc_hostility_state(source_event=False),
+        current_shijin=5, occurred_at="서기 900년 1월 1일 축시",
+    )
+    assert missing.combat_encounters == []
+
+
+def test_npc_hostility_does_not_start_combat_for_separated_or_incapacitated_npcs():
+    separated = generate_npc_hostility_encounters(
+        npc_hostility_state(location_b="other-place"),
+        current_shijin=5, occurred_at="서기 900년 1월 1일 축시",
+    )
+    assert separated.combat_encounters == []
+
+    state = npc_hostility_state()
+    npc = state.npcs[0].model_copy(update={"hp": 0})
+    incapacitated = state.model_copy(update={"npcs": [npc, state.npcs[1]]})
+    updated = generate_npc_hostility_encounters(
+        incapacitated, current_shijin=5, occurred_at="서기 900년 1월 1일 축시",
+    )
+    assert updated.combat_encounters == []
