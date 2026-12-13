@@ -88,8 +88,13 @@ function validateRequest(body) {
       || typeof body.engine_metadata.world_version !== "string"
       || typeof body.engine_metadata.rules_hash !== "string"
       || !/^sha256:[0-9a-f]{64}$/.test(body.engine_metadata.rules_hash)
-      || !Number.isSafeInteger(body.engine_metadata.expected_world_tick)) {
+      || !Number.isSafeInteger(body.engine_metadata.expected_world_tick)
+      || body.engine_metadata.expected_world_tick < 0) {
     return "엔진 버전과 현재 세계 시각 정보가 올바르지 않습니다.";
+  }
+  const projectedTick = body.player_visible_state.dashboard?.world_clock?.tick;
+  if (projectedTick !== body.engine_metadata.expected_world_tick) {
+    return "플레이어 공개 상태와 엔진 세계 시각이 일치하지 않습니다.";
   }
   if (!isObject(body.command_contract) || !isObject(body.command_contract.action_payload_schemas)) {
     return "기존 엔진 행동 계약이 필요합니다.";
