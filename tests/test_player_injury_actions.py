@@ -248,3 +248,47 @@ def test_treatment_item_does_not_infer_healing_and_rejects_invalid_restore_value
             "injury-leg-1", "지혈 처치", "hemostatic-herb", expected_world_tick=0,
         )
     assert invalid.snapshot().items[0].quantity == 1
+
+
+
+def test_treatment_item_removes_only_explicitly_declared_matching_complication():
+    session = session_with_treatment_item(
+        effect={
+            "treatment_conditions": ["지혈 처치"],
+            "removes_complications": ["출혈"],
+        },
+    )
+    updated = PlayerInjuryActions(session).use_treatment_item(
+        "injury-leg-1", "지혈 처치", "hemostatic-herb", expected_world_tick=0,
+    )
+    injury = updated.player.injuries[0]
+    assert injury["effects"]["complication"] is None
+    assert updated.events[-1].conditions["complication_removed"] == "출혈"
+    assert updated.items == []
+
+
+def test_treatment_item_cannot_remove_unmatched_or_invalid_complication():
+    mismatch = session_with_treatment_item(
+        effect={
+            "treatment_conditions": ["지혈 처치"],
+            "removes_complications": ["내상"],
+        },
+    )
+    with pytest.raises(ValueError, match="does not explicitly treat"):
+        PlayerInjuryActions(mismatch).use_treatment_item(
+            "injury-leg-1", "지혈 처치", "hemostatic-herb", expected_world_tick=0,
+        )
+    assert mismatch.snapshot().items[0].quantity == 1
+    assert mismatch.snapshot().player.injuries[0]["effects"]["complication"] == "출혈"
+
+    invalid = session_with_treatment_item(
+        effect={
+            "treatment_conditions": ["지혈 처치"],
+            "removes_complications": ["골절"],
+        },
+    )
+    with pytest.raises(ValueError, match="metadata is invalid"):
+        PlayerInjuryActions(invalid).use_treatment_item(
+            "injury-leg-1", "지혈 처치", "hemostatic-herb", expected_world_tick=0,
+        )
+    assert invalid.snapshot().items[0].quantity == 1
