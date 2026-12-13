@@ -108,6 +108,9 @@ def test_game_art_search_uses_approved_wuxia_webtoon_directions():
     assert "license_type:\"commercial\"" in script
     assert "CC BY-NC" not in script
     assert "CC BY-ND" not in script
+    assert "wuxia-rpg-item-image-v8:" in script
+    assert "wuxia-rpg-character-image-v5:" in script
+    assert "wuxia-rpg-context-image-v7:" in script
 
 
 def test_ui_exposes_server_loaded_starting_background_selector():
