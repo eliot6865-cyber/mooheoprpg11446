@@ -46,3 +46,33 @@
 
 - 수묵 산수 및 역사적 무공 삽화 후보는 확보했지만, 현대 애니메이션/게임 콘셉트 아트 수준의 여성·남성 NPC 초상화는 상업적/게임 내 재사용이 명확히 허용된 개별 원본을 아직 충분히 확보하지 못했다.
 - 그러므로 현재 단계에서 NPC 초상화를 억지로 역사 회화나 무관한 사진으로 대체하지 않는다. Openverse/Wikimedia 검색 결과 중 인물 정체성과 권리가 함께 확인되는 자료만 추가한다.
+
+
+## 확장 수집 후보 — 1차 추가분 (적합도별 보류 포함)
+
+아래 자료는 기존 13개와 중복되지 않는 추가 검색 결과다. 사용자의 수량 목표에 맞춰 시각 기준에 덜 맞는 자료도 별도 하위 등급으로 축적하되, 권리 상태가 확인되지 않은 자료는 게임 적용 자산으로 취급하지 않는다. 역사화·박물관 유물 사진·복수 무기 도해는 우선순위가 낮은 보충 후보이며, 현대 웹툰풍 NPC/단독 무기 이미지와 섞어 자동 배정하지 않는다.
+
+| 임시 분류 | 작품 | 출처 | 확인된 권리 상태 | 적합도·처리 |
+|---|---|---|---|---|
+| 여성 인물 보충 | Portrait of a Qing Court Lady | https://commons.wikimedia.org/wiki/File:Portrait_of_a_Qing_Court_Lady.jpg | Public Domain Mark 1.0, 2D 역사화 재현 | 고전 궁중 여성 초상. 현대 NPC 외형 기준과 다르므로 보충 후보 |
+| 여성 인물 보충 | Portrait of Consort Qian (謙妃) | https://commons.wikimedia.org/wiki/File:Portrait_of_Consort_Qian_%28%E8%AC%99%E5%A6%83%29.jpg | Public domain, 청대 궁중화 | 역사 인물화. 현대 웹툰풍이 아니므로 참고용 |
+| 여성 인물/군중 장면 | Court Ladies of the Tang | https://commons.wikimedia.org/wiki/File:Court_Ladies_of_the_Tang.jpg | Public domain, 당대 무덤 벽화의 재현 | 여러 인물이 함께 있는 벽화. 개별 NPC 고정 초상화에는 부적합 |
+| 남성 인물 보충 | Chinese swordsman (1844) | https://commons.wikimedia.org/wiki/File:Chinese_swordsman.png | Public domain, 1844년 출판 삽화 | 단독 무사 삽화이나 오래된 판화풍·낮은 해상도. 보충 후보 |
+| 남성/무림 장면 | 彩绘水浒传 秦明 | https://commons.wikimedia.org/wiki/File:%E5%BD%A9%E7%BB%98%E6%B0%B4%E6%B5%92%E4%BC%A0_%E7%A7%A6%E6%98%8E.jpg | 중국 저작권 만료에 따른 Public domain 표시 | 수호전 인물 삽화. 고전 채색화로 분류, 캐릭터 동일성 검증 전 적용 금지 |
+| 장소·생활 장면 | Sketch showing a street scene in front of a tea house (LCCN2011660772) | https://commons.wikimedia.org/wiki/File:Sketch_showing_a_street_scene_in_front_of_a_tea_house%2C_with_a_barber_at_right%2C_two_pigs_asleep_in_the_street%2C_and_men_entering_the_tea_house_on_the_left%3B_includes_Chinese_language_characters_LCCN2011660772.jpg | Public domain 표시, Library of Congress 소장 1850년경 그림 | 찻집·이발소·거리 생활 묘사. 장면 참고용 |
+| 장소·마을 | Street of a Chinese village | https://commons.wikimedia.org/wiki/File:Street_of_a_Chinese_village.jpg | CC BY-SA (저작자 Stougard) | 현대 촬영 사진. 사용자 선호 스타일과 다르므로 최하위 보충 후보, 사진임을 명시 |
+| 무기·창 | Spear, Chinese (MET 36.25.2061) | https://commons.wikimedia.org/wiki/File:Spear_MET_36.25.2061_003feb2015.jpg | 메트로폴리탄 미술관 소장품 이미지, 개별 Commons 파일 조건 재확인 필요 | 유물 실물 사진. 무기 단독 형태 참고용, 라이선스 재확인 전 적용 금지 |
+| 무기·검 | 越王勾践剑 (Sword of Goujian) | https://commons.wikimedia.org/wiki/File:%E8%B6%8A%E7%8E%8B%E5%8B%BE%E8%B7%B5%E5%89%91.png | CC BY-SA 4.0 | 단일 검 유물 사진. 사진형 보충 후보, 저작자·출처·동일조건변경허락 표시 필요 |
+| 무기·복수 창 도해 | 六種明代實用槍 (Six kinds of Ming spears) | https://commons.wikimedia.org/wiki/File:%E5%85%AD%E7%A8%AE%E6%98%8E%E4%BB%A3%E5%AF%A6%E7%94%A8%E6%A7%8D.png | Public domain, 《武備志》(1621) 수록 고전 도해 | 한 이미지에 여러 창이 있어 단독 무기 기준 미달. 분리·편집 권한과 품질을 검토하기 전에는 적용하지 않음 |
+| 무공·연속 동작 | Chinese martial arts form: Blue-Green Dragon Reaches Out (Wellcome L0039804) | https://commons.wikimedia.org/wiki/File:Chinese_martial_arts_form%3B_Blue-Green_Dragon_Reaches_Out_Wellcome_L0039804.jpg | Wellcome Collection, CC BY 4.0 | 전통 무예 목판 도해. 저작자/크레딧 라인과 라이선스 조건 확인 후 사용 |
+| 무공·연속 동작 | Chinese martial arts form: Wagging the tail (Wellcome L0039807) | https://commons.wikimedia.org/wiki/File:Chinese_martial_arts_form%3B_Wagging_the_tail_Wellcome_L0039807.jpg | Wellcome Collection, CC BY 4.0 | 전통 무예 도해. 크레딧 표기 후 보충 가능 |
+
+### 수량 집계 기준
+
+- 목표 상한: 각 자산 분류별 최대 500개. 500개를 채우기 위한 중복·유사 파일의 무분별한 복제는 수량으로 세지 않는다.
+- 집계는 검색 결과 수가 아니라 개별 원본 페이지, 고유 파일, 라이선스 정보가 식별되는 후보 기준으로 한다.
+- A등급: 승인된 웹툰/게임 원화 중간 스타일과 용도에 부합하고 권리까지 확인된 후보.
+- B등급: 권리는 확인됐으나 화풍·구도·해상도 등 일부 기준이 미달하는 역사 삽화·도해.
+- C등급: 사진·복수 대상·낮은 해상도 등 시각 기준에서 크게 벗어나지만, 권리와 출처가 확인되어 예비 참고 자료로만 보관하는 후보.
+- 권리 확인이 불가능하거나 비상업적 이용만 허용되는 자료는 A/B/C 어느 등급에도 포함하지 않으며 게임 자산으로 사용하지 않는다.
+- 이 목록에 등록되었다는 사실만으로 실제 게임 적용이 승인된 것은 아니다.
