@@ -1353,7 +1353,8 @@
     } catch { container.replaceChildren();container.classList.add("image-unavailable");container.setAttribute("aria-hidden","true"); }
   }
   const sceneImageCache = new Map();
-  const sceneImageStoragePrefix = "wuxia-rpg-context-image-v7:";
+  // Bump cache because prior versions mapped several panels to unrelated scenes.
+  const sceneImageStoragePrefix = "wuxia-rpg-context-image-v8:";
   let sceneImageRequest = 0;
   function getSceneImageCacheKey(index) {
     const identity = playerReadModel?.character_sheet?.identity || {};
@@ -1391,41 +1392,38 @@
     if (!playerReadModel || playerGameEnded) return;
     const location = playerReadModel.character_sheet?.identity?.location;
     const locationName = typeof location === "string" ? location : location?.label || location?.location_name || "";
-    const imageTopics = [
-      "Chinese wuxia webtoon game background art lively ancient village street wooden shops market illustration",
-      "Chinese martial arts manhua webtoon scene background hand painted 2D game art",
-      "Chinese ancient town environment concept art illustrated wooden architecture market street",
-      "Chinese wuxia webtoon mountain village background illustration ancient China",
-      "Chinese wuxia martial arts master training scene hand drawn comic background",
-      "Chinese traditional medicine shop herbs apothecary webtoon background illustration",
-      "Chinese wuxia sword training courtyard hand drawn manhua background",
-      "Chinese wuxia weapon workshop illustrated game concept art",
-      "ancient Chinese jianghu market herbal goods webtoon background art",
-      "Chinese wuxia scholar study room illustrated character environment",
-      "Chinese ancient martial arts manual illustrated scroll book art",
-      "traditional Chinese weapons workshop manhua background illustration",
-      "Chinese wuxia mountain scenery 2D game background illustration",
-      "ancient Chinese jianghu tea house friendship webtoon background",
-      "Chinese wuxia duel scene hand drawn manhua panel",
-      "ancient Chinese martial clan ancestral hall illustrated background",
-      "ancient Chinese jianghu mission notice illustrated prop",
-      "ancient Chinese wuxia city panorama 2D game background art",
-      "traditional Chinese tea house interior webtoon background illustration",
-      "ancient Chinese archive library bamboo books illustrated background",
-      "Chinese wuxia cultivation meditation mountain temple webtoon background",
-      "ancient Chinese jianghu market street lively daily life game background",
-      "Chinese wuxia mountain pass travel road 2D illustrated background",
-      "ancient Chinese martial arts wanted notice illustrated paper prop",
-      "traditional Chinese courtyard daily life webtoon background art",
-      "ancient Chinese battle strategy map hand drawn wuxia illustration",
-      "traditional Chinese blacksmith workshop sword forging manhua background",
-      "Chinese wuxia divination observatory mountain illustrated background",
-      "ancient Chinese hidden mountain temple secret realm webtoon background",
-      "ancient Chinese letter calligraphy wax seal illustrated prop",
-      "ancient Chinese family genealogy ancestral scroll illustrated prop",
-      "ancient Chinese hand drawn wuxia map scroll illustration"
-    ];
-    const query = [imageTopics[index] || "Chinese wuxia webtoon 2D illustrated game background", locationName].filter(Boolean).join(" ");
+    // The 29 panels are not interchangeable scenes. Only panels with a useful
+    // visual context receive a background; metadata-only panels stay uncluttered.
+    const imageTopics = {
+      0: "Chinese wuxia webtoon game background art lively ancient village street wooden shops market illustration",
+      2: "Chinese wuxia illustrated traditional medicine clinic apothecary interior herbal treatment room 2D manhua background",
+      3: "Chinese martial arts manual hand drawn illustrated sequence diagram traditional wuxia technique training courtyard",
+      4: "Chinese wuxia weapons workshop illustrated game environment racks of swords armor and traditional equipment",
+      5: "Chinese wuxia inventory still life illustrated table with medicine pills herbs scrolls jade tokens and travel supplies",
+      6: "Chinese wuxia manhua lively ancient Chinese street with distinct adult NPCs merchants travelers and martial artists",
+      7: "Chinese martial arts manual hand drawn illustrated sequence diagram traditional wuxia techniques and forms",
+      8: "Chinese wuxia equipment display traditional sword saber spear armor robes and crafted gear illustration",
+      9: "Chinese wuxia mountain village regional environment concept art ancient China river valley and settlement",
+      10: "Chinese wuxia webtoon quiet tea house meeting two people across a wooden table illustrated scene",
+      11: "Chinese wuxia duel scene hand drawn manhua panel traditional martial artists in combat",
+      12: "ancient Chinese martial clan ancestral hall illustrated background sect courtyard banners and gate",
+      13: "ancient Chinese jianghu mission notice board public quest postings wooden inn wall illustration",
+      14: "ancient Chinese jianghu market street lively daily life game background merchants stalls and travelers",
+      15: "traditional Chinese tea house interior webtoon background illustration warm NPC conversation setting",
+      17: "Chinese wuxia cultivation training courtyard martial artist practicing forms under trees illustrated 2D background",
+      18: "ancient Chinese jianghu market street lively daily life game background busy merchants bargaining",
+      19: "Chinese wuxia mountain pass travel road 2D illustrated background winding path bridge and distant inn",
+      20: "ancient Chinese martial arts wanted notice illustrated paper public proclamation on town wall",
+      21: "traditional Chinese courtyard daily life webtoon background art household activity and daily schedule",
+      22: "Chinese wuxia battle preparation tactical scene martial artists facing opponents in mountain pass 2D illustration",
+      23: "traditional Chinese blacksmith workshop sword forging manhua background glowing forge and tools",
+      24: "Chinese antique appraisal room illustrated table with jade artifact porcelain scroll and magnifying loupe",
+      25: "Chinese wuxia hidden mountain temple secret realm cave entrance misty cliffs illustrated background",
+      26: "ancient Chinese letter calligraphy wax seal correspondence desk inkstone and bamboo slips illustrated scene"
+    };
+    const topic = imageTopics[index];
+    if (!topic) return;
+    const query = [topic, locationName].filter(Boolean).join(" ");
     const cacheKey = getSceneImageCacheKey(index);
     try {
       let photo = sceneImageCache.get(cacheKey) || readStoredSceneImage(cacheKey);
