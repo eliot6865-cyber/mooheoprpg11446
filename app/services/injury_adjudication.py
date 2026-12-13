@@ -169,6 +169,7 @@ def calculate_status_effects(character: CharacterRecord) -> dict[str, object]:
     stat_penalties: dict[str, int] = {}
     ap_cost_increase = 0
     mp_cost_percent = 0
+    qi_circulation_blocked = False
     for raw in character.status_conditions:
         raw_id = raw.get("condition_id") if isinstance(raw, dict) else getattr(raw, "condition_id", None)
         if raw_id is None:
@@ -190,10 +191,15 @@ def calculate_status_effects(character: CharacterRecord) -> dict[str, object]:
             raise ValueError("status MP cost percent must be from 0 to 200")
         ap_cost_increase += ap_value
         mp_cost_percent += mp_value
+        blocked = effects.get("qi_circulation_blocked", False)
+        if not isinstance(blocked, bool):
+            raise ValueError("qi circulation blocked status must be boolean")
+        qi_circulation_blocked = qi_circulation_blocked or blocked
     return {
         "stat_penalties": stat_penalties,
         "ap_cost_increase": ap_cost_increase,
         "mp_cost_percent": min(200, mp_cost_percent),
+        "qi_circulation_blocked": qi_circulation_blocked,
     }
 
 
