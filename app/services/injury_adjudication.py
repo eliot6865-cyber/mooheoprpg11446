@@ -37,7 +37,7 @@ def _severity(damage_percent: int, critical: bool) -> str:
     return _SEVERITIES[index]
 
 
-def _complication_effects(
+def complication_effects_for_injury(
     body_part: str,
     severity: str,
     *,
@@ -144,7 +144,7 @@ def adjudicate_combat_injury(
         "왼다리": "AGI",
         "오른다리": "AGI",
     }[body_part]
-    complication, hp_per_shijin = _complication_effects(
+    complication, hp_per_shijin = complication_effects_for_injury(
         body_part,
         severity,
         has_known_vitals=character.hp is not None and character.max_hp is not None,
