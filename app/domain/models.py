@@ -506,6 +506,7 @@ class CombatEncounterRecord(CanonicalModel):
     winner_side_id: str | None = None
     combat_groups: list[CombatGroupRecord] = Field(default_factory=list)
     active_defenses: dict[str, dict[str, Any]] = Field(default_factory=dict)
+    passive_defenses: dict[str, dict[str, Any]] = Field(default_factory=dict)
     pending_attack: PendingCombatAttackRecord | None = None
 
     @model_validator(mode="after")
@@ -563,6 +564,13 @@ class CombatEncounterRecord(CanonicalModel):
                 raise ValueError("pending attack participants must belong to the encounter")
         if not set(self.active_defenses).issubset(participants):
             raise ValueError("active defenses must belong to encounter participants")
+        if not set(self.passive_defenses).issubset(participants):
+            raise ValueError("passive defenses must belong to encounter participants")
+        for defense in self.passive_defenses.values():
+            if not isinstance(defense, dict):
+                raise ValueError("passive defense state must be an object")
+            if not isinstance(defense.get("martial_art_id"), str) or not isinstance(defense.get("technique_id"), str):
+                raise ValueError("passive defense must identify its martial art and technique")
         for defense in self.active_defenses.values():
             if not isinstance(defense, dict):
                 raise ValueError("active defense state must be an object")
