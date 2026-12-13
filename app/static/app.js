@@ -1923,8 +1923,8 @@
       }
     } catch (error) {
       if (error.archiveKey) {
-        campaignSaveImportResult.textContent = "정본 규칙·세계 데이터 버전이 달라 복원하지 않았습니다. 기존 캠페인은 그대로 유지했고, 가져온 원본은 이 기기에 보관했습니다. 아래 보관본 내보내기로 백업할 수 있습니다.";
         await refreshCampaignSaveArchives();
+        campaignSaveImportResult.textContent = "정본 규칙·세계 데이터 버전이 달라 복원하지 않았습니다. 기존 캠페인은 그대로 유지했고, 가져온 원본은 이 기기에 보관했습니다. 아래 보관본 내보내기로 백업할 수 있습니다.";
       } else {
         campaignSaveImportResult.textContent = "가져오기 실패: " + error.message;
       }
