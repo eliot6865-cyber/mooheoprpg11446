@@ -1144,6 +1144,8 @@
 
   function renderPlayerPanel(index) {
     if (!playerReadModel && index !== 16 && index !== 28) return;
+    playerDataPanel.classList.toggle("game-dashboard-panel", index === 0);
+    playerDataContent.classList.toggle("game-dashboard", index === 0);
     void renderContextImage(index);
     const entry = playerPanelData[index];
     if (advanceWorldTimeButton) advanceWorldTimeButton.disabled = false;
