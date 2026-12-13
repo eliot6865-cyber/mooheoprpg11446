@@ -191,6 +191,21 @@ class PlayerInjuryActions:
                 for item in state.combat_encounters
             ):
                 raise ValueError("player cannot begin treatment during active combat")
+            location_id = _location_id(state.player.location)
+            if not location_id:
+                raise ValueError("player must have a known location for medical treatment")
+            available_doctor = any(
+                _location_id(npc.location) == location_id
+                and any(term in _occupation_text(npc.occupation) for term in _MEDICAL_OCCUPATION_TERMS)
+                and not (isinstance(npc.hp, int) and npc.hp <= 0)
+                and not (isinstance(npc.life_status, str) and npc.life_status in {"사망", "사망 확정"})
+                and not _has_active_incapacitating_injury(npc)
+                and not any(travel.npc_id == npc.character_id and travel.status == "이동중" for travel in state.npc_travels)
+                and not any(encounter.status == "진행중" and npc.character_id in encounter.participant_ids for encounter in state.combat_encounters)
+                for npc in state.npcs
+            )
+            if not available_doctor:
+                raise ValueError("no available medical NPC is present at the player's location")
             return begin_injury_treatment(
                 state,
                 character_id=player_id,
