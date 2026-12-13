@@ -7,7 +7,7 @@ from app.domain.calendar import (
     format_world_datetime,
     shijin_for_hour,
 )
-from app.domain.models import EventRecord, GameState
+from app.domain.models import EventRecord, GameState, InjuryRecord
 from app.services.npc_autonomy import advance_world_time
 
 
@@ -151,6 +151,75 @@ def _advance_shijin_status_durations(state: GameState, *, first_tick: int, last_
     })
 
 
+def _advance_shijin_injury_effects(state: GameState, *, first_tick: int, last_tick: int) -> GameState:
+    """Apply only explicitly declared per-shijin HP/MP effects of active injuries."""
+    if first_tick > last_tick:
+        return state
+    player = state.player
+    npcs = list(state.npcs)
+    events = list(state.events)
+    characters = ([player] if player is not None else []) + npcs
+    replacements = {}
+    for original in characters:
+        character = original
+        for raw_injury in original.injuries:
+            injury = InjuryRecord.model_validate(raw_injury)
+            if injury.status not in {"진행중", "치료중", "영구"}:
+                continue
+            effects = injury.effects
+            hp_delta = effects.get("hp_per_shijin", 0)
+            mp_delta = effects.get("mp_per_shijin", 0)
+            for label, value in (("hp_per_shijin", hp_delta), ("mp_per_shijin", mp_delta)):
+                if isinstance(value, bool) or not isinstance(value, int) or value > 0:
+                    raise ValueError(f"injury {label} must be a non-positive integer")
+            if hp_delta == 0 and mp_delta == 0:
+                continue
+            for tick in range(first_tick, last_tick + 1):
+                before_hp, before_mp = character.hp, character.mp
+                update = {}
+                if hp_delta:
+                    if character.hp is None or character.max_hp is None:
+                        raise ValueError("an explicit injury HP effect requires known current and maximum HP")
+                    update["hp"] = max(0, min(character.max_hp, character.hp + hp_delta))
+                if mp_delta:
+                    if character.mp is None or character.max_mp is None:
+                        raise ValueError("an explicit injury MP effect requires known current and maximum MP")
+                    update["mp"] = max(0, min(character.max_mp, character.mp + mp_delta))
+                if update:
+                    character = character.model_copy(update=update)
+                    event_id = f"injury-tick:{original.character_id}:{injury.injury_id}:{tick}"
+                    if any(event.event_id == event_id for event in events):
+                        raise ValueError("injury tick event ID already exists")
+                    events.append(EventRecord(
+                        event_id=event_id,
+                        occurred_at=format_world_datetime(tick),
+                        location=character.location,
+                        cause=f"{character.name}의 {injury.name} 지속 효과",
+                        related_entities=[character.character_id, injury.injury_id],
+                        actor_id=character.character_id,
+                        event_type="부상 효과",
+                        conditions={
+                            "injury_id": injury.injury_id,
+                            "severity": injury.severity,
+                            "hp_before": before_hp,
+                            "mp_before": before_mp,
+                            "hp_delta": (character.hp - before_hp) if character.hp is not None and before_hp is not None else 0,
+                            "mp_delta": (character.mp - before_mp) if character.mp is not None and before_mp is not None else 0,
+                        },
+                        result="명시된 시진당 부상 HP/MP 효과 적용",
+                    ))
+        replacements[original.character_id] = character
+    if player is not None:
+        player = replacements[player.character_id]
+    npcs = [replacements[npc.character_id] for npc in npcs]
+    return GameState.model_validate({
+        **state.model_dump(),
+        "player": player.model_dump() if player is not None else None,
+        "npcs": [npc.model_dump() for npc in npcs],
+        "events": [event.model_dump() for event in events],
+    })
+
+
 def advance_world_time_on_canonical_calendar(
     state: GameState,
     *,
@@ -182,6 +251,11 @@ def advance_world_time_on_canonical_calendar(
     first_advanced_tick = state.world_tick_shijin + 1
     latest_tick = updated.world_tick_shijin
     updated = _advance_shijin_status_durations(
+        updated,
+        first_tick=first_advanced_tick,
+        last_tick=latest_tick,
+    )
+    updated = _advance_shijin_injury_effects(
         updated,
         first_tick=first_advanced_tick,
         last_tick=latest_tick,
