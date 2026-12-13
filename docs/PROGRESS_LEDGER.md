@@ -1164,3 +1164,13 @@
 - 동일 실행에서 Python 전체 테스트, Pyodide 엔진 smoke, 실제 Chromium Worker/IndexedDB 및 UI smoke, 정적 사이트 빌드, JavaScript 구문 검사, Docker 이미지 빌드·컨테이너 시작·`/health` 확인이 모두 통과했다.
 - README의 최신 검증 커밋·테스트 수치·GitHub Pages 배포 상태를 실제 저장소와 일치시켰다. 현재 무료 Pages 주소는 `https://eliot6865-cyber.github.io/mooheoprpg11446/`이다.
 - 이번 변경은 저장소 경로 정합성과 검증 문서 갱신이며 신규 게임 기능 완료로 계산하지 않는다. 공식 통합 WBS 진행률은 계속 미산정이다. 실제 iPhone Safari, 서로 다른 물리 기기 간 파일 이동, 사용자 기기의 장기 플레이 검증은 남아 있다. PR #1은 Draft + Open, 미병합 상태를 유지한다.
+
+
+## 2026-12-13 플레이어 이동 도착 및 정본 불일치 세이브 원본 보존 종단 검증
+
+- 플레이어 초기 위치 데이터에 정본 경로망의 `location_id`를 기록하고, 기존 저장본처럼 `region/place`만 가진 위치는 `place`를 정본 위치 ID로 해석한다. 이동 시작 시 기존 위치를 정규화하고, 세계 시계의 이동 진행/도착 전이에서 `place`와 `location_id`를 함께 갱신한다. 경로·시간·속도 규칙은 변경하지 않았다.
+- Chromium 실제 UI E2E에서 이동 시작·중단·재출발 후 정본 최단 직행 경로의 시진만큼 휴식/세계 시계를 진행하고, 이동 기록의 도착 상태, 세계 시계 증가량, 플레이어 위치 ID 및 화면용 장소명이 목적지와 일치하는지 확인한다.
+- 정본 규칙/세계 데이터 해시가 다른 유효한 세이브 파일은 체크섬 검증 후 원본 문자열을 IndexedDB 보관 영역에 그대로 저장한다. 현재 활성 캠페인은 변경하지 않는다. 보관본 목록/읽기 기능과 첫 실행 화면·게임 내 저장 관리 패널의 원본 JSON 내보내기를 추가했다. 이 동작은 자동 마이그레이션이 아니며, 정본 불일치 세이브를 현재 규칙에 강제로 적용하지 않는다.
+- Chromium 실제 UI E2E에서 정본 불일치 파일 가져오기 거부 및 원본 보관, 첫 실행 화면의 원본 내보내기, 저장 관리 패널의 원본 내보내기, 이후 호환되는 정상 세이브의 별도 브라우저 컨텍스트 복원을 검증했다. IndexedDB 보관본은 원본 문자열과 바이트 내용이 동일하다.
+- GitHub Actions Tests run `49121928235`, commit `e191d77df6708e5bed37b2cc8a712f1f30298a35`: **1,222 passed / 0 failed**. Pyodide engine smoke, browser JavaScript syntax, Chromium Worker + IndexedDB + 29개 패널 + 자유 서술형 GM/NPC 대화 + 플레이어 이동 도착 + 세이브 원본 보관/내보내기 + 오프라인 시간 정지 + 모바일 viewport + 파일 이전 smoke, Docker build, container startup 및 `/health` smoke test 통과.
+- 현재 공식 WBS는 직전 감사값 **91.0%**(단계별 100/95/95/92/99/99/96/77/90/67)를 유지한다. 이번 작업은 단계별 패키지 가중치 재감사 전이므로 퍼센트를 임의로 올리지 않는다. 실제 iOS Safari 기기 검증, 저장본의 구버전 규칙 마이그레이션, 물리 기기 간 실제 파일 이전, 외부 영속 호스팅/백업·복원 검증은 미완료다. `playable_beta=false`, PR #1 Draft + Open, 미병합 상태를 유지한다.
