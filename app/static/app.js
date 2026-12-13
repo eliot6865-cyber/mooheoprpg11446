@@ -343,9 +343,9 @@
 
     const bridge = document.createElement("section");
     bridge.className = "preview-card";
-    bridge.setAttribute("aria-label", "ChatGPT GM 연동");
+    bridge.setAttribute("aria-label", "AI GM 자동 서술");
     const heading = document.createElement("h3");
-    heading.textContent = "ChatGPT GM 연동";
+    heading.textContent = "AI GM 자동 서술";
     const commandArea = document.createElement("textarea");
     commandArea.rows = 7;
     commandArea.hidden = true;
