@@ -1230,6 +1230,7 @@
       const player = initialized.snapshot && initialized.snapshot.player;
       if (player) {
         playerReadModel = await engine.readPlayerView();
+        document.body.classList.add("game-active");
         document.querySelector(".data-pending").hidden = true;
         window.setGameMenuVisible?.(true);
         campaignCreateCard.hidden = true;
@@ -1263,6 +1264,7 @@
       playerGameEnded = false;
       if (snapshot.player) {
         playerReadModel = snapshot.player;
+        document.body.classList.add("game-active");
         document.querySelector(".data-pending").hidden = true;
         window.setGameMenuVisible?.(true);
         campaignCreateCard.hidden = true;
@@ -1856,6 +1858,7 @@
       await window.localGameEngine.confirm(characterCreationDraft.created_at_shijin);
       characterCreationDraft = null;
       playerReadModel = await window.localGameEngine.readPlayerView();
+      document.body.classList.add("game-active");
       campaignCreateCard.hidden = true;
       window.setGameMenuVisible?.(true);
       document.querySelector(".data-pending").hidden = true;
