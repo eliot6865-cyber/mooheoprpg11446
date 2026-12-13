@@ -342,16 +342,64 @@
         exportButton.disabled = false;
       }
     });
-    const supportedActions = new Set([
-      "recover", "accept_quest", "abandon_quest", "complete_quest",
-      "claim_quest_item_reward", "train", "travel_start", "travel_stop",
-      "opportunity_discover", "opportunity_acquire", "injury_record_condition",
-      "injury_use_item", "injury_begin_treatment", "injury_complete_treatment",
-      "share_information", "gift_currency", "transfer_item", "create_family",
-      "combat_start", "combat_attack", "combat_activate_defense",
-      "combat_activate_passive_defense", "combat_npc_turn", "combat_respond",
-      "combat_recover_status", "advance_time"
-    ]);
+    const payloadSchemas = {
+      recover: { required: ["activity", "elapsed_shijin"], positiveIntegers: ["elapsed_shijin"] },
+      accept_quest: { required: ["quest_id"] },
+      abandon_quest: { required: ["quest_id"] },
+      complete_quest: { required: ["quest_id"] },
+      claim_quest_item_reward: { required: ["quest_id"] },
+      train: { required: ["training_type", "target_id", "elapsed_shijin"], optional: ["technique_id"], positiveIntegers: ["elapsed_shijin"] },
+      travel_start: { required: ["destination_location_id"], optional: ["quest_id"] },
+      travel_stop: { required: [] },
+      opportunity_discover: { required: ["opportunity_id"], optional: ["quest_id"] },
+      opportunity_acquire: { required: ["opportunity_id"], optional: ["quest_id"] },
+      injury_record_condition: { required: ["injury_id", "condition"] },
+      injury_use_item: { required: ["injury_id", "condition", "item_id"] },
+      injury_begin_treatment: { required: ["injury_id"] },
+      injury_complete_treatment: { required: ["injury_id"] },
+      share_information: { required: ["recipient_id", "source_information_id"] },
+      gift_currency: { required: ["recipient_id", "amount_wen"], positiveIntegers: ["amount_wen"] },
+      transfer_item: { required: ["recipient_id", "item_id"] },
+      create_family: { required: ["name"] },
+      combat_start: { required: ["target_id"], optional: ["opponent_ids", "quest_id"], stringArrays: ["opponent_ids"] },
+      combat_attack: { required: ["encounter_id", "target_id", "martial_art_id", "technique_id"], optional: ["quest_id"] },
+      combat_activate_defense: { required: ["encounter_id", "martial_art_id", "technique_id"] },
+      combat_activate_passive_defense: { required: ["encounter_id", "martial_art_id", "technique_id"] },
+      combat_npc_turn: { required: ["encounter_id"] },
+      combat_respond: { required: ["encounter_id", "response"], optional: ["martial_art_id", "technique_id", "counter_martial_art_id", "counter_technique_id"] },
+      combat_recover_status: { required: ["encounter_id", "condition_id"] },
+      advance_time: { required: [], optional: ["shijin"], positiveIntegers: ["shijin"] }
+    };
+    function validatePayload(action, payload) {
+      const schema = payloadSchemas[action];
+      if (!schema) throw new Error("기존 엔진에서 허용하지 않는 행동입니다: " + String(action));
+      const required = schema.required || [];
+      const optional = schema.optional || [];
+      const allowed = new Set([...required, ...optional]);
+      const unknown = Object.keys(payload).filter(key => !allowed.has(key));
+      if (unknown.length) throw new Error("행동 payload에 허용되지 않은 필드가 있습니다: " + unknown.join(", "));
+      for (const key of required) {
+        if (!Object.prototype.hasOwnProperty.call(payload, key)) throw new Error("필수 행동 정보가 없습니다: " + key);
+      }
+      for (const key of [...required, ...optional]) {
+        if (!Object.prototype.hasOwnProperty.call(payload, key)) continue;
+        if (typeof payload[key] !== "string" || !payload[key].trim()) {
+          throw new Error(key + " 값은 비어 있지 않은 문자열이어야 합니다.");
+        }
+      }
+      for (const key of schema.positiveIntegers || []) {
+        if (Object.prototype.hasOwnProperty.call(payload, key)
+            && (!Number.isSafeInteger(payload[key]) || payload[key] < 1)) {
+          throw new Error(key + " 값은 1 이상의 정수여야 합니다.");
+        }
+      }
+      for (const key of schema.stringArrays || []) {
+        if (Object.prototype.hasOwnProperty.call(payload, key)
+            && (!Array.isArray(payload[key]) || payload[key].some(value => typeof value !== "string" || !value.trim()))) {
+          throw new Error(key + " 값은 비어 있지 않은 문자열 배열이어야 합니다.");
+        }
+      }
+    }
     executeButton.addEventListener("click", async () => {
       executeButton.disabled = true;
       try {
@@ -369,16 +417,10 @@
         if (!Number.isInteger(command.expected_world_tick) || command.expected_world_tick !== currentTick) {
           throw new Error("오래된 GM 명령입니다. 최신 컨텍스트를 생성해 다시 요청하세요.");
         }
-        if (!supportedActions.has(command.action)) {
-          throw new Error("기존 엔진에서 허용하지 않는 행동입니다: " + String(command.action));
-        }
         if (!command.payload || typeof command.payload !== "object" || Array.isArray(command.payload)) {
           throw new Error("행동 payload는 JSON 객체여야 합니다.");
         }
-        if (Object.prototype.hasOwnProperty.call(command.payload, "expected_world_tick")
-            && command.payload.expected_world_tick !== currentTick) {
-          throw new Error("payload의 세계 시각이 현재 게임과 다릅니다.");
-        }
+        validatePayload(command.action, command.payload);
         resultArea.textContent = "로컬 엔진이 행동 조건과 대상을 검증하고 판정 중입니다...";
         const actionResult = await window.localGameEngine.runAction(command.action, {
           ...command.payload,
