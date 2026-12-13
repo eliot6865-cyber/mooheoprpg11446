@@ -80,12 +80,12 @@ def _npc_faction_id(npc: CharacterRecord) -> str | None:
 def generate_npc_faction_information_plans(
     state: GameState, *, current_shijin: int, occurred_at: str,
 ) -> GameState:
-    """Create evidence-backed, same-faction information relays for canonical networks.
+    """Run evidence-backed collection, relay, and limited rumor actions for canon networks.
 
-    Only information already known by an NPC is relayed, only to another NPC
-    in the same canonically identified information-network faction, and only
-    when both are physically co-located. Private information remains private.
-    No recipient, source, rumor, distortion, or leak is invented.
+    Agents collect only public events they witnessed/performed; relay only known
+    information within their faction; use existing direct routes for physical
+    messages; and may circulate public facts as rumors to hostile rival NPCs.
+    Private information and unverified relationship evidence never drive rumors.
     """
     if (
         isinstance(current_shijin, bool)
