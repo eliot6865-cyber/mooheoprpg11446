@@ -94,7 +94,7 @@ const fixture = `<!doctype html>
     engine = new LocalGameEngine();
     const initialized = await engine.initialize();
     if (!initialized.starting_backgrounds?.length) throw new Error("No canonical starting backgrounds loaded");
-    const background = initialized.starting_backgrounds[0];
+    const background = initialized.starting_backgrounds.find(item => item.background_id === "escort_guard") || initialized.starting_backgrounds[0];
     const tick = initialized.snapshot.state.world_tick_shijin;
     const draft = await engine.createDraft({
       background_id: background.background_id,
