@@ -311,7 +311,12 @@ class PlayerCombatActions:
             hit_roll = secrets.randbelow(100) + 1
             hit = is_hit(hit_roll, hit_threshold)
             movement_stars, movement_mastered = _movement_mastery(target)
-            npc_evasion_selected = movement_stars > 0 and encounter.ap_remaining[target_id] > target_status_effects["ap_cost_increase"]
+            target_is_incapacitated = target_id in _incapacitated_character_ids(state)
+            npc_evasion_selected = (
+                not target_is_incapacitated
+                and movement_stars > 0
+                and encounter.ap_remaining[target_id] > target_status_effects["ap_cost_increase"]
+            )
             evasion_roll = None
             critical_roll = None
             if hit and npc_evasion_selected:
