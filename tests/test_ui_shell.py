@@ -466,3 +466,11 @@ def test_immersive_gameplay_styles_keep_small_screen_layouts():
     assert "@media(max-width:600px)" in stylesheet
     assert "body.game-active .game-summary-grid {grid-template-columns:repeat(2,minmax(0,1fr));}" in stylesheet
     assert "prefers-reduced-motion:reduce" in stylesheet
+
+
+def test_gameplay_scene_uses_existing_wuxia_landscape_artwork():
+    stylesheet = client.get("/static/styles.css").text
+    artwork = client.get("/static/brand/wind-cloud-river-mountains.svg")
+    assert artwork.status_code == 200
+    assert 'url("/static/brand/wind-cloud-river-mountains.svg")' in stylesheet
+    assert "background-size:cover" in stylesheet
