@@ -269,7 +269,13 @@ def test_player_attack_rejects_same_side_ally_without_mutating_state():
     session = combat_session_with_npc_evasion()
     state = session.snapshot()
     ally = fighter("ally", "아군")
-    state = state.model_copy(update={"npcs": [*state.npcs, ally]})
+    state = GameState.model_validate({
+        **state.model_dump(),
+        "npcs": [*state.npcs, ally],
+        "combat_encounters": [],
+        "combat_actions": [],
+        "events": [],
+    })
     state = start_combat_encounter(
         state,
         encounter_id="allied-fire-test",
