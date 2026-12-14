@@ -856,7 +856,7 @@ try {
     // is verified by the dedicated combat engine tests rather than an empty-state visibility check.
     [13, ["#quest-accept-controls", "#quest-complete-controls", "#quest-abandon-controls", "#quest-claim-controls"]],
     [17, ["#training-controls"]],
-    [18, ["#currency-gift-controls"]],
+    [18, ["#currency-gift-controls", "#market-quote-tool", "#market-quote-form", "#barter-compare-form"]],
     [19, ["#player-travel-controls"]],
     [21, ["#player-recovery-controls"]],
     [22, ["#combat-controls"]],
