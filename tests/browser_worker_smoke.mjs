@@ -338,7 +338,7 @@ try {
   // are present, while this smoke test is validating the real UI request contract.
   const gmMockEndpoint = baseUrl;
   await writeFile(path.resolve("dist/static/gm-ai-config.js"),
-    `window.WUXIA_GM_AI_ENDPOINT = ${JSON.stringify(gmMockEndpoint)};\\n`);
+    `window.WUXIA_GM_AI_ENDPOINT = ${JSON.stringify(gmMockEndpoint)};\n`);
   await browserContext.route(`${gmMockEndpoint}/api/gm/turn`, async route => {
     const corsHeaders = {
       // The mock is credential-free, so a wildcard origin is valid and avoids
