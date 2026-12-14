@@ -358,7 +358,8 @@ def test_combat_start_ui_accepts_multiple_opponent_ids():
     script = client.get("/static/app.js")
     assert 'name="opponent_ids"' in page.text
     assert 'formId === "combat-start-form"' in script.text
-    assert '.split(",").map(value => value.trim()).filter(Boolean)' in script.text
+    assert 'document.getElementById("combat-start-opponents").selectedOptions' in script.text
+    assert 'payload.opponent_ids = opponentIds' in script.text
 
 
 def test_inventory_panel_gifts_only_currently_owned_and_held_item_stacks():
@@ -382,7 +383,9 @@ def test_travel_panel_offers_direct_route_choices_without_fabricating_map_coordi
     assert 'id="player-travel-destination"' in page.text
     assert "direct_travel_destinations" in script.text
     assert "populatePlayerTravelDestinationOptions" in script.text
-    assert "로컬 정본 엔진이 최단 경로와 소지 중량을 검증합니다." in script.text
+    assert "로컬 정본 엔진이 경로와 소지 중량을 기준으로 이동 시간·위치를 계산합니다." in page.text
+    assert 'submitPlayerTravel("travel_start"' in script.text
+    assert "expected_world_tick: playerReadModel.dashboard.world_clock.tick" in script.text
 
 
 def test_first_launch_can_restore_external_save_without_creating_a_new_character():
