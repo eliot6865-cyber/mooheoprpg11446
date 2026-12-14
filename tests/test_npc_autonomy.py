@@ -4012,7 +4012,9 @@ def test_npc_opportunity_planner_auto_links_unambiguous_active_quest_objective()
     evidence = next(event for event in completed.events if event.event_id == schedule.event_id)
     assert evidence.quest_id == quest.quest_id
     assert evidence.actor_id == "npc-a"
+    assert evidence.impact["quest_contribution_units"] == {"investigation": 1}
     assert completed.quest_participations[0].status == "완료"
+    assert completed.quest_participations[0].contribution["investigation"] == 100
     assert completed.quests[0].status == "완료"
 
 
