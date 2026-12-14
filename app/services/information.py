@@ -165,6 +165,8 @@ def create_information_transmission_plan(
     by_id = {character.character_id: character for character in characters}
     if sender_id not in {npc.character_id for npc in state.npcs} or recipient_id not in by_id:
         raise ValueError("information plan requires a known NPC sender and known recipient")
+    if sender_id == recipient_id:
+        raise ValueError("information plan requires distinct sender and recipient")
     source = next((info for info in state.information if info.information_id == source_information_id), None)
     if source is None or sender_id not in source.known_by:
         raise ValueError("information plan sender must know the source information")
