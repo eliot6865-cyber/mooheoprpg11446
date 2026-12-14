@@ -621,3 +621,44 @@ def test_information_record_rejects_duplicate_knowledge_holders():
             summary="중복 지식 보유자",
             known_by=["npc-a", "npc-a"],
         )
+
+
+def test_direct_information_transmission_rejects_player_sender_while_traveling():
+    from decimal import Decimal
+
+    from app.domain.npc_models import PlayerTravelRecord, TravelSegmentRecord
+
+    state = information_state()
+    source = state.information[0].model_copy(update={"known_by": ["npc-a", "player"]})
+    travel = PlayerTravelRecord(
+        travel_id="player-transit",
+        player_id="player",
+        route_ids=["route-transit"],
+        origin_location_id="place-a",
+        destination_location_id="place-b",
+        segments=[TravelSegmentRecord(
+            origin_location_id="place-a",
+            destination_location_id="place-b",
+            distance_li=Decimal("10"),
+            travel_time_shijin=2,
+            travel_mode="도보",
+        )],
+        started_at_shijin=1,
+        elapsed_shijin=1,
+        current_location_id="place-a",
+        distance_traveled_li=Decimal("5"),
+        speed_multiplier=Decimal("1"),
+        status="이동중",
+    )
+    state = GameState.model_validate({
+        **state.model_dump(),
+        "information": [source.model_dump()],
+        "player_travels": [travel.model_dump()],
+    })
+
+    with pytest.raises(ValueError, match="in transit"):
+        transmit(
+            state,
+            sender_id="player",
+            recipient_id="npc-a",
+        )
