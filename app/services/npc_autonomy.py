@@ -1157,11 +1157,19 @@ def _schedule_precondition_is_met(
         by_id = {character.character_id: character for character in characters}
         sender, recipient = by_id.get(plan.sender_id), by_id.get(plan.recipient_id)
         source = next((info for info in state.information if info.information_id == plan.source_information_id), None)
+        moving_character_ids = {
+            travel.npc_id for travel in state.npc_travels if travel.status == "이동중"
+        } | {
+            travel.player_id for travel in state.player_travels if travel.status == "이동중"
+        }
         return bool(
             sender is not None and recipient is not None and source is not None
             and sender.character_id in source.known_by
             and _location_id(sender.location) is not None
             and _location_id(sender.location) == _location_id(recipient.location)
+            and not _character_is_unable_to_act(state, sender)
+            and not _character_is_unable_to_act(state, recipient)
+            and not ({sender.character_id, recipient.character_id} & moving_character_ids)
         )
     if condition == "message_ready":
         message = next(
@@ -3023,6 +3031,8 @@ def execute_npc_schedule(
         )
         if recipient is None:
             raise ValueError("information plan recipient does not exist")
+        if _character_is_unable_to_act(state, recipient):
+            return state
         # A plan records intent, not a guarantee that the recipient remains
         # physically available. Defer it until direct contact is possible.
         if _location_id(npc.location) != _location_id(recipient.location):
