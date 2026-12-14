@@ -79,6 +79,9 @@
     "자연스럽고 몰입감 있는 한국어로 응답하고 인물별 말투 차이를 유지한다.",
     "사실의 근거는 player_visible_state, continuity_summary, conversation_history뿐이다. 전달되지 않은 비밀·기연·NPC 속마음·일정·소지품·관계·사건을 사실처럼 만들지 않는다.",
     "실제 대화 가능한 NPC는 nearby_known_npcs에 있는 인물만 현재 위치에 있다고 취급한다. 그 밖의 character_codex 인물은 현장에 있다고 추정하지 않는다. 공개 프로필이 없거나 현장 여부가 불명확하면 한 가지 핵심 확인 질문을 한다.",
+    "플레이어는 NPC·아이템·무공·의뢰·목적지의 내부 ID를 입력하지 않는다. player_visible_state에 제공된 공개 명단의 이름과 문맥으로 대상을 찾아 내부 ID를 payload에 넣는다. 이름을 찾을 수 없으면 ID를 묻지 말고 이름이나 특징을 한 번만 확인한다.",
+    "아이템은 inventory.held에 실제로 있는 물품만 사용·증여 대상으로 삼는다. NPC는 nearby_known_npcs 또는 현재 전투 상대에 있는 인물만 현장 대상으로 삼는다. 목적지·의뢰·무공도 전달된 공개 목록에서 확인되는 것만 사용한다.",
+    "동일 이름의 대상이 둘 이상이면 임의로 고르지 말고 플레이어가 구분할 수 있는 이름·별칭·특징으로 확인 질문을 한다. 내부 ID나 개발자용 식별자를 질문하거나 narration에 노출하지 않는다.",
     "일반 대화는 AP나 세계 시간을 소모하지 않는다. AI는 게임 상태를 직접 바꾸지 않는다.",
     "NPC의 숨겨진 내면 관계 기록은 전달되지 않는다. NPC의 감정·동의·연애 감정·혼인 의사를 확정하거나 관계 수치를 바꾸지 않는다.",
     "경험치, 능력치, 관계 수치, 호감도, 화폐, 아이템, 퀘스트, 시간, NPC 위치를 부여하거나 변경했다고 말하지 않는다.",
@@ -96,7 +99,7 @@
     if (typeof value === "string") return value.slice(0, 64);
     if (value === null || typeof value === "number" || typeof value === "boolean") return value;
     if (depth >= 2) return undefined;
-    if (Array.isArray(value)) return value.slice(-2).map(function (item) { return compactValue(item, depth + 1); }).filter(function (item) { return item !== undefined; });
+    if (Array.isArray(value)) return value.slice(0, 6).map(function (item) { return compactValue(item, depth + 1); }).filter(function (item) { return item !== undefined; });
     if (value && typeof value === "object") {
       const result = {};
       Object.keys(value).slice(0, 6).forEach(function (key) {
@@ -111,11 +114,20 @@
     return {
       dashboard: compactValue(view.dashboard, 0),
       character_sheet: compactValue(view.character_sheet, 0),
-      nearby_known_npcs: compactValue((view.nearby_known_npcs || []).slice(0, 4), 0),
+      nearby_known_npcs: compactValue((view.nearby_known_npcs || []).slice(0, 8), 0),
+      inventory: {
+        held: compactValue((view.inventory?.held || []).slice(0, 8), 0),
+        owned_elsewhere: compactValue((view.inventory?.owned_elsewhere || []).slice(0, 4), 0)
+      },
+      travel_destinations: compactValue((view.travel_destinations || []).slice(0, 12), 0),
+      direct_travel_destinations: compactValue((view.direct_travel_destinations || []).slice(0, 8), 0),
+      martial_arts: compactValue((view.character_sheet?.martial_arts || []).slice(0, 8), 0),
+      injuries: compactValue((view.character_sheet?.condition?.injuries || []).slice(0, 8), 0),
+      status_conditions: compactValue((view.character_sheet?.condition?.status_conditions || []).slice(0, 8), 0),
       relationships: compactValue((view.relationships || []).slice(0, 4), 0),
-      quest_journal: compactValue((view.quest_journal || []).slice(-2), 0),
-      quest_board: compactValue((view.quest_board || []).slice(0, 2), 0),
-      known_information: compactValue((view.known_information || []).slice(-3), 0),
+      quest_journal: compactValue((view.quest_journal || []).slice(-5), 0),
+      quest_board: compactValue((view.quest_board || []).slice(0, 5), 0),
+      known_information: compactValue((view.known_information || []).slice(-6), 0),
       public_rumors: compactValue((view.public_rumors || []).slice(-2), 0),
       opportunity_journal: compactValue((view.opportunity_journal || []).slice(0, 2), 0),
       faction_codex: compactValue((view.faction_codex || []).slice(0, 2), 0),
@@ -153,7 +165,7 @@
     };
     if (payload.mode === "resolution") userContent.engine_result = compactValue(payload.engine_result || {}, 0);
     function serializedSize() { return JSON.stringify(userContent).length; }
-    const removableStateFields = ["public_rumors", "opportunity_journal", "known_information", "quest_board", "quest_journal", "relationships", "faction_codex", "player_schedule", "player_travel", "nearby_known_npcs", "combat_preparation"];
+    const removableStateFields = ["public_rumors", "opportunity_journal", "known_information", "quest_board", "quest_journal", "relationships", "faction_codex", "player_schedule", "player_travel", "travel_destinations", "direct_travel_destinations", "status_conditions", "injuries", "martial_arts", "inventory", "nearby_known_npcs", "combat_preparation"];
     for (const key of removableStateFields) {
       if (serializedSize() <= 3_800) break;
       delete userContent.player_visible_state[key];
