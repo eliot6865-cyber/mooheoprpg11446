@@ -1095,8 +1095,13 @@ try {
       `Mobile panel ${panelIndex + 1} expanded the document: ${JSON.stringify(metrics)}`);
     assert.equal(metrics.mainOverflowY, "hidden",
       `Mobile main shell must remain fixed on panel ${panelIndex + 1}`);
-    assert.ok(["auto", "scroll"].includes(metrics.panelOverflowY),
-      `Mobile panel ${panelIndex + 1} must scroll internally: ${JSON.stringify(metrics)}`);
+    if (panelIndex === 0) {
+      assert.equal(metrics.panelOverflowY, "hidden",
+        "The home gameplay surface must stay fixed; its scene and GM controls are already contained in the viewport");
+    } else {
+      assert.ok(["auto", "scroll"].includes(metrics.panelOverflowY),
+        `Mobile detail panel ${panelIndex + 1} must scroll internally: ${JSON.stringify(metrics)}`);
+    }
   }
   const mobileLayout = mobileLayouts[1];
   assert.deepEqual(localApiRequests, [], "Local UI attempted to call a server API or account endpoint");
