@@ -369,26 +369,33 @@ def advance_world_time_on_canonical_calendar(
         tick: format_world_datetime(tick)
         for tick in range(state.world_tick_shijin + 1, state.world_tick_shijin + elapsed_shijin + 1)
     }
-    updated = advance_world_time(
-        state,
-        elapsed_shijin=elapsed_shijin,
-        occurred_at_by_tick=timestamps,
-        world_preconditions_by_tick=validated_preconditions,
-    )
     if elapsed_shijin == 0:
-        return updated
-    first_advanced_tick = state.world_tick_shijin + 1
+        return state
+
+    # Keep each shijin atomic with its ongoing status/injury effects. Applying
+    # all effects only after a multi-shijin advance lets NPCs act on later ticks
+    # using stale HP and incapacitation state from earlier ticks.
+    updated = state
+    for tick in range(first_tick, last_tick + 1):
+        updated = advance_world_time(
+            updated,
+            elapsed_shijin=1,
+            occurred_at_by_tick={tick: timestamps[tick]},
+            world_preconditions_by_tick={
+                tick: validated_preconditions.get(tick, {}),
+            },
+        )
+        updated = _advance_shijin_status_durations(
+            updated,
+            first_tick=tick,
+            last_tick=tick,
+        )
+        updated = _advance_shijin_injury_effects(
+            updated,
+            first_tick=tick,
+            last_tick=tick,
+        )
     latest_tick = updated.world_tick_shijin
-    updated = _advance_shijin_status_durations(
-        updated,
-        first_tick=first_advanced_tick,
-        last_tick=latest_tick,
-    )
-    updated = _advance_shijin_injury_effects(
-        updated,
-        first_tick=first_advanced_tick,
-        last_tick=latest_tick,
-    )
     world_state = {
         **updated.world_state,
         "last_known_datetime": format_world_datetime(latest_tick),
