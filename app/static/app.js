@@ -1422,6 +1422,7 @@
             .filter(([k,v]) => !["name","title","label","display_name","id","uuid","item_id","owner_id","holder_id","created_at","updated_at","source","source_ref","source_path","provenance","created_by","schema_version"].includes(k)
               && !/(^|_)(id|uuid)$/.test(k)
               && !/^(granted_item_ids|record_id|source_id|schema_version|created_by)$/i.test(k)
+              && v !== null && v !== undefined && v !== ""
               && !(typeof v === "string" && ["docs/","app/","tests/","scripts/"].some(prefix => v.startsWith(prefix)))
               && !(typeof v === "string" && candidate && displayGameValue(v) === displayGameValue(candidate))).forEach(([k,v])=>card.append(renderReadableValue(v,k,depth+1)));
         } else {
@@ -1436,12 +1437,13 @@
       if(!entries.length){const empty=document.createElement("p");empty.className="readable-empty";empty.textContent="기록 없음";wrap.append(empty);return wrap;}
       const grid=document.createElement("div");grid.className="readable-fields";
       for(const [childKey,childValue] of entries){
+        if (childValue === null || childValue === undefined || childValue === "") continue;
         if (/(^|_)(id|uuid)(s)?$/i.test(childKey) || /(^|_)(item_ids|granted_item_ids|record_ids|source_ids)$/i.test(childKey) || (typeof childValue === "string" && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(childValue)) || ["id","uuid","granted_item_ids","schema_version","created_at","updated_at"].includes(childKey)) continue;
         const field=document.createElement("section");field.className="readable-field";
         if (/(^|_)(id|uuid)$/.test(childKey)) field.classList.add("readable-id-field");
         const label=document.createElement("span");label.className="readable-label";label.textContent=humanizeField(childKey);field.append(label);
         if(childValue && typeof childValue==="object") field.append(renderReadableValue(childValue,childKey,depth+1));
-        else {const val=document.createElement("strong");val.className="readable-value";val.textContent=typeof childValue==="boolean"?(childValue?"예":"아니오"):displayGameValue(childValue ?? "—");field.append(val);}
+        else {const val=document.createElement("strong");val.className="readable-value";val.textContent=typeof childValue==="boolean"?(childValue?"예":"아니오"):displayGameValue(childValue);field.append(val);}
         grid.append(field);
       }
       wrap.append(grid); return wrap;
