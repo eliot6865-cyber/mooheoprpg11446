@@ -880,7 +880,7 @@ try {
     assert.equal(layout.groupColumns, 2, `Each mobile navigation group should use two item columns at ${width}px`);
     assert.ok(layout.mainContentWidth >= layout.viewportWidth - 2,
       `Mobile game content did not use the viewport width at ${width}px`);
-    assert.ok(layout.documentWidth <= layout.viewportWidth + 1, `Mobile layout has horizontal overflow at ${width}px`);
+    assert.ok(layout.documentWidth <= layout.viewportWidth + 1, `Mobile layout has horizontal overflow at ${width}px: ${JSON.stringify(layout)}`);
     mobileLayouts.push(layout);
   }
   const mobileLayout = mobileLayouts[1];
