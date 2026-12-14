@@ -1518,6 +1518,8 @@
     const identity = String(item?.item_id || item?.id || item?.uuid || item?.name || item?.title || "");
     const key = itemImagePrefix + encodeURIComponent(identity);
     const label = String(item?.name || item?.title || item?.display_name || "무협 물품");
+    container.textContent = "삽화 확인 중";
+    container.classList.add("image-loading");
     try {
       let photo = itemImageCache.get(key) || bundledItemIllustration(item) || readItemImage(item);
       if (!photo) {
@@ -1542,6 +1544,7 @@
       image.onerror=()=>{ container.remove(); itemImageCache.delete(key); try { localStorage.removeItem(key); } catch {} };
       if (photo.bundled) {
         container.replaceChildren(image);
+        container.classList.remove("image-loading");
         container.classList.add("bundled-item-art");
       } else {
         const credit=document.createElement("a");
@@ -1550,6 +1553,7 @@
         const caption=document.createElement("small");caption.className="image-credit";
         caption.append(credit);appendLicenseCredit(caption,photo);
         container.replaceChildren(image,caption);
+        container.classList.remove("image-loading");
       }
     } catch {
       // Do not substitute a decorative placeholder or an unrelated object image.
