@@ -396,7 +396,7 @@ def _build_initial_travel_routes() -> list[TravelRouteRecord]:
     return routes
 
 
-def _seed_world_hooks(npc_ids: dict[str, str]):
+def _seed_world_hooks(npc_ids: dict[str, str], player_id: str):
     rewards = []
     events = []
     information = []
@@ -466,7 +466,7 @@ def _seed_world_hooks(npc_ids: dict[str, str]):
             confidence="확인",
             visibility="공개",
             summary=f"{seed['client']} 의뢰: {seed['objective']} (의뢰 ID: {quest_id})",
-            known_by=related_npcs,
+            known_by=[player_id, *related_npcs],
         ))
 
     for seed in OPPORTUNITY_SEEDS:
@@ -508,7 +508,7 @@ def _seed_world_hooks(npc_ids: dict[str, str]):
             confidence="소문",
             visibility="공개",
             summary=seed["public"],
-            known_by=[],
+            known_by=[player_id],
         ))
         if seed["private"] and seed["known_by"]:
             information.append(InformationRecord(
@@ -579,7 +579,7 @@ def initialize_canonical_world(state: GameState) -> GameState:
     factions["lulong_circuit"]["source"] = "docs/canon/WORLD_SETTING.md §3"
     factions["qian_luo"]["source"] = "docs/canon/WORLD_SETTING.md §3"
 
-    reward_definitions, scenario_events, information, quests, opportunities = _seed_world_hooks(npc_ids)
+    reward_definitions, scenario_events, information, quests, opportunities = _seed_world_hooks(npc_ids, state.player.character_id)
     travel_routes = _build_initial_travel_routes()
     world_state = dict(state.world_state)
     world_state["initial_world_seed"] = {
