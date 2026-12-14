@@ -485,6 +485,35 @@ try {
   assert.equal(mainTopWithMenu, mainTopBeforeMenu, "The mobile menu must overlay the play surface instead of pushing it down");
   await page.locator("#menu-drawer-close").click();
   assert.equal(await page.locator("#game-sidebar").isVisible(), false, "Mobile drawer close control did not close the menu");
+
+  // Verify the same viewport-contained shell on a non-home one of the 29 panels.
+  await page.locator("#menu-toggle").click();
+  await page.locator("#panel-navigation").getByRole("button", { name: "지도·이동", exact: true }).click();
+  await page.waitForFunction(() => document.querySelector("#panel-title")?.textContent === "지도·이동");
+  const detailPanelLayout = await page.evaluate(() => {
+    const panel = document.querySelector("#player-data-panel");
+    const main = document.querySelector("#main-content");
+    return {
+      documentHeight: document.documentElement.scrollHeight,
+      viewportHeight: window.innerHeight,
+      bodyOverflow: getComputedStyle(document.body).overflow,
+      mainScrollHeight: main.scrollHeight,
+      mainClientHeight: main.clientHeight,
+      panelHeight: panel.getBoundingClientRect().height,
+      panelClientHeight: panel.clientHeight,
+      panelScrollHeight: panel.scrollHeight,
+      panelOverflowY: getComputedStyle(panel).overflowY
+    };
+  });
+  assert.ok(detailPanelLayout.documentHeight <= detailPanelLayout.viewportHeight + 1,
+    "A detail panel must not expand the document beyond the mobile viewport");
+  assert.equal(detailPanelLayout.bodyOverflow, "hidden",
+    "Detail panels must keep the body fixed while their own content scrolls");
+  assert.ok(detailPanelLayout.mainScrollHeight <= detailPanelLayout.mainClientHeight + 1,
+    "Detail panel content must not create page-level scrolling");
+  assert.equal(detailPanelLayout.panelOverflowY, "auto",
+    "The selected detail panel must own its vertical scrolling");
+
   await page.setViewportSize({ width: 1280, height: 900 });
   // The drawer was deliberately closed above to verify the mobile close control.
   // Reopen it before interacting with desktop navigation items.
