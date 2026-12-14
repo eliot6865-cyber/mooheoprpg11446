@@ -1320,7 +1320,48 @@
       button.addEventListener("click", () => getPanelButton(index)?.click());
       shortcuts.append(button);
     }
-    playerDataContent.append(scene, hero, statsCard, summary, shortcuts);
+    const appendWorldCollection = (sectionTitle, kicker, entries, emptyText, panelIndex, getTitle, getDetail) => {
+      if (!Array.isArray(entries) || !entries.length) return;
+      const section = make("section", "game-world-section", "");
+      const heading = make("div", "game-section-heading", "");
+      heading.append(make("span", "game-section-kicker", kicker));
+      heading.append(make("h4", "", sectionTitle));
+      section.append(heading);
+      const list = make("div", "game-world-card-grid", "");
+      entries.slice(0, 4).forEach(entry => {
+        const card = make("article", "game-world-card", "");
+        card.append(make("strong", "game-world-card-title", getTitle(entry)));
+        const detail = getDetail(entry);
+        if (detail) card.append(make("p", "game-world-card-detail", detail));
+        const open = make("button", "game-world-card-action", "기록 살펴보기");
+        open.type = "button";
+        open.addEventListener("click", () => getPanelButton(panelIndex)?.click());
+        card.append(open);
+        list.append(card);
+      });
+      section.append(list);
+      playerDataContent.append(section);
+    };
+    const knownPeople = playerReadModel?.nearby_known_npcs || [];
+    appendWorldCollection(
+      "이곳에서 마주칠 수 있는 인물", "PEOPLE NEARBY", knownPeople,
+      "현재 위치에서 확인된 인물이 없습니다.", 6,
+      person => person.name || person.person_name || person.display_name || "이름이 알려지지 않은 인물",
+      person => [person.alias, person.role || person.occupation, typeof person.faction === "string" ? person.faction : person.faction?.name].filter(value => typeof value === "string" && value.trim()).join(" · ")
+    );
+    appendWorldCollection(
+      "강호에 떠도는 소문", "RUMORS & NEWS", playerReadModel?.public_rumors || [],
+      "현재 확인된 공개 소문이 없습니다.", 14,
+      rumor => rumor.title || rumor.subject || rumor.summary || "전해지는 소문",
+      rumor => rumor.summary || rumor.description || rumor.source || ""
+    );
+    appendWorldCollection(
+      "공개된 의뢰", "QUEST BOARD", playerReadModel?.quest_board || [],
+      "현재 공개된 의뢰가 없습니다.", 13,
+      quest => quest.objective || quest.client || quest.title || "의뢰",
+      quest => [quest.grade ? "등급 " + quest.grade : "", quest.description, quest.reward_summary].filter(value => typeof value === "string" && value.trim()).join(" · ")
+    );
+    playerDataContent.append(hero, statsCard, summary, shortcuts);
   }
 
   const fieldLabels = {
