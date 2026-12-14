@@ -414,7 +414,8 @@
     }
 
     const bridge = document.createElement("section");
-    bridge.className = "preview-card";
+    bridge.id = "gm-ai-bridge";
+    bridge.className = "preview-card gm-ai-bridge";
     bridge.setAttribute("aria-label", "AI GM 자동 서술");
     const heading = document.createElement("h3");
     heading.textContent = "AI GM 자동 서술";
@@ -1614,6 +1615,11 @@
       playerDataTitle.textContent = "현재 상황";
       playerDataPanel.hidden = false;
       renderGameDashboard();
+      // Keep the approved free-narrative AI GM in the primary play surface.
+      // The same existing bridge is reused; no new action or game rule is introduced.
+      renderHelpPanel();
+      const gmBridge = helpPanelLinks.querySelector("#gm-ai-bridge");
+      if (gmBridge) playerDataContent.append(gmBridge);
       return;
     }
     if (index === 28) {
