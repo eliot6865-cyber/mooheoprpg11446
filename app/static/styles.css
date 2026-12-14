@@ -1839,3 +1839,302 @@ body.game-active .main-content {height:100%;min-height:0;overflow-y:auto;overscr
     line-height:1.4;
   }
 }
+
+
+/* iPhone-sized play shell: every existing panel lives inside the viewport.
+   Detail panels scroll internally; the home keeps scene, GM input and time action visible. */
+@media (max-width: 760px) {
+  html, body { width:100%; height:100%; min-height:0; overflow:hidden; }
+  body.game-active {
+    height:100svh;
+    min-height:0;
+    max-height:100svh;
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+  }
+  @supports (height: 100dvh) {
+    body.game-active { height:100dvh; max-height:100dvh; }
+  }
+  body.game-active .topbar {
+    display:grid;
+    grid-template-columns:auto auto minmax(0,1fr);
+    align-items:center;
+    gap:7px;
+    flex:0 0 auto;
+    min-height:64px;
+    padding:7px 10px;
+    overflow:hidden;
+    pointer-events:auto;
+  }
+  body.game-active .menu-toggle {
+    order:0;
+    min-height:40px;
+    padding:7px 9px;
+    font-size:11px;
+    line-height:1.2;
+    white-space:nowrap;
+  }
+  body.game-active #ai-gm-shortcut {
+    order:1;
+    min-height:40px;
+    padding:7px 9px;
+    font-size:12px;
+    white-space:nowrap;
+  }
+  body.game-active .brand {
+    order:2;
+    min-width:0;
+    gap:6px;
+    overflow:hidden;
+  }
+  body.game-active .brand-mark {
+    flex:0 0 30px;
+    width:30px;
+    height:30px;
+    border-radius:50%;
+  }
+  body.game-active .brand > div { min-width:0; }
+  body.game-active .brand h1 {
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+    font-size:clamp(10px,3vw,13px);
+    letter-spacing:0;
+  }
+  body.game-active .brand p,
+  body.game-active .header-actions { display:none; }
+
+  body.game-active .workspace {
+    display:block;
+    flex:1 1 auto;
+    width:100%;
+    height:auto;
+    min-height:0;
+    max-height:none;
+    overflow:hidden;
+  }
+  body.game-active .main-content {
+    display:flex;
+    flex-direction:column;
+    width:100%;
+    height:100%;
+    min-height:0;
+    max-height:100%;
+    gap:6px;
+    padding:8px 10px max(8px, env(safe-area-inset-bottom));
+    overflow:hidden;
+  }
+  body.game-active .breadcrumb { display:none; }
+  body.game-active .panel-heading {
+    display:flex;
+    flex:0 0 auto;
+    min-height:0;
+    margin:0 0 2px;
+    padding:0 2px 5px;
+    gap:8px;
+  }
+  body.game-active .panel-heading .eyebrow,
+  body.game-active .panel-heading p:not(.eyebrow),
+  body.game-active .read-only-tag { display:none; }
+  body.game-active .panel-heading h2 {
+    font-size:17px;
+    line-height:1.3;
+  }
+  body.game-active #player-data-panel {
+    display:flex;
+    flex:1 1 auto;
+    flex-direction:column;
+    min-width:0;
+    min-height:0;
+    width:100%;
+    max-width:none;
+    margin:0;
+    padding:12px;
+    overflow-x:hidden;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;
+  }
+  body.game-active #player-data-panel > h3 { flex:0 0 auto; }
+  body.game-active #player-data-content {
+    flex:0 0 auto;
+    min-width:0;
+    min-height:0;
+    width:100%;
+    margin:0;
+  }
+  body.game-active #player-data-panel .preview-card {
+    max-width:none;
+  }
+  body.game-active #player-data-panel .player-panel-content {
+    margin:0;
+    overflow-wrap:anywhere;
+  }
+  body.game-active #player-data-panel .readable-fields,
+  body.game-active #player-data-panel .readable-list {
+    grid-template-columns:minmax(0,1fr);
+  }
+  body.game-active #player-data-panel .readable-item,
+  body.game-active #player-data-panel .readable-field {
+    min-width:0;
+    overflow-wrap:anywhere;
+  }
+
+  /* Home is the compact scene + free-form GM surface; its footer stays docked. */
+  body.game-active.game-dashboard-active #main-content { gap:4px; }
+  body.game-active.game-dashboard-active .panel-heading { display:none; }
+  body.game-active.game-dashboard-active #player-data-panel.game-dashboard-panel {
+    flex:1 1 auto;
+    min-height:0;
+    padding:10px;
+    overflow:hidden;
+  }
+  body.game-active.game-dashboard-active #player-data-panel.game-dashboard-panel > h3,
+  body.game-active.game-dashboard-active #player-data-panel.game-dashboard-panel > p {
+    display:none;
+  }
+  body.game-active.game-dashboard-active #player-data-content.game-dashboard {
+    display:grid;
+    flex:1 1 auto;
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:minmax(150px,0.30fr) minmax(0,0.70fr);
+    grid-template-areas:"scene" "gm";
+    align-content:stretch;
+    align-items:stretch;
+    gap:8px;
+    min-width:0;
+    min-height:0;
+    width:100%;
+    margin:0;
+    overflow:hidden;
+  }
+  body.game-active.game-dashboard-active #player-data-content.game-dashboard > .game-character-card,
+  body.game-active.game-dashboard-active #player-data-content.game-dashboard > .game-ability-card,
+  body.game-active.game-dashboard-active #player-data-content.game-dashboard > .game-summary-grid {
+    display:none;
+  }
+  body.game-active.game-dashboard-active #player-data-content.game-dashboard > .game-scene {
+    grid-area:scene;
+    display:flex;
+    flex-direction:column;
+    justify-content:flex-start;
+    min-height:0;
+    max-height:100%;
+    height:100%;
+    margin:0;
+    padding:12px 14px;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+  }
+  body.game-active.game-dashboard-active .game-scene-topline {
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:space-between;
+    gap:5px 10px;
+    margin:0 0 8px;
+  }
+  body.game-active.game-dashboard-active .game-scene-kicker { font-size:11px; }
+  body.game-active.game-dashboard-active .game-scene-clock { font-size:11px; }
+  body.game-active.game-dashboard-active .game-scene-title {
+    margin:2px 0;
+    font-size:clamp(19px,5.4vw,24px);
+    line-height:1.35;
+    overflow-wrap:anywhere;
+  }
+  body.game-active.game-dashboard-active .game-scene-subtitle {
+    margin:4px 0;
+    font-size:11px;
+    line-height:1.4;
+  }
+  body.game-active.game-dashboard-active .game-scene-copy {
+    margin:5px 0 0;
+    font-size:11px;
+    line-height:1.5;
+  }
+  body.game-active.game-dashboard-active #player-data-content.game-dashboard > #gm-ai-bridge {
+    grid-area:gm;
+    display:flex;
+    flex:1 1 auto;
+    flex-direction:column;
+    min-width:0;
+    min-height:0;
+    height:100%;
+    max-height:100%;
+    margin:0;
+    padding:10px;
+    overflow:hidden;
+  }
+  body.game-active.game-dashboard-active #gm-ai-bridge > h3,
+  body.game-active.game-dashboard-active #gm-ai-bridge .npc-dialogue-back,
+  body.game-active.game-dashboard-active #gm-ai-bridge .npc-dialogue-intro {
+    display:none;
+  }
+  body.game-active.game-dashboard-active #gm-ai-bridge .gm-ai-chat {
+    display:flex;
+    flex:1 1 auto;
+    flex-direction:column;
+    gap:6px;
+    min-height:0;
+    overflow:hidden;
+  }
+  body.game-active.game-dashboard-active #gm-ai-bridge .gm-ai-chat h4 {
+    flex:0 0 auto;
+    margin:0;
+    font-size:14px;
+  }
+  body.game-active.game-dashboard-active #gm-ai-bridge .gm-ai-npc-target-hint { display:none; }
+  body.game-active.game-dashboard-active #gm-ai-bridge .gm-ai-chat .preview-result {
+    flex:1 1 auto;
+    min-height:56px;
+    max-height:none;
+    margin:0;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+  }
+  body.game-active.game-dashboard-active #gm-ai-bridge .gm-ai-chat textarea {
+    flex:0 0 auto;
+    min-height:58px;
+    max-height:76px;
+    resize:none;
+  }
+  body.game-active.game-dashboard-active #gm-ai-bridge .gm-ai-chat .preview-actions {
+    flex:0 0 auto;
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+  }
+  body.game-active.game-dashboard-active #gm-ai-bridge .gm-ai-chat .preview-submit {
+    min-height:38px;
+    width:auto;
+    margin-top:0;
+    padding:7px 11px;
+  }
+  body.game-active.game-dashboard-active #gm-ai-bridge .gm-ai-status {
+    flex:0 0 auto;
+    max-height:2.8em;
+    margin:0;
+    overflow:hidden;
+    font-size:10px;
+    line-height:1.35;
+  }
+  body.game-active.game-dashboard-active #player-data-panel.game-dashboard-panel > .roll-grid {
+    display:flex;
+    flex:0 0 auto;
+    gap:0;
+    margin-top:7px;
+  }
+  body.game-active.game-dashboard-active #refresh-player-view,
+  body.game-active.game-dashboard-active #world-time-action-result {
+    display:none !important;
+  }
+  body.game-active.game-dashboard-active #advance-world-time {
+    display:block;
+    width:100%;
+    min-height:38px;
+    margin:0;
+    padding:7px 12px;
+    font-size:13px;
+  }
+}
