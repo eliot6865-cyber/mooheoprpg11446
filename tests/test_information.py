@@ -344,6 +344,30 @@ def test_pending_information_plan_waits_for_recipient_and_retries_without_duplic
         ("비공개", "정확전달", True, "already knows"),
     ],
 )
+@pytest.mark.parametrize(
+    "mode,visibility",
+    [("소문", "공개"), ("왜곡", "공개"), ("유출", "비공개")],
+)
+def test_information_plan_rejects_sender_as_own_recipient(mode, visibility):
+    state = information_state(visibility=visibility)
+    with pytest.raises(ValueError, match="distinct sender and recipient"):
+        create_information_transmission_plan(
+            state,
+            plan_id="self-plan",
+            transmission_id="self-transmission",
+            sender_id="npc-a",
+            recipient_id="npc-a",
+            source_information_id="info-source",
+            mode=mode,
+            plan_event_id="self-plan-event",
+            transmission_event_id="self-send-event",
+            occurred_at="서기 900년 1월 1일 축시",
+            current_shijin=2,
+            resulting_information_id="self-result",
+            transmitted_summary="자기 자신에게 전달하는 정보",
+        )
+
+
 def test_information_plan_rejects_impossible_transmission_at_creation(visibility, mode, recipient_knows, match):
     state = information_state(visibility=visibility)
     if recipient_knows:
