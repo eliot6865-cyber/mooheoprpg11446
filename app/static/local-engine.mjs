@@ -88,9 +88,10 @@ export class LocalGameEngine {
       if (!this.metadata) throw new Error("Initialize the local engine before exporting a save");
       const previous = await this.saveStore.load();
       const result = await this.request({ action: "export_save" });
-      const contents = await encodeLocalSave(result.record, this.metadata);
       try {
+        const contents = await encodeLocalSave(result.record, this.metadata);
         await this.saveStore.write(contents);
+        return contents;
       } catch (error) {
         if (previous) {
           const previousRecord = await decodeLocalSave(previous, this.metadata);
@@ -98,7 +99,6 @@ export class LocalGameEngine {
         }
         throw new Error(`Save export was not persisted locally: ${error.message}`);
       }
-      return contents;
     });
   }
 
