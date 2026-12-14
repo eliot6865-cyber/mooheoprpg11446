@@ -1684,6 +1684,8 @@ body.game-active .menu-drawer-close {display:none;}
   /* Let drawer controls receive taps even where the fixed header overlaps the drawer. */
   body.game-active .topbar {position:relative; z-index:200; pointer-events:none;}
   body.game-active .menu-toggle {position:relative; z-index:210; pointer-events:auto;}
+  body.game-active .topbar > :not(.menu-toggle):not(#ai-gm-shortcut) {pointer-events:none;}
+  body.game-active .topbar > #ai-gm-shortcut {pointer-events:auto;}
   body.game-active .workspace:not(.menu-collapsed) .sidebar {z-index:80; padding:14px 14px max(18px,env(safe-area-inset-bottom));}
   body.game-active .menu-drawer-close {display:inline-flex; align-items:center; justify-content:center; min-height:40px; padding:7px 12px; border:1px solid rgba(216,181,121,.45); border-radius:8px; background:#1b2a31; color:#f0d6a8; font:600 13px "Noto Serif KR",serif;}
   body.game-active #player-data-content.game-dashboard {
