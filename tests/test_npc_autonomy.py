@@ -745,6 +745,57 @@ def test_world_time_does_not_require_timestamp_for_moving_npc_opportunity_action
     assert advanced.schedule_executions == []
 
 
+def test_direct_opportunity_schedule_cannot_override_npc_travel_with_true_precondition():
+    schedule = NpcScheduleRecord(
+        schedule_id="schedule-direct-moving-discovery",
+        npc_id="npc-a",
+        due_at_shijin=0,
+        action_type="discover",
+        target_id="opportunity-direct-moving",
+        precondition_key="opportunity_open",
+        execution_id="execution-direct-moving-discovery",
+        event_id="event-direct-moving-discovery",
+        result_id="discovery-direct-moving",
+    )
+    opportunity = OpportunityRecord(
+        opportunity_id="opportunity-direct-moving",
+        location_id="place-a",
+        available_from_shijin=0,
+        precondition_key="opportunity_open",
+    )
+    base = npc_state(
+        schedule=schedule, opportunity=opportunity,
+        npc_location="place-a", world_tick_shijin=0,
+    )
+    travel = NpcTravelRecord(
+        travel_id="npc-direct-moving-trip",
+        npc_id="npc-a",
+        route_id="route-ab",
+        started_at_shijin=0,
+        elapsed_shijin=0,
+        current_location_id="place-a",
+        distance_traveled_li=Decimal("0"),
+        status="이동중",
+    )
+    state = GameState.model_validate({
+        **base.model_dump(),
+        "npc_travels": [travel.model_dump()],
+    })
+
+    deferred = execute_npc_schedule(
+        state,
+        schedule_id=schedule.schedule_id,
+        current_shijin=0,
+        occurred_at="서기 900년 1월 1일 자시",
+        world_preconditions={"opportunity_open": True},
+    )
+
+    assert deferred.npc_schedules[0].status == "pending"
+    assert deferred.opportunities[0].discoveries == []
+    assert deferred.schedule_executions == []
+    assert deferred.events == state.events
+
+
 def test_world_time_does_not_reuse_a_stale_calendar_timestamp():
     schedule = NpcScheduleRecord(
         schedule_id="schedule-discover",
