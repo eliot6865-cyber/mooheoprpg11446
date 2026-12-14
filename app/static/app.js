@@ -1510,7 +1510,7 @@
   function bundledItemIllustration(item) {
     const name = String(item?.name || item?.title || item?.display_name || item?.item_name || "");
     if (!/목봉/.test(name)) return null;
-    const stylesheet = document.querySelector('link[rel="stylesheet"]');
+    const stylesheet = document.querySelector('link[rel="stylesheet"][href*="styles.css"]');
     const base = stylesheet?.href || document.baseURI;
     return { src: new URL("assets/items/low-grade-wooden-staff.webp", base).href, bundled: true, title: "목봉 삽화" };
   }
