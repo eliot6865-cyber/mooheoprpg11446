@@ -73,3 +73,35 @@ test("blocked database opens can be retried without leaking a late connection", 
     globalThis.indexedDB = originalIndexedDB;
   }
 });
+
+test("version changes clear the stale database connection and allow reopening", async () => {
+  const originalIndexedDB = globalThis.indexedDB;
+  let openCount = 0;
+  const databases = [];
+  globalThis.indexedDB = {
+    open() {
+      openCount += 1;
+      const database = {
+        objectStoreNames: { contains: () => true },
+        close() { this.closed = true; },
+      };
+      databases.push(database);
+      const request = { result: database, error: null };
+      queueMicrotask(() => request.onsuccess?.());
+      return request;
+    },
+  };
+
+  try {
+    const store = new LocalSaveStore({ databaseName: "versionchange-reopen" });
+    const first = await store.open();
+    first.onversionchange();
+    assert.equal(first.closed, true);
+    const second = await store.open();
+    assert.notEqual(second, first);
+    assert.equal(openCount, 2, "A version change must not leave a closed connection cached");
+    store.close();
+  } finally {
+    globalThis.indexedDB = originalIndexedDB;
+  }
+});
