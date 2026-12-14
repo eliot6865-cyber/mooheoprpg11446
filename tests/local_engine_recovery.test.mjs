@@ -77,6 +77,37 @@ test("initialize archives a save with mismatched canonical metadata and starts c
 });
 
 
+test("initialization does not archive a save after termination during load", async () => {
+  const oldSave = await encodeLocalSave(makeRecord(oldMetadata, "old-save"), oldMetadata);
+  class BlockingLoadStore extends FakeSaveStore {
+    loadStarted = false;
+    releaseLoad = null;
+    archiveCalls = 0;
+    async load() {
+      this.loadStarted = true;
+      await new Promise(resolve => { this.releaseLoad = resolve; });
+      return oldSave;
+    }
+    async archive(contents) {
+      this.archiveCalls += 1;
+      return super.archive(contents);
+    }
+  }
+
+  const store = new BlockingLoadStore(oldSave);
+  globalThis.Worker = FakeWorker;
+  const { LocalGameEngine } = await import("../app/static/local-engine.mjs");
+  const engine = new LocalGameEngine({ saveStore: store });
+  const initializing = engine.initialize();
+  while (!store.releaseLoad) await new Promise(resolve => setTimeout(resolve, 0));
+
+  engine.terminate();
+  store.releaseLoad();
+
+  await assert.rejects(initializing, /Local game engine is closed/);
+  assert.equal(store.archiveCalls, 0, "Terminated initialization must not reopen storage to archive a save");
+});
+
 test("concurrent player mutations and save writes are serialized", async () => {
   const mutationOrder = [];
   class OrderedWorker extends FakeWorker {
