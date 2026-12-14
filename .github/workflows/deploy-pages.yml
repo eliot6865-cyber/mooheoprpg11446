@@ -50,6 +50,7 @@ jobs:
           path: dist
 
   deploy:
+    if: github.event_name == 'workflow_dispatch'
     environment:
       name: beta-pages
       url: ${{ steps.deployment.outputs.page_url }}
