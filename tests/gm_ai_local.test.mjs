@@ -40,7 +40,7 @@ function createLocal(options = {}) {
               generationCalls += 1;
               lastUserContent = request.messages.find(item => item.role === "user")?.content || null;
               lastSystemContent = request.messages.find(item => item.role === "system")?.content || null;
-              assert.equal(request.response_format.type, "json_object");
+              assert.equal(request.response_format, undefined, "Local WebLLM must not initialize the failing JSON grammar matcher.");
               assert.ok(request.messages.some(item => item.role === "system"));
               return completions;
             }
