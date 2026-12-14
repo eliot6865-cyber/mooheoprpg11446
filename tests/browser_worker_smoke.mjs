@@ -421,6 +421,7 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   const mobileColumns = await page.locator("#player-data-content").evaluate(element => getComputedStyle(element).gridTemplateColumns.split(" ").length);
   assert.equal(mobileColumns, 1, "Gameplay dashboard did not collapse to one column on a mobile viewport");
+  if (await page.locator("#menu-toggle").getAttribute("aria-expanded") === "true") await page.locator("#menu-toggle").click();
   await page.locator("#menu-toggle").click();
   await page.locator("#menu-drawer-close").waitFor({state:"visible"});
   await page.locator("#menu-drawer-close").click();
