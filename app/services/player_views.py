@@ -892,11 +892,7 @@ def get_player_read_model(state: GameState) -> dict[str, Any]:
         "nearby_known_npcs": get_player_nearby_known_npcs(state),
         "faction_codex": get_player_faction_codex(state),
         "family_history": get_player_family_history(state),
-        "known_information": [
-            item for item in get_player_known_information(state)
-            if item["visibility"] != "비공개"
-            or player_id in item.get("known_by", [])
-        ] + [
+        "known_information": get_player_known_information(state) + [
             {
                 key: value for key, value in _json(item).items()
                 if key != "known_by"
