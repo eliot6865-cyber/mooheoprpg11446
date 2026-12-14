@@ -1758,7 +1758,7 @@ def test_pending_npc_message_schedule_executes_after_its_due_tick():
     assert dispatched.sent_at_shijin == 1
     assert dispatched.arrival_at_shijin == 3
     assert updated.npc_schedules[0].status == "executed"
-    assert updated.npc_schedule_executions[0].executed_at_shijin == 1
+    assert updated.schedule_executions[0].executed_at_shijin == 1
 
 
 def test_executed_npc_message_schedule_requires_matching_send_event():
