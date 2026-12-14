@@ -765,7 +765,7 @@ def test_direct_opportunity_schedule_cannot_override_npc_travel_with_true_precon
     )
     base = npc_state(
         schedule=schedule, opportunity=opportunity,
-        npc_location="place-a", world_tick_shijin=0,
+        npc_location="place-a",
     )
     travel = NpcTravelRecord(
         travel_id="npc-direct-moving-trip",
