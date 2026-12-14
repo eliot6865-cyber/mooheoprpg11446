@@ -5457,3 +5457,54 @@ def test_overdue_unsent_npc_message_gets_goal_when_sender_becomes_available():
     assert generated.npc_goals[0].target_id == message.message_id
     assert generated.npc_goals[0].due_at_shijin == message.sent_at_shijin
     assert repeated.npc_goals == generated.npc_goals
+
+def test_overdue_npc_message_dispatch_resets_physical_route_timeline():
+    """A delayed dispatch starts its route at the actual execution tick."""
+    info = InformationRecord(
+        information_id="info-overdue-dispatch",
+        subject_id="subject-overdue-dispatch",
+        source_event_id="source-event",
+        confidence="확인",
+        visibility="비공개",
+        summary="늦게 발송되는 정보",
+        known_by=["npc-a"],
+    )
+    message = NpcMessageRecord(
+        message_id="message-overdue-dispatch",
+        sender_id="npc-a",
+        recipient_id="player",
+        route_id="route-ab",
+        origin_location_id="place-a",
+        destination_location_id="place-b",
+        information_ids=[info.information_id],
+        sent_at_shijin=0,
+        arrival_at_shijin=2,
+        sent=False,
+    )
+    base = npc_state(info=info, message=message)
+    state = GameState.model_validate({
+        **base.model_dump(),
+        "world_tick_shijin": 1,
+    })
+
+    generated = generate_npc_message_goals(state, current_shijin=1)
+    planned = plan_npc_goal_schedules(generated, current_shijin=1)
+    schedule = next(item for item in planned.npc_schedules if item.target_id == message.message_id)
+    route = next(item for item in planned.travel_routes if item.route_id == message.route_id)
+    executed = execute_npc_schedule(
+        planned,
+        schedule_id=schedule.schedule_id,
+        current_shijin=1,
+        occurred_at="서기 900년 1월 2일 축시",
+        world_preconditions={"message_ready": True},
+    )
+
+    dispatched = next(item for item in executed.npc_messages if item.message_id == message.message_id)
+    assert dispatched.sent is True
+    assert dispatched.sent_at_shijin == 1
+    assert dispatched.arrival_at_shijin == max(
+        message.arrival_at_shijin,
+        1 + route.total_travel_time_shijin,
+    )
+    assert executed.npc_schedules[0].status == "executed"
+
