@@ -1,8 +1,10 @@
 """Player opportunity discovery tests."""
+from decimal import Decimal
+
 import pytest
 
 from app.domain.models import CharacterRecord, GameState, RewardDefinitionRecord
-from app.domain.npc_models import OpportunityRecord
+from app.domain.npc_models import OpportunityRecord, PlayerTravelRecord, TravelSegmentRecord
 from app.services.player_opportunity_actions import PlayerOpportunityActions
 from app.services.session import GameSession
 
@@ -80,3 +82,53 @@ def test_player_acquires_only_personally_discovered_opportunity_and_receives_can
     assert any(event.event_type == "물품 취득" for event in acquired.events)
     with pytest.raises(ValueError, match="already been acquired"):
         actions.acquire("cache", expected_world_tick=0)
+
+
+def _mark_player_traveling(session):
+    travel = PlayerTravelRecord(
+        travel_id="player-travel-active",
+        player_id="player",
+        route_ids=["here-away"],
+        origin_location_id="here",
+        destination_location_id="away",
+        segments=[TravelSegmentRecord(
+            origin_location_id="here",
+            destination_location_id="away",
+            distance_li=Decimal("10"),
+            travel_time_shijin=2,
+            travel_mode="육로",
+        )],
+        started_at_shijin=0,
+        elapsed_shijin=1,
+        current_location_id="here",
+        distance_traveled_li=Decimal("5"),
+        speed_multiplier=Decimal("1"),
+        status="이동중",
+    )
+    session.apply(
+        lambda state: type(state).model_validate({
+            **state.model_dump(),
+            "player_travels": [travel.model_dump()],
+        }),
+        expected_world_tick=0,
+    )
+
+
+def test_player_cannot_discover_opportunity_while_traveling():
+    session = opportunity_session()
+    _mark_player_traveling(session)
+    before = session.snapshot()
+    with pytest.raises(ValueError, match="traveling player cannot discover"):
+        PlayerOpportunityActions(session).discover("cache", expected_world_tick=0)
+    assert session.snapshot() == before
+
+
+def test_player_cannot_acquire_opportunity_while_traveling():
+    session = opportunity_session()
+    actions = PlayerOpportunityActions(session)
+    actions.discover("cache", expected_world_tick=0)
+    _mark_player_traveling(session)
+    before = session.snapshot()
+    with pytest.raises(ValueError, match="traveling player cannot acquire"):
+        actions.acquire("cache", expected_world_tick=0)
+    assert session.snapshot() == before
