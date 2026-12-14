@@ -282,6 +282,80 @@ def test_npc_trade_schedule_settles_mutually_agreed_offer_atomically():
     assert updated.npc_schedules[0].status == "executed"
 
 
+@pytest.mark.parametrize("reason", ["buyer_traveling", "seller_traveling", "buyer_fighting", "buyer_incapacitated"])
+def test_npc_trade_schedule_waits_when_either_party_cannot_act(reason):
+    from app.domain.models import NpcScheduleRecord
+    from app.services.trading import create_trade_offer
+    from app.services.world_clock import advance_world_time_on_canonical_calendar
+
+    base = trade_state()
+    offered = _create_offer_for_test(base)
+    if reason in {"buyer_traveling", "seller_traveling", "buyer_incapacitated"}:
+        unavailable = _trade_state_with_unavailable_party(
+            "buyer_traveling" if reason == "buyer_traveling"
+            else "seller_traveling" if reason == "seller_traveling"
+            else "incapacitated"
+        )
+        offered = GameState.model_validate({
+            **offered.model_dump(),
+            "player": unavailable.player.model_dump(),
+            "npcs": [item.model_dump() for item in unavailable.npcs],
+            "travel_routes": [item.model_dump() for item in unavailable.travel_routes],
+            "player_travels": [item.model_dump() for item in unavailable.player_travels],
+            "npc_travels": [item.model_dump() for item in unavailable.npc_travels],
+        })
+    else:
+        stats = {"STR": 40, "AGI": 40, "STA": 40, "DUR": 40, "SENSE": 40}
+        buyer = offered.player.model_copy(update={
+            "realm": "삼류", "realm_stage": "초입",
+            "hp": 100, "max_hp": 100, "mp": 100, "max_mp": 100,
+            "core_stats": stats,
+        })
+        opponent = buyer.model_copy(update={"character_id": "opponent", "name": "상대"})
+        encounter = CombatEncounterRecord(
+            encounter_id="buyer-combat",
+            participant_ids=["buyer", "opponent"],
+            turn_order=["buyer", "opponent"],
+            ap_per_round={"buyer": 2, "opponent": 2},
+            ap_remaining={"buyer": 2, "opponent": 2},
+            current_actor_id="buyer",
+            location_id="market",
+            started_at_shijin=2,
+            status="진행중",
+        )
+        offered = GameState.model_validate({
+            **offered.model_dump(),
+            "player": buyer.model_dump(),
+            "npcs": [*offered.npcs, opponent.model_dump()],
+            "combat_encounters": [encounter.model_dump()],
+        })
+
+    schedule = NpcScheduleRecord(
+        schedule_id="schedule-unavailable-trade",
+        npc_id="seller",
+        due_at_shijin=3,
+        action_type="trade",
+        target_id="trade-offer-unavailable",
+        precondition_key="trade_ready",
+        execution_id="execution-unavailable-trade",
+        event_id="event-schedule-unavailable-trade",
+    )
+    offered = GameState.model_validate({
+        **offered.model_dump(),
+        "npc_schedules": [schedule.model_dump()],
+    })
+
+    updated = advance_world_time_on_canonical_calendar(
+        offered, elapsed_shijin=1, world_preconditions_by_tick={},
+    )
+
+    assert updated.trade_offers[0].status == "대기"
+    assert updated.npc_schedules[0].status == "pending"
+    assert updated.trades == []
+    assert updated.player.currency_wen == 1000
+    assert updated.npcs[0].currency_wen == 100
+
+
 def test_npc_trade_schedule_waits_when_buyer_cannot_pay():
     from app.domain.models import NpcScheduleRecord
     from app.services.world_clock import advance_world_time_on_canonical_calendar
