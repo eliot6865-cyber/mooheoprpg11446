@@ -1681,8 +1681,8 @@ body.game-active .menu-drawer-close {display:none;}
 @media(max-width:760px) {
   /* The decorative title must not intercept taps on drawer controls beneath the header layer. */
   body.game-active .topbar h1 {pointer-events:none;}
-  body.game-active .topbar {position:relative; z-index:130;}
-  body.game-active .menu-toggle {position:relative; z-index:140;}
+  body.game-active .topbar {position:relative; z-index:200;}
+  body.game-active .menu-toggle {position:relative; z-index:210;}
   body.game-active .workspace:not(.menu-collapsed) .sidebar {z-index:80; padding:14px 14px max(18px,env(safe-area-inset-bottom));}
   body.game-active .menu-drawer-close {display:inline-flex; align-items:center; justify-content:center; min-height:40px; padding:7px 12px; border:1px solid rgba(216,181,121,.45); border-radius:8px; background:#1b2a31; color:#f0d6a8; font:600 13px "Noto Serif KR",serif;}
   body.game-active #player-data-content.game-dashboard {
