@@ -746,6 +746,8 @@ try {
     "The first-entry screen overflows horizontally on mobile");
   assert.equal(entryMobileLayout.heroColumns, 1, "The first-entry hero should stack on mobile");
   await freshPage.setViewportSize({ width: 1280, height: 900 });
+  await freshPage.locator("#title-enter-world").click();
+  await freshPage.locator("#wuxia-title-screen").waitFor({ state: "hidden", timeout: 10_000 });
   await freshPage.locator("#campaign-create-form input[name='name']").fill("명시적 생성 검증인");
   await freshPage.locator("#campaign-create-form input[name='age']").fill("20");
   await freshPage.locator("#campaign-create-form input[name='gender']").fill("남성");
