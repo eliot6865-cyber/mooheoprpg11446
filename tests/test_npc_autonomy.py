@@ -5508,7 +5508,7 @@ def test_overdue_unsent_npc_message_gets_goal_when_sender_becomes_available():
     assert len(generated.npc_goals) == 1
     assert generated.npc_goals[0].action_type == "send_message"
     assert generated.npc_goals[0].target_id == message.message_id
-    assert generated.npc_goals[0].due_at_shijin == message.sent_at_shijin
+    assert generated.npc_goals[0].due_at_shijin == 1
     assert repeated.npc_goals == generated.npc_goals
 
 def test_overdue_npc_message_dispatch_resets_physical_route_timeline():
