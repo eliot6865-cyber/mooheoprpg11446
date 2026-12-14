@@ -1619,3 +1619,43 @@ body.game-active .game-world-section .game-section-heading h4 {margin:4px 0 0;co
 @media(max-width:600px){.game-world-card-grid{grid-template-columns:1fr}.game-world-card{padding:13px}.game-world-card-action{min-height:40px}}
 
 .game-world-empty {grid-column:1/-1;margin:0;padding:14px;border:1px dashed rgba(210,190,154,.2);border-radius:8px;color:#9baeb0;font-size:13px;line-height:1.65;}
+
+
+/* Mobile menu drawer: keep the open navigation from pushing the game off-screen. */
+@media (max-width: 760px) {
+  .topbar { position: relative; z-index: 70; }
+  .menu-toggle { position: relative; z-index: 90; }
+  .workspace:not(.menu-collapsed) .sidebar {
+    position: fixed;
+    z-index: 80;
+    inset: 0 auto 0 0;
+    width: min(88vw, 360px);
+    height: 100dvh;
+    max-height: 100dvh;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 156px 14px max(18px, env(safe-area-inset-bottom));
+    border-right: 1px solid rgba(216,181,121,.38);
+    border-bottom: 0;
+    border-radius: 0 14px 14px 0;
+    background: #101923;
+    box-shadow: 18px 0 48px rgba(0,0,0,.48);
+  }
+  .workspace:not(.menu-collapsed) .panel-navigation {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .workspace:not(.menu-collapsed) .panel-link {
+    min-height: 44px;
+    padding: 9px 8px;
+    font-size: 12px;
+  }
+}
+.readable-item-art.bundled-item-art {
+  background: radial-gradient(ellipse at 50% 45%, rgba(54,75,95,.45), rgba(15,24,35,.96));
+}
+.readable-item-art.bundled-item-art img {
+  padding: 4px;
+  object-fit: contain;
+}
