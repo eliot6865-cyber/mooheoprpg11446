@@ -528,3 +528,17 @@ def test_approved_panels_have_individual_read_model_layout_hooks():
     # The save archive (16) and help guide (28) use dedicated, non-read-model layouts.
     for index in list(range(1, 16)) + list(range(17, 28)):
         assert f'data-panel-layout="panel-{index}"' in stylesheet
+
+
+def test_player_facing_entity_references_use_names_and_hide_internal_ids():
+    page = client.get("/ui")
+    script = client.get("/static/app.js")
+    assert page.status_code == 200
+    assert '<select id="currency-gift-recipient" name="recipient_id"' in page.text
+    assert '<select id="inventory-transfer-recipient" name="recipient_id"' in page.text
+    assert '<select id="information-share-recipient" name="recipient_id"' in page.text
+    assert '<select id="player-travel-destination" name="destination_location_id"' in page.text
+    assert "NPC·아이템·무공·목적지는 이름과 의도만 자연스럽게 서술하세요." in script.text
+    assert "resolveActionReferences" in script.text
+    assert "npcTargetSelect" not in script.text
+    assert "inventory: {" in script.text
