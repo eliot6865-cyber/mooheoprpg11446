@@ -233,6 +233,149 @@
     return person?.name || person?.person_name || "주변 인물";
   }
 
+  function fillNamedSelect(select, entries, getId, getLabel, placeholder, optional = false) {
+    if (!select) return;
+    const previous = select.value;
+    select.replaceChildren();
+    const first = document.createElement("option");
+    first.value = "";
+    first.textContent = placeholder;
+    select.append(first);
+    for (const entry of entries) {
+      const id = getId(entry);
+      if (typeof id !== "string" || !id.trim()) continue;
+      const option = document.createElement("option");
+      option.value = id;
+      option.textContent = getLabel(entry);
+      select.append(option);
+    }
+    if ([...select.options].some(option => option.value === previous)) select.value = previous;
+    select.disabled = !entries.length;
+    if (optional) {
+      first.textContent = "선택 안 함";
+      select.disabled = false;
+    }
+  }
+
+  function getQuestChoices(activeOnly = false) {
+    const journal = (playerReadModel?.quest_journal || []).map(row => ({
+      quest: row.quest || {},
+      participation: row.participation || {}
+    }));
+    return journal.filter(row => !activeOnly || ["수락", "진행중"].includes(row.participation.status));
+  }
+
+  function populateQuestAndOpportunityOptions() {
+    const board = playerReadModel?.quest_board || [];
+    const active = getQuestChoices(true);
+    const completed = getQuestChoices(false).filter(row =>
+      row.quest.status === "완료" && row.participation.status === "완료"
+    );
+    const questLabel = q => [q.objective || q.client || "의뢰", q.grade ? "등급 " + q.grade : ""].filter(Boolean).join(" · ");
+    fillNamedSelect(document.getElementById("quest-accept-id"), board,
+      q => q.quest_id, questLabel, "공개 의뢰 선택");
+    fillNamedSelect(document.getElementById("quest-complete-id"), active,
+      row => row.quest.quest_id, row => questLabel(row.quest), "진행 중인 의뢰 선택");
+    fillNamedSelect(document.getElementById("quest-abandon-id"), active,
+      row => row.quest.quest_id, row => questLabel(row.quest), "진행 중인 의뢰 선택");
+    fillNamedSelect(document.getElementById("quest-claim-id"), completed,
+      row => row.quest.quest_id, row => questLabel(row.quest), "보상 수령 가능한 완료 의뢰 선택");
+    const optionalQuestOptions = [document.getElementById("player-opportunity-quest"), document.getElementById("player-travel-quest")];
+    optionalQuestOptions.forEach(select => fillNamedSelect(select, active,
+      row => row.quest.quest_id, row => questLabel(row.quest), "연결하지 않음", true));
+    const opportunities = playerReadModel?.opportunity_journal || [];
+    fillNamedSelect(document.getElementById("player-opportunity-id"), opportunities,
+      item => item.opportunity_id,
+      item => {
+        const info = (item.known_information || []).map(x => x.summary).filter(Boolean)[0];
+        return info || ("확인한 기연 · " + (item.knowledge_status || "정보 보유"));
+      },
+      "확인한 기연 선택");
+  }
+
+  function populateCombatOptions() {
+    const preparation = playerReadModel?.combat_preparation || {};
+    const encounters = preparation.active_encounters || [];
+    const encounterLabel = item => "진행 중 전투 · " + (item.round_number || 1) + "회차" +
+      (item.current_actor_name ? " · 현재 행동자 " + item.current_actor_name : "");
+    document.querySelectorAll("#combat-controls input[name='encounter_id']").forEach(input => {
+      input.value = encounters[0]?.encounter_id || "";
+    });
+    const opponents = encounters.flatMap(item => item.opponents || []);
+    const targets = [...new Map(opponents.map(person => [person.character_id, person])).values()];
+    fillNamedSelect(document.getElementById("combat-attack-target"), targets,
+      item => item.character_id, item => item.name + (item.side ? " · " + item.side : ""),
+      "전투 상대 선택");
+    const arts = playerReadModel?.character_sheet?.martial_arts || [];
+    document.querySelectorAll("#combat-controls .combat-martial-art").forEach(select => {
+      fillNamedSelect(select, arts, art => art.martial_art_id,
+        art => art.name || "보유 무공", "무공 선택", !select.required);
+    });
+    document.querySelectorAll("#combat-controls .combat-technique").forEach(select => {
+      const artSelect = select.closest("form")?.querySelector(".combat-martial-art");
+      const art = arts.find(item => item.martial_art_id === artSelect?.value);
+      const techniques = art?.techniques || [];
+      fillNamedSelect(select, techniques, item => item.technique_id,
+        item => item.name || "초식", "초식 선택", !select.required);
+      if (select.required) select.disabled = !techniques.length;
+    });
+    const statuses = preparation.player?.status_conditions || playerReadModel?.character_sheet?.condition?.status_conditions || [];
+    fillNamedSelect(document.querySelector("#combat-status-recovery-form .combat-status-condition"), statuses,
+      item => item.condition_id || item.status_condition_id,
+      item => item.name || item.label || item.condition || "상태 이상",
+      "회복할 상태 선택");
+    const destinations = playerReadModel?.direct_travel_destinations || [];
+    document.querySelectorAll(".combat-retreat-destination").forEach(select =>
+      fillNamedSelect(select, destinations,
+        item => item.location_id,
+        (item, index) => item.location_name || item.name || item.label || ("이동 가능한 목적지 " + (destinations.indexOf(item) + 1)),
+        "후퇴 목적지 선택"));
+    const hasEncounter = encounters.length > 0;
+    document.querySelectorAll("#combat-controls form").forEach(form => {
+      const button = form.querySelector("button[type='submit']");
+      if (button) button.disabled = !hasEncounter;
+    });
+    const startButton = document.querySelector("#combat-start-form button[type='submit']");
+    if (startButton) startButton.disabled = !(playerReadModel?.nearby_known_npcs || []).length;
+  }
+
+  function populateTrainingOptions() {
+    const type = document.querySelector("#training-form [name='training_type']")?.value || "core_stat";
+    const target = document.getElementById("training-target");
+    const techniqueLabel = document.getElementById("training-technique-label");
+    const technique = document.getElementById("training-technique");
+    const sheet = playerReadModel?.character_sheet || {};
+    const arts = sheet.martial_arts || [];
+    let entries = [];
+    let id = item => item.value;
+    let label = item => item.label;
+    if (type === "core_stat") {
+      const stats = sheet.growth?.core_stats || playerReadModel?.dashboard?.character?.core_stats || {};
+      const names = { STR: "근력", AGI: "민첩", STA: "체력", DUR: "내구", SENSE: "감각" };
+      entries = Object.keys(stats).map(key => ({ value: key, label: names[key] || key }));
+    } else if (type === "martial_art" || type === "technique") {
+      entries = arts.map(art => ({ value: art.martial_art_id, label: art.name || "보유 무공" }));
+    } else if (type === "insight") {
+      const insights = sheet.growth?.insights || playerReadModel?.dashboard?.character?.insights || {};
+      entries = Object.keys(insights).map(key => ({ value: key, label: key }));
+    } else {
+      entries = [{ value: type, label: type === "meridian" ? "경맥" : "단전" }];
+    }
+    fillNamedSelect(target, entries, id, label, "수련 대상 선택");
+    if (techniqueLabel) techniqueLabel.hidden = type !== "technique";
+    if (technique) {
+      const selectedArt = arts.find(art => art.martial_art_id === target?.value);
+      fillNamedSelect(technique, selectedArt?.techniques || [],
+        item => item.technique_id, item => item.name || "초식", "수련할 초식 선택");
+      technique.disabled = type !== "technique" || !(selectedArt?.techniques || []).length;
+    }
+  }
+
+  document.querySelector("#training-form [name='training_type']")?.addEventListener("change", populateTrainingOptions);
+  document.getElementById("training-target")?.addEventListener("change", populateTrainingOptions);
+  document.querySelectorAll("#combat-controls .combat-martial-art").forEach(select =>
+    select.addEventListener("change", () => populateCombatOptions()));
+
   function populateInformationShareOptions() {
     const select = document.getElementById("information-share-source");
     const previous = select.value;
@@ -1788,6 +1931,9 @@
     inventoryTransferControls.hidden = index !== 5;
     if (index === 5) populateInventoryTransferOptions();
     populateKnownNpcOptions();
+    populateQuestAndOpportunityOptions();
+    populateCombatOptions();
+    populateTrainingOptions();
     familyCreateControls.hidden = index !== 27;
     combatControls.hidden = index !== 11;
     trainingControls.hidden = index !== 17 && index !== 3;
@@ -2465,6 +2611,8 @@
     event.preventDefault(); if (!playerReadModel || !trainingForm.reportValidity()) return;
     const values = Object.fromEntries(new FormData(trainingForm).entries());
     const payload = { ...values, elapsed_shijin: Number(values.elapsed_shijin), expected_world_tick: playerReadModel.dashboard.world_clock.tick };
+    if (values.training_type !== "technique") delete payload.technique_id;
+    if (values.training_type === "technique" && !payload.technique_id) { resultNode.textContent = "수련할 초식을 선택하세요."; return; }
     if (!payload.technique_id) delete payload.technique_id;
     const submit = trainingForm.querySelector("button[type='submit']");
     const resultNode = document.getElementById("training-action-result"); submit.disabled = true;
