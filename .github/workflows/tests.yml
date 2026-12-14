@@ -8,6 +8,7 @@ on:
       - feat/immersive-gameplay-ui
       - feat/redesigned-wuxia-entry-and-gameplay
       - fix/mobile-ui-and-readable-game-data
+      - fix/actual-mobile-gameplay-layout
 
 permissions:
   contents: read
