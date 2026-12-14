@@ -2441,6 +2441,9 @@ def record_opportunity_discovery(
     )
     if actor is None:
         raise ValueError("unknown discovering character")
+    npc_actor = next((npc for npc in state.npcs if npc.character_id == character_id), None)
+    if npc_actor is not None and _npc_is_unable_to_act(state, npc_actor):
+        raise ValueError("an incapacitated NPC cannot discover an opportunity")
     if _location_id(actor.location) != location_id:
         raise ValueError("supplied location does not match the character's saved location")
     if opportunity.acquisition is not None:
@@ -2517,6 +2520,9 @@ def record_opportunity_acquisition(
     )
     if actor is None:
         raise ValueError("unknown acquiring character")
+    npc_actor = next((npc for npc in state.npcs if npc.character_id == character_id), None)
+    if npc_actor is not None and _npc_is_unable_to_act(state, npc_actor):
+        raise ValueError("an incapacitated NPC cannot acquire an opportunity")
     if _location_id(actor.location) != location_id:
         raise ValueError("supplied location does not match the character's saved location")
     if opportunity.acquisition is not None:
