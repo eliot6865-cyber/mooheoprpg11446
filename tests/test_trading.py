@@ -346,7 +346,8 @@ def test_npc_trade_schedule_waits_when_either_party_cannot_act(reason):
     })
 
     updated = advance_world_time_on_canonical_calendar(
-        offered, elapsed_shijin=1, world_preconditions_by_tick={},
+        offered, elapsed_shijin=1,
+        world_preconditions_by_tick={3: {"trade_ready": True}},
     )
 
     assert updated.trade_offers[0].status == "대기"
