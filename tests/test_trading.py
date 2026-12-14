@@ -284,7 +284,7 @@ def test_npc_trade_schedule_settles_mutually_agreed_offer_atomically():
 
 @pytest.mark.parametrize("reason", ["buyer_traveling", "seller_traveling", "buyer_fighting", "buyer_incapacitated"])
 def test_npc_trade_schedule_waits_when_either_party_cannot_act(reason):
-    from app.domain.models import NpcScheduleRecord
+    from app.domain.npc_models import NpcScheduleRecord
     from app.services.trading import create_trade_offer
     from app.services.world_clock import advance_world_time_on_canonical_calendar
 
