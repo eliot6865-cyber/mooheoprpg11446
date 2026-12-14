@@ -1605,3 +1605,15 @@ body.game-active .game-shortcut {min-height:44px;}
  body.game-active .game-character-card {grid-template-columns:1fr;}
  .title-screen-actions button {min-height:50px;}
 }
+
+
+/* World-first play surface: verified in-game knowledge only */
+body.game-active .game-world-section {margin:18px 0;padding:18px;border:1px solid rgba(205,181,139,.22);border-radius:14px;background:linear-gradient(145deg,rgba(24,35,42,.94),rgba(13,21,28,.96));}
+body.game-active .game-world-section .game-section-heading {margin:0 0 13px;}
+body.game-active .game-world-section .game-section-heading h4 {margin:4px 0 0;color:#f0d6a8;font-family:"Noto Serif KR",serif;font-size:18px;}
+.game-world-card-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+.game-world-card {display:flex;flex-direction:column;align-items:flex-start;min-width:0;padding:14px;border:1px solid rgba(210,190,154,.18);border-radius:10px;background:rgba(7,14,20,.44);}
+.game-world-card-title {color:#f1e4cc;font-size:15px;line-height:1.5;word-break:keep-all;}
+.game-world-card-detail {margin:7px 0 12px;color:#aebfc0;font-size:13px;line-height:1.65;word-break:keep-all;}
+.game-world-card-action {margin-top:auto;min-height:36px;padding:7px 12px;border:1px solid rgba(210,187,146,.38);border-radius:7px;background:rgba(31,48,54,.8);color:#e5c994;font-size:12px;font-weight:700;cursor:pointer;}
+@media(max-width:600px){.game-world-card-grid{grid-template-columns:1fr}.game-world-card{padding:13px}.game-world-card-action{min-height:40px}}
