@@ -191,6 +191,8 @@ def create_information_transmission_plan(
         raise ValueError("information plan requires a known NPC sender and known recipient")
     if sender_id == recipient_id:
         raise ValueError("information plan requires distinct sender and recipient")
+    if _character_is_unable_to_act(state, by_id[sender_id]):
+        raise ValueError("incapacitated or fighting NPCs cannot create information plans")
     source = next((info for info in state.information if info.information_id == source_information_id), None)
     if source is None or sender_id not in source.known_by:
         raise ValueError("information plan sender must know the source information")
