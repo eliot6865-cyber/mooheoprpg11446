@@ -6,7 +6,7 @@ from app.domain.calendar import format_world_datetime
 from app.domain.models import EventRecord, GameState
 from app.domain.npc_models import PlayerTravelRecord, TravelRouteRecord, TravelSegmentRecord
 from app.services.encumbrance import calculate_encumbrance
-from app.services.npc_autonomy import _shortest_route_path
+from app.services.npc_autonomy import _character_is_unable_to_act, _shortest_route_path
 from app.services.session import GameSession
 from app.services.quest_evidence import attach_quest_evidence_context
 
@@ -56,6 +56,8 @@ class PlayerTravelActions:
                 raise ValueError("player is already traveling")
             if any(encounter.status == "진행중" and player.character_id in encounter.participant_ids for encounter in state.combat_encounters):
                 raise ValueError("player cannot start travel during active combat")
+            if _character_is_unable_to_act(state, player):
+                raise ValueError("incapacitated player cannot start travel")
 
             encumbrance = calculate_encumbrance(player, state.items)
             if encumbrance.get("status") != "확정" or encumbrance.get("movement_speed_multiplier") is None:
