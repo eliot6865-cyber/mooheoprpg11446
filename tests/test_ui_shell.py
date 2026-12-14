@@ -445,3 +445,24 @@ def test_recovery_panel_selects_only_known_meditation_methods():
     assert "populatePlayerRecoveryMeditationMethods" in script.text
     assert 'meditation_method_id: activity === "meditation" ? meditationMethodId : null' in script.text
     assert 'meditation_method_id=request.get("meditation_method_id")' in worker.text
+
+
+def test_free_narrative_gm_is_available_on_the_primary_gameplay_dashboard():
+    script = client.get("/static/app.js").text
+    stylesheet = client.get("/static/styles.css").text
+    assert 'bridge.id = "gm-ai-bridge"' in script
+    assert 'bridge.className = "preview-card gm-ai-bridge"' in script
+    assert 'aiPanel.className = "preview-card gm-ai-chat"' in script
+    assert "renderGameDashboard();" in script
+    assert 'const gmBridge = helpPanelLinks.querySelector("#gm-ai-bridge")' in script
+    assert "if (gmBridge) playerDataContent.append(gmBridge)" in script
+    assert "body.game-active #gm-ai-bridge" in stylesheet
+    assert "body.game-active #gm-ai-bridge .gm-ai-chat textarea" in stylesheet
+
+
+def test_immersive_gameplay_styles_keep_small_screen_layouts():
+    stylesheet = client.get("/static/styles.css").text
+    assert "body.game-active #player-data-content.game-dashboard" in stylesheet
+    assert "@media(max-width:600px)" in stylesheet
+    assert "body.game-active .game-summary-grid {grid-template-columns:repeat(2,minmax(0,1fr));}" in stylesheet
+    assert "prefers-reduced-motion:reduce" in stylesheet
