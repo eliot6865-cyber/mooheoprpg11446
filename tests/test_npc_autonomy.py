@@ -5897,7 +5897,7 @@ def test_pending_npc_information_schedule_waits_while_player_recipient_cannot_ac
         planned,
         current_shijin=0,
         occurred_at="서기 900년 1월 1일 자시",
-        world_preconditions={},
+        world_preconditions={"information_ready": True},
     )
 
     assert deferred.information_transmissions == []
