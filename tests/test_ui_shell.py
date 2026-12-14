@@ -540,3 +540,31 @@ def test_player_facing_entity_references_use_names_and_hide_internal_ids():
     assert "resolveActionReferences" in script.text
     assert "npcTargetSelect" not in script.text
     assert "inventory: {" in script.text
+
+
+def test_player_actions_never_require_manual_internal_entity_ids():
+    page = client.get("/ui")
+    assert page.status_code == 200
+    import re
+    visible_id_inputs = re.findall(
+        r'<input(?=[^>]*name="[^"]*_id")(?=[^>]*type="(?!hidden)[^"]+")',
+        page.text,
+    )
+    assert visible_id_inputs == []
+    for control_id in (
+        "combat-active-encounter",
+        "combat-attack-target",
+        "training-target",
+        "training-technique",
+        "quest-accept-id",
+        "quest-complete-id",
+        "quest-abandon-id",
+        "quest-claim-id",
+        "player-opportunity-id",
+    ):
+        assert f'id="{control_id}"' in page.text
+    script = client.get("/static/app.js").text
+    assert "populateCombatOptions" in script
+    assert "populateTrainingOptions" in script
+    assert "populateQuestAndOpportunityOptions" in script
+    assert "input[name='encounter_id']" in script
