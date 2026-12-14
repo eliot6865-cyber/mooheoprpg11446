@@ -13,6 +13,21 @@ def _location_id(value):
     return None
 
 
+def _character_is_unable_to_act(state: GameState, character) -> bool:
+    if character.hp is not None and character.hp <= 0:
+        return True
+    if any(
+        (injury.get("incapacitated") if isinstance(injury, dict) else getattr(injury, "incapacitated", False)) is True
+        and (injury.get("status") if isinstance(injury, dict) else getattr(injury, "status", None)) != "회복"
+        for injury in character.injuries
+    ):
+        return True
+    return any(
+        encounter.status == "진행중" and character.character_id in encounter.participant_ids
+        for encounter in state.combat_encounters
+    )
+
+
 def transmit_information(
     state: GameState,
     *,
@@ -39,6 +54,8 @@ def transmit_information(
     sender, recipient = by_id.get(sender_id), by_id.get(recipient_id)
     if sender is None or recipient is None or sender_id == recipient_id:
         raise ValueError("information transmission requires two distinct known characters")
+    if _character_is_unable_to_act(state, sender) or _character_is_unable_to_act(state, recipient):
+        raise ValueError("incapacitated or fighting characters cannot directly transmit information")
     sender_location = _location_id(sender.location)
     if sender_location is None or sender_location != _location_id(recipient.location):
         raise ValueError("direct information transmission requires both characters at the same location")
