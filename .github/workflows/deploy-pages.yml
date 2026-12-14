@@ -21,10 +21,10 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     steps:
-      - name: Check out approved immersive UI branch
+      - name: Check out tested mobile gameplay branch
         uses: actions/checkout@v4
         with:
-          ref: feat/immersive-gameplay-ui
+          ref: fix/actual-mobile-gameplay-layout
 
       - name: Set up Python
         uses: actions/setup-python@v5
