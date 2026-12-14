@@ -13,6 +13,7 @@ export class LocalGameEngine {
     this.metadata = null;
     this.closed = false;
     this.saveStore = saveStore;
+    this.mutationQueue = Promise.resolve();
     this.worker.addEventListener("message", event => {
       const message = event.data;
       const pending = this.pending.get(message?.id);
@@ -76,16 +77,25 @@ export class LocalGameEngine {
     return { ...result, resumed: false };
   }
 
-  async exportSave() {
-    if (!this.metadata) throw new Error("Initialize the local engine before exporting a save");
-    const result = await this.request({ action: "export_save" });
-    const contents = await encodeLocalSave(result.record, this.metadata);
-    await this.saveStore.write(contents);
-    return contents;
+  enqueueMutation(operation) {
+    const queued = this.mutationQueue.then(operation, operation);
+    this.mutationQueue = queued.catch(() => {});
+    return queued;
   }
 
-  async importSave(fileText) {
-    if (!this.metadata) throw new Error("Initialize the local engine before importing a save");
+  exportSave() {
+    return this.enqueueMutation(async () => {
+      if (!this.metadata) throw new Error("Initialize the local engine before exporting a save");
+      const result = await this.request({ action: "export_save" });
+      const contents = await encodeLocalSave(result.record, this.metadata);
+      await this.saveStore.write(contents);
+      return contents;
+    });
+  }
+
+  importSave(fileText) {
+    return this.enqueueMutation(async () => {
+      if (!this.metadata) throw new Error("Initialize the local engine before importing a save");
     let record;
     try {
       record = await decodeLocalSave(fileText, this.metadata);
@@ -115,7 +125,8 @@ export class LocalGameEngine {
       }
       throw new Error(`Save import was not persisted locally: ${error.message}`);
     }
-    return snapshot;
+      return snapshot;
+    });
   }
 
   async persistCurrentState() {
@@ -126,19 +137,21 @@ export class LocalGameEngine {
     return contents;
   }
 
-  async applyMutation(payload) {
-    const previous = await this.saveStore.load();
-    const result = await this.request(payload);
-    try {
-      await this.persistCurrentState();
-      return result;
-    } catch (error) {
-      if (previous) {
-        const previousRecord = await decodeLocalSave(previous, this.metadata);
-        await this.request({ action: "import_save", record: previousRecord });
+  applyMutation(payload) {
+    return this.enqueueMutation(async () => {
+      const previous = await this.saveStore.load();
+      const result = await this.request(payload);
+      try {
+        await this.persistCurrentState();
+        return result;
+      } catch (error) {
+        if (previous) {
+          const previousRecord = await decodeLocalSave(previous, this.metadata);
+          await this.request({ action: "import_save", record: previousRecord });
+        }
+        throw new Error(`Action was not auto-saved locally: ${error.message}`);
       }
-      throw new Error(`Action was not auto-saved locally: ${error.message}`);
-    }
+    });
   }
 
   snapshot() {
