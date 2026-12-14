@@ -404,8 +404,10 @@ try {
   assert.equal(dashboardView.playerName, uiRestored.playerName, "Gameplay dashboard did not show the restored character");
   assert.equal(dashboardView.resourceCards, 2, "Gameplay dashboard did not render HP and MP resource cards");
   assert.equal(dashboardView.statCards, 5, "Gameplay dashboard did not render the five canonical core stats");
-  assert.equal(dashboardView.actionCards, 6, "Gameplay dashboard did not render its six panel navigation actions");
+  assert.equal(dashboardView.actionCards, 0, "The home scene must not be cluttered with a duplicate menu of panel shortcuts");
   assert.equal(dashboardView.gridDisplay, "grid", "Gameplay dashboard layout stylesheet was not applied");
+  assert.equal(await page.locator("#player-data-content .game-world-section").count(), 0,
+    "The home scene must not reveal world rumors or quest-board entries before in-world discovery");
   const worldCardText = await page.locator(".game-world-card").allTextContents();
   assert.equal(worldCardText.some(value => /(?:의뢰|퀘스트|물품|인물)?\\s*ID\\s*:\\s*[0-9a-f]{8}-[0-9a-f-]{27,}/i.test(value)), false,
     "Player-facing nearby NPC, rumor, or quest cards exposed an internal UUID");
@@ -419,6 +421,10 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   const mobileColumns = await page.locator("#player-data-content").evaluate(element => getComputedStyle(element).gridTemplateColumns.split(" ").length);
   assert.equal(mobileColumns, 1, "Gameplay dashboard did not collapse to one column on a mobile viewport");
+  await page.locator("#menu-toggle").click();
+  await page.locator("#menu-drawer-close").waitFor({state:"visible"});
+  await page.locator("#menu-drawer-close").click();
+  assert.equal(await page.locator("#game-sidebar").isVisible(), false, "Mobile drawer close control did not close the menu");
   await page.setViewportSize({ width: 1280, height: 900 });
 
   // Verify that menu labels always open their own canonical panels, regardless of grouped DOM order.
