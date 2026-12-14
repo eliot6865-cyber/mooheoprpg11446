@@ -353,6 +353,8 @@ def refresh_quest_contributions_from_evidence(state: GameState, *, quest_id: str
         if total <= 0:
             continue
         for character_id, amount in values.items():
+            if amount <= 0:
+                continue
             rating = float((amount * Decimal(100) / total).quantize(Decimal("0.01")))
             if component is None:
                 ratings[character_id][category] = rating
