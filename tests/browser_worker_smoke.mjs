@@ -865,7 +865,7 @@ try {
     [28, ["#help-panel-controls"]]
   ];
   for (const [panelIndex, selectors] of actionPanelContracts) {
-    await panelButtons.nth(panelIndex).click();
+    await page.locator(`#panel-navigation .panel-link[data-panel-index="${panelIndex}"]`).click();
     for (const selector of selectors) {
       assert.equal(await page.locator(selector).isVisible(), true,
         `Panel ${panelIndex + 1} did not expose its existing player action surface: ${selector}`);
