@@ -1643,7 +1643,7 @@ body.game-active .game-world-section .game-section-heading h4 {margin:4px 0 0;co
     box-shadow: 18px 0 48px rgba(0,0,0,.48);
   }
   .workspace:not(.menu-collapsed) .panel-navigation {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: 5px;
   }
   .workspace:not(.menu-collapsed) .panel-link {
