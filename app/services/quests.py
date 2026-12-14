@@ -258,6 +258,11 @@ def refresh_quest_contributions_from_evidence(state: GameState, *, quest_id: str
         for character_id in completed_ids
     }
     events_by_id = {event.event_id: event for event in state.events}
+    participations_by_actor = {
+        item.character_id: item
+        for item in state.quest_participations
+        if item.quest_id == quest_id and item.character_id in completed_ids
+    }
 
     def eligible_event(event, actor_id: str) -> bool:
         if (
@@ -269,8 +274,21 @@ def refresh_quest_contributions_from_evidence(state: GameState, *, quest_id: str
             or event.information_confidence not in (None, "확인")
         ):
             return False
+        participation = participations_by_actor.get(actor_id)
+        if participation is None:
+            return False
         tick = _event_tick(event.occurred_at)
-        return tick is not None and tick <= state.world_tick_shijin
+        if tick is None or tick > state.world_tick_shijin or tick < participation.accepted_at_shijin:
+            return False
+        if quest.deadline not in (None, {}, [], ""):
+            if (
+                isinstance(quest.deadline, bool)
+                or not isinstance(quest.deadline, int)
+                or quest.deadline <= 0
+                or tick >= participation.accepted_at_shijin + quest.deadline
+            ):
+                return False
+        return True
 
     for action in state.combat_actions:
         if action.actor_id not in completed_ids:
