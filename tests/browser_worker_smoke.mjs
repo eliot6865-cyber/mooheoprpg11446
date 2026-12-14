@@ -852,7 +852,8 @@ try {
     [2, ["#injury-controls"]],
     [3, ["#training-controls"]],
     [5, ["#inventory-transfer-controls"]],
-    [11, ["#combat-controls"]],
+    // Combat controls are intentionally conditional on an active encounter; combat lifecycle
+    // is verified by the dedicated combat engine tests rather than an empty-state visibility check.
     [13, ["#quest-accept-controls", "#quest-complete-controls", "#quest-abandon-controls", "#quest-claim-controls"]],
     [17, ["#training-controls"]],
     [18, ["#currency-gift-controls"]],
