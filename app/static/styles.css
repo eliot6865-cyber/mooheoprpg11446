@@ -2265,3 +2265,172 @@ body.game-active .main-content {height:100%;min-height:0;overflow-y:auto;overscr
     min-width:0;
   }
 }
+
+
+/* Readability pass: cinematic first impression and clearer character setup. */
+.wuxia-title-screen {
+  isolation:isolate;
+  background:
+    radial-gradient(ellipse at 50% 38%,rgba(111,139,135,.22),transparent 43%),
+    radial-gradient(ellipse at 12% 78%,rgba(174,147,104,.12),transparent 35%),
+    linear-gradient(180deg,#09121a 0%,#14232b 54%,#080f16 100%);
+}
+.title-screen-landscape {opacity:.9;}
+.title-screen-landscape::before {
+  inset:20% -8% 9%;
+  opacity:.72;
+  background:
+    linear-gradient(145deg,transparent 0 42%,rgba(152,171,157,.18) 42.2% 43%,transparent 43.2%),
+    linear-gradient(35deg,transparent 0 46%,rgba(183,171,143,.13) 46.2% 47%,transparent 47.2%);
+  clip-path:polygon(0 72%,10% 45%,19% 61%,34% 18%,49% 64%,64% 29%,79% 66%,91% 35%,100% 53%,100% 100%,0 100%);
+}
+.title-screen-landscape::after {
+  inset:54% -8% -8%;
+  opacity:.58;
+  transform:none;
+  background:
+    linear-gradient(174deg,transparent 0 34%,rgba(116,158,157,.22) 34.3% 35%,transparent 35.3%),
+    linear-gradient(180deg,rgba(132,163,157,.14),rgba(8,16,22,.82));
+  clip-path:polygon(0 8%,18% 28%,38% 14%,57% 37%,76% 19%,100% 4%,100% 100%,0 100%);
+}
+.title-screen-content {
+  width:min(100%,820px);
+  padding:clamp(25px,4.6vw,54px) clamp(18px,4vw,42px);
+  border-color:rgba(220,190,139,.38);
+  background:linear-gradient(145deg,rgba(15,27,35,.86),rgba(7,14,21,.82));
+  box-shadow:0 34px 110px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,244,220,.06);
+}
+.title-screen-seal {text-shadow:0 4px 28px rgba(213,190,150,.25);}
+.title-screen-copy {max-width:600px;color:#d7e0df;font-size:clamp(13px,1.5vw,15px);line-height:1.95;}
+.title-feature-rail {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:9px;
+  width:min(100%,690px);
+  margin:25px auto 0;
+}
+.title-feature {
+  display:grid;
+  grid-template-columns:25px minmax(0,1fr);
+  align-items:center;
+  column-gap:8px;
+  min-width:0;
+  padding:12px 10px;
+  border:1px solid rgba(199,184,151,.2);
+  border-radius:9px;
+  background:linear-gradient(145deg,rgba(31,49,55,.72),rgba(10,20,27,.68));
+  text-align:left;
+}
+.title-feature-mark {
+  grid-row:span 2;
+  display:grid;
+  place-items:center;
+  width:25px;height:25px;
+  border:1px solid rgba(211,181,125,.45);
+  border-radius:50%;
+  color:#e0c28d;
+  font:600 12px "Noto Serif KR",serif;
+}
+.title-feature strong {color:#f0e4cf;font:700 12px "Noto Serif KR",serif;line-height:1.45;}
+.title-feature small {margin-top:3px;color:#aebfc0;font-size:10px;line-height:1.5;word-break:keep-all;}
+.title-screen-actions {margin-top:27px;}
+.title-primary-action {box-shadow:0 8px 26px rgba(185,145,84,.2),0 4px 14px rgba(0,0,0,.3);}
+.title-screen-footnote {color:#a8b6b5;}
+.title-screen-bottom {color:rgba(220,205,175,.7);}
+
+body:not(.game-active) .data-pending > .preview-card {
+  border-color:rgba(216,181,121,.3);
+  background:linear-gradient(145deg,rgba(31,43,51,.98),rgba(13,22,30,.98));
+}
+body:not(.game-active) #starting-background-card {
+  border-left:3px solid rgba(143,184,170,.72);
+}
+body:not(.game-active) #campaign-create-card {
+  border-left:3px solid rgba(216,181,121,.82);
+}
+body:not(.game-active) #campaign-create-form {
+  display:grid;
+  gap:17px;
+}
+body:not(.game-active) #campaign-create-form .roll-grid {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:13px;
+  margin:5px 0 2px;
+}
+body:not(.game-active) #campaign-create-form label {
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  min-width:0;
+  color:#eadcc2;
+  font-size:13px;
+  font-weight:700;
+}
+body:not(.game-active) #campaign-create-form input {
+  width:100%;
+  min-width:0;
+  padding:10px 12px;
+  border-color:rgba(145,165,166,.48);
+  background:#0b151e;
+  font-size:15px;
+}
+body:not(.game-active) #campaign-create-form input:focus,
+body:not(.game-active) .data-pending select:focus {
+  outline:2px solid rgba(143,184,170,.72);
+  outline-offset:2px;
+  border-color:#8fb8aa;
+}
+body:not(.game-active) #campaign-create-submit {
+  width:min(100%,380px);
+  min-height:50px;
+  justify-self:start;
+  font-size:14px;
+}
+body:not(.game-active) #starting-background-details,
+body:not(.game-active) #campaign-create-result,
+body:not(.game-active) #character-draft-status,
+body:not(.game-active) #campaign-save-import-result,
+body:not(.game-active) #campaign-save-archive-result {
+  padding:13px 15px;
+  border-radius:9px;
+  line-height:1.85;
+  overflow-wrap:anywhere;
+}
+body:not(.game-active) .roll-preview-disclosure > summary {
+  min-height:48px;
+  display:flex;
+  align-items:center;
+  color:#e8d3a9;
+}
+@media(max-width:760px) {
+  .wuxia-title-screen {
+    min-height:100svh;
+    padding:calc(16px + env(safe-area-inset-top)) 13px calc(42px + env(safe-area-inset-bottom));
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;
+  }
+  .title-screen-content {
+    width:100%;
+    padding:24px 15px;
+    border-radius:14px;
+  }
+  .title-screen-kicker {margin-bottom:13px;font-size:9px;letter-spacing:.2em;}
+  .title-screen-seal {margin-bottom:8px;font-size:25px;}
+  .title-screen-content h1 {font-size:clamp(25px,7vw,34px);letter-spacing:.035em;}
+  .title-screen-subtitle {margin-top:12px;font-size:13px;}
+  .title-screen-copy {margin-top:13px;font-size:12px;line-height:1.75;}
+  .title-feature-rail {grid-template-columns:1fr;gap:7px;margin-top:17px;}
+  .title-feature {grid-template-columns:25px minmax(0,1fr);padding:8px 10px;}
+  .title-feature strong {font-size:11px;}
+  .title-feature small {font-size:10px;}
+  .title-screen-actions {width:100%;gap:8px;margin-top:18px;}
+  .title-screen-actions button {min-height:47px;font-size:14px;}
+  .title-screen-footnote {margin-top:14px;font-size:10px;}
+  .title-screen-bottom {position:relative;left:auto;right:auto;bottom:auto;width:100%;margin-top:15px;gap:10px;font-size:7px;}
+  body:not(.game-active) #campaign-create-form .roll-grid {grid-template-columns:minmax(0,1fr);gap:10px;}
+  body:not(.game-active) #campaign-create-form label {gap:6px;font-size:13px;}
+  body:not(.game-active) #campaign-create-form input {min-height:48px;font-size:16px;}
+  body:not(.game-active) #campaign-create-submit {width:100%;justify-self:stretch;}
+}
