@@ -713,6 +713,64 @@
         expected_world_tick: view.dashboard.world_clock.tick
       };
     }
+    function resolveActionReferences(command, view) {
+      const payload = command?.payload;
+      if (!payload || typeof payload !== "object") return command;
+      const rows = value => Array.isArray(value) ? value : [];
+      const makeEntries = (items, idKey, nameKeys) => rows(items).map(item => {
+        const id = item && item[idKey];
+        if (typeof id !== "string" || !id.trim()) return null;
+        return { id, names: nameKeys.map(key => item[key]).filter(value => typeof value === "string" && value.trim()) };
+      }).filter(Boolean);
+      const npcs = makeEntries(view.nearby_known_npcs, "character_id", ["name", "alias", "display_name"]);
+      const items = makeEntries(view.inventory?.held, "item_id", ["name", "display_name"]);
+      const locations = makeEntries(view.travel_destinations, "location_id", ["location_name", "name", "label", "location_id"]);
+      const quests = [
+        ...makeEntries(view.quest_board, "quest_id", ["objective", "client", "name", "title"]),
+        ...makeEntries((view.quest_journal || []).map(item => item.quest || {}), "quest_id", ["objective", "client", "name", "title"])
+      ];
+      const information = makeEntries(view.known_information, "information_id", ["summary", "title", "name"]);
+      const martialArts = makeEntries(view.character_sheet?.martial_arts, "martial_art_id", ["name", "title"]);
+      const techniques = rows(view.character_sheet?.martial_arts).flatMap(art => makeEntries(art.techniques, "technique_id", ["name", "title"]));
+      const injuries = makeEntries(view.character_sheet?.condition?.injuries, "injury_id", ["name", "body_part"]);
+      const encounters = makeEntries(view.combat_preparation?.active_encounters, "encounter_id", ["current_actor_name", "location_id"]);
+      const conditions = makeEntries(view.character_sheet?.condition?.status_conditions, "condition_id", ["name", "title"]);
+      const normalize = value => String(value || "").normalize("NFKC").toLocaleLowerCase("ko-KR").replace(/[\\s·ㆍ・,，]/g, "").replace(/(에게|한테|으로|에서|을|를|이|가|은|는)$/u, "");
+      const resolve = (value, entries, label) => {
+        if (typeof value !== "string" || !value.trim() || entries.some(entry => entry.id === value)) return value;
+        const key = normalize(value);
+        const matches = [...new Map(entries.filter(entry => entry.names.some(name => normalize(name) === key)).map(entry => [entry.id, entry])).values()];
+        if (matches.length > 1) throw new Error("‘" + value + "’에 해당하는 " + label + "이(가) 여러 개입니다. 이름이나 특징을 더 구체적으로 말씀해 주세요.");
+        return matches.length === 1 ? matches[0].id : value;
+      };
+      const referenceFields = {
+        combat_start: { target_id: [npcs, "상대 인물"], opponent_ids: [npcs, "상대 인물"] },
+        combat_attack: { target_id: [npcs, "상대 인물"], encounter_id: [encounters, "전투"], martial_art_id: [martialArts, "무공"], technique_id: [techniques, "초식"] },
+        combat_activate_defense: { encounter_id: [encounters, "전투"], martial_art_id: [martialArts, "무공"], technique_id: [techniques, "초식"] },
+        combat_activate_passive_defense: { encounter_id: [encounters, "전투"], martial_art_id: [martialArts, "무공"], technique_id: [techniques, "초식"] },
+        combat_npc_turn: { encounter_id: [encounters, "전투"] },
+        combat_retreat: { encounter_id: [encounters, "전투"], destination_location_id: [locations, "목적지"] },
+        combat_respond: { encounter_id: [encounters, "전투"], martial_art_id: [martialArts, "무공"], technique_id: [techniques, "초식"], counter_martial_art_id: [martialArts, "무공"], counter_technique_id: [techniques, "초식"] },
+        combat_recover_status: { encounter_id: [encounters, "전투"], condition_id: [conditions, "상태"] },
+        injury_record_condition: { injury_id: [injuries, "부상"] },
+        injury_use_item: { injury_id: [injuries, "부상"], item_id: [items, "물품"] },
+        injury_begin_treatment: { injury_id: [injuries, "부상"] },
+        injury_complete_treatment: { injury_id: [injuries, "부상"] },
+        share_information: { recipient_id: [npcs, "인물"], source_information_id: [information, "정보"] },
+        gift_currency: { recipient_id: [npcs, "인물"] },
+        transfer_item: { recipient_id: [npcs, "인물"], item_id: [items, "물품"] },
+        travel_start: { destination_location_id: [locations, "목적지"] },
+        accept_quest: { quest_id: [quests, "의뢰"] },
+        abandon_quest: { quest_id: [quests, "의뢰"] },
+        complete_quest: { quest_id: [quests, "의뢰"] },
+        claim_quest_item_reward: { quest_id: [quests, "의뢰"] }
+      };
+      for (const [field, [entries, label]] of Object.entries(referenceFields[command.action] || {})) {
+        if (Array.isArray(payload[field])) payload[field] = payload[field].map(value => resolve(value, entries, label));
+        else if (Object.prototype.hasOwnProperty.call(payload, field)) payload[field] = resolve(payload[field], entries, label);
+      }
+      return command;
+    }
     aiSendButton.addEventListener("click", async () => {
       const playerInput = aiInput.value.trim();
       if (!playerInput || pendingAiTurn) return;
@@ -748,6 +806,7 @@
             payload: response.command.payload,
             gm_narration: response.command.gm_narration || response.narration
           };
+          resolveActionReferences(command, playerReadModel);
           validatePayload(command.action, command.payload);
           commandArea.value = JSON.stringify(command, null, 2);
           pendingAiTurn = { playerInput };
