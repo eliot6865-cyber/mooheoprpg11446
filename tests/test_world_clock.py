@@ -129,6 +129,7 @@ def test_world_clock_applies_injury_effects_between_shijin_before_later_npc_acti
         precondition_key="opportunity_open",
         execution_id="npc-discovery-execution",
         event_id="npc-discovery-event",
+        result_id="npc-discovery-result",
     )
     state = GameState(
         npcs=[npc],
