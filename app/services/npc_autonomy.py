@@ -1108,6 +1108,11 @@ def _schedule_precondition_is_met(
         return opportunity is not None and _opportunity_is_open(state, npc, opportunity)
 
     if condition == "quest_open":
+        if any(
+            travel.npc_id == npc.character_id and travel.status == "이동중"
+            for travel in state.npc_travels
+        ):
+            return False
         quest = next((item for item in state.quests if item.quest_id == schedule.target_id), None)
         if quest is None or quest.status in ("완료", "실패", "취소"):
             return False
