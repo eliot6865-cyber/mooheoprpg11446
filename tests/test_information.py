@@ -644,6 +644,26 @@ def test_direct_information_transmission_rejects_incapacitated_sender_or_recipie
         transmit(state)
 
 
+def test_information_plan_rejects_incapacitated_npc_sender():
+    state = information_state()
+    sender = next(npc for npc in state.npcs if npc.character_id == "npc-a")
+    sender = sender.model_copy(update={"injuries": [{
+        "injury_id": "npc-a-incapacitating",
+        "name": "행동 불능 부상",
+        "severity": "중증",
+        "body_part": "왼다리",
+        "incapacitated": True,
+        "status": "진행중",
+    }]})
+    state = GameState.model_validate({
+        **state.model_dump(),
+        "npcs": [sender.model_dump() if npc.character_id == "npc-a" else npc.model_dump() for npc in state.npcs],
+    })
+
+    with pytest.raises(ValueError, match="incapacitated or fighting"):
+        create_plan(state)
+
+
 def test_direct_information_transmission_rejects_player_sender_while_traveling():
     from decimal import Decimal
 
