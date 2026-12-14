@@ -1858,7 +1858,7 @@ def generate_npc_message_goals(state: GameState, *, current_shijin: int) -> Game
             priority=50,
             urgency=50,
             created_at_shijin=current_shijin,
-            due_at_shijin=message.sent_at_shijin,
+            due_at_shijin=max(current_shijin, message.sent_at_shijin),
             quest_id=quest_id,
             action_type="send_message",
             target_id=message.message_id,
