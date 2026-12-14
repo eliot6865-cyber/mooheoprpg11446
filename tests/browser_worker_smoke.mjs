@@ -840,6 +840,31 @@ try {
     assert.ok(panelTitle, `Panel ${panelIndex + 1} did not render a title`);
   }
 
+  // Every existing player-action form must appear in its canonical panel.
+  // This catches UI panels that render a title but silently omit their action surface.
+  const actionPanelContracts = [
+    [2, ["#injury-controls"]],
+    [3, ["#training-controls"]],
+    [5, ["#inventory-transfer-controls"]],
+    [11, ["#combat-controls"]],
+    [13, ["#quest-accept-controls", "#quest-complete-controls", "#quest-abandon-controls", "#quest-claim-controls"]],
+    [17, ["#training-controls"]],
+    [18, ["#currency-gift-controls"]],
+    [19, ["#player-travel-controls"]],
+    [21, ["#player-recovery-controls"]],
+    [25, ["#player-opportunity-controls"]],
+    [26, ["#information-share-controls"]],
+    [27, ["#family-create-controls"]],
+    [28, ["#help-panel-controls"]]
+  ];
+  for (const [panelIndex, selectors] of actionPanelContracts) {
+    await panelButtons.nth(panelIndex).click();
+    for (const selector of selectors) {
+      assert.equal(await page.locator(selector).isVisible(), true,
+        `Panel ${panelIndex + 1} did not expose its existing player action surface: ${selector}`);
+    }
+  }
+
   // Check narrow, standard, and wide mobile viewport widths.
   const mobileLayouts = [];
   for (const width of [375, 390, 430]) {
