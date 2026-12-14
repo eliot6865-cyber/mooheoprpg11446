@@ -3134,7 +3134,7 @@ def execute_npc_schedule(
         )
         if message is None:
             raise ValueError("scheduled message does not exist")
-        if message.sender_id != npc.character_id or message.sent_at_shijin != schedule.due_at_shijin:
+        if message.sender_id != npc.character_id or message.sent_at_shijin > schedule.due_at_shijin:
             raise ValueError("scheduled message sender/time mismatch")
         route = next((item for item in state.travel_routes if item.route_id == message.route_id), None)
         recipient = next(
@@ -3151,8 +3151,20 @@ def execute_npc_schedule(
         # the recipient's later presence at the destination.
         if message.sent or current_shijin != schedule.due_at_shijin:
             return state
+        # If the sender missed the authored send tick, the physical journey
+        # starts now; preserve any later precomputed arrival, but never allow
+        # the message to arrive sooner than the route duration from dispatch.
+        actual_arrival = max(
+            message.arrival_at_shijin,
+            current_shijin + route.total_travel_time_shijin,
+        )
         updated_messages = [
-            NpcMessageRecord(**{**item.model_dump(), "sent": True})
+            NpcMessageRecord(**{
+                **item.model_dump(),
+                "sent": True,
+                "sent_at_shijin": current_shijin,
+                "arrival_at_shijin": actual_arrival,
+            })
             if item.message_id == message.message_id else item
             for item in state.npc_messages
         ]
