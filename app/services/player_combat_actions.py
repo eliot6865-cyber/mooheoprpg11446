@@ -1306,8 +1306,13 @@ class PlayerCombatActions:
             target_agi = max(1, counter_target.core_stats["AGI"] - (target_load["agi_penalty"] or 0) - target_injury.get("AGI", 0))
             target_sense = max(1, counter_target.core_stats["SENSE"] - target_injury.get("SENSE", 0))
             movement_stars, movement_mastered = _movement_mastery(counter_target)
+            counter_target_is_incapacitated = (
+                counter_target.character_id in _incapacitated_character_ids(reaction_state)
+            )
             target_evasion_selected = (
-                counter_hit and movement_stars > 0
+                counter_hit
+                and not counter_target_is_incapacitated
+                and movement_stars > 0
                 and reaction_encounter.ap_remaining[counter_target.character_id] > target_status["ap_cost_increase"]
             )
             target_evasion_roll = None
