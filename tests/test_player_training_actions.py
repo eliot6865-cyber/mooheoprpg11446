@@ -1,6 +1,6 @@
 import pytest
 
-from app.domain.models import CharacterRecord, GameState, MartialArtRecord, TechniqueRecord
+from app.domain.models import CharacterRecord, GameState, InjuryRecord, MartialArtRecord, TechniqueRecord
 from app.services.player_training_actions import PlayerTrainingActions
 from app.services.session import GameSession
 
@@ -129,6 +129,35 @@ def test_training_rejects_client_xp_and_stale_or_invalid_actions_atomically():
         actions.train("core_stat", "STR", elapsed_shijin=1, expected_world_tick=1)
     with pytest.raises(ValueError, match="unsupported training type"):
         actions.train("invented", "STR", elapsed_shijin=1, expected_world_tick=0)
+    assert session.snapshot() == before
+
+
+@pytest.mark.parametrize("condition", ["zero_hp", "incapacitating_injury"])
+def test_training_rejects_zero_hp_or_incapacitating_injury(condition):
+    session = training_session()
+    state = session.snapshot()
+    if condition == "zero_hp":
+        player = state.player.model_copy(update={"hp": 0})
+    else:
+        injury = InjuryRecord(
+            injury_id="training-incapacitating-injury",
+            name="행동 불능 부상",
+            severity="중증",
+            incapacitated=True,
+        )
+        player = state.player.model_copy(update={"injuries": [injury]})
+    updated = {**state.model_dump(), "player": player.model_dump()}
+    session.apply(
+        lambda current: GameState.model_validate(updated),
+        expected_world_tick=0,
+    )
+    before = session.snapshot()
+
+    with pytest.raises(ValueError, match="incapacitated player cannot train"):
+        PlayerTrainingActions(session).train(
+            "core_stat", "STR", elapsed_shijin=1, expected_world_tick=0,
+        )
+
     assert session.snapshot() == before
 
 
