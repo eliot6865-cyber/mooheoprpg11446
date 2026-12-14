@@ -15,6 +15,31 @@ def _location_id(value) -> str | None:
     return None
 
 
+def _trade_parties_can_act(state: GameState, *characters) -> bool:
+    character_ids = {character.character_id for character in characters}
+    if any(character.hp is not None and character.hp <= 0 for character in characters):
+        return False
+    for character in characters:
+        if any(
+            (injury.get("incapacitated") if isinstance(injury, dict) else getattr(injury, "incapacitated", False)) is True
+            and (injury.get("status") if isinstance(injury, dict) else getattr(injury, "status", None)) != "회복"
+            for injury in character.injuries
+        ):
+            return False
+    if any(
+        encounter.status == "진행중"
+        and character_ids.intersection(encounter.participant_ids)
+        for encounter in state.combat_encounters
+    ):
+        return False
+    moving_ids = {
+        travel.npc_id for travel in state.npc_travels if travel.status == "이동중"
+    } | {
+        travel.player_id for travel in state.player_travels if travel.status == "이동중"
+    }
+    return not character_ids.intersection(moving_ids)
+
+
 def settle_item_trade(
     state: GameState,
     *,
@@ -59,6 +84,8 @@ def settle_item_trade(
     seller = by_id.get(seller_id)
     if buyer is None or seller is None:
         raise ValueError("trade references an unknown buyer or seller")
+    if not _trade_parties_can_act(state, buyer, seller):
+        raise ValueError("trade participants must be present and able to act")
     if buyer_id == seller_id:
         raise ValueError("trade buyer and seller must differ")
     item = next((entry for entry in state.items if entry.item_id == item_id), None)
@@ -176,6 +203,8 @@ def create_trade_offer(
     buyer, seller = by_id.get(buyer_id), by_id.get(seller_id)
     if buyer is None or seller is None or buyer_id == seller_id:
         raise ValueError("trade offer references an invalid buyer or seller")
+    if not _trade_parties_can_act(state, buyer, seller):
+        raise ValueError("trade offer participants must be present and able to act")
     item = next((entry for entry in state.items if entry.item_id == item_id), None)
     if item is None:
         raise ValueError("unknown item")
