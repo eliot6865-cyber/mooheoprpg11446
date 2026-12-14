@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - rebuild/canonical-specs-and-foundation
+      - feat/immersive-gameplay-ui
 
 permissions:
   contents: read
