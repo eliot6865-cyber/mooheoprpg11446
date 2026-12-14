@@ -302,7 +302,12 @@ def get_player_faction_codex(state: GameState) -> list[dict[str, Any]]:
     """Return public faction directory fields only; exclude private strength/assets."""
     _require_player(state)
     public_fields = ("name", "type", "base", "role", "source")
-    known_information = get_player_known_information(state)
+    player_id = _require_player(state)
+    known_information = [
+        _json(item) for item in state.information
+        if item.subject_id in state.factions
+        and (item.visibility == "공개" or player_id in item.known_by)
+    ]
     result = []
     for faction_id, details in state.factions.items():
         if not isinstance(details, dict) or not isinstance(details.get("name"), str):
@@ -887,7 +892,23 @@ def get_player_read_model(state: GameState) -> dict[str, Any]:
         "nearby_known_npcs": get_player_nearby_known_npcs(state),
         "faction_codex": get_player_faction_codex(state),
         "family_history": get_player_family_history(state),
-        "known_information": get_player_known_information(state),
+        "known_information": [
+            item for item in get_player_known_information(state)
+            if item["visibility"] != "비공개"
+            or player_id in item.get("known_by", [])
+        ] + [
+            {
+                key: value for key, value in _json(item).items()
+                if key != "known_by"
+            }
+            for item in state.information
+            if item.visibility == "공개"
+            and item.source_event_id in {
+                event.event_id for event in state.events
+                if player_id in event.related_entities or player_id in event.witnesses
+            }
+            and player_id not in item.known_by
+        ],
         "messages": get_player_messages(state),
         "player_schedule": deepcopy(state.player.schedule),
         "public_rumors": get_player_public_rumors(state),
