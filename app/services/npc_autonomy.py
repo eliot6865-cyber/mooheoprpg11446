@@ -1133,6 +1133,11 @@ def _schedule_precondition_is_met(
         by_id = {character.character_id: character for character in characters}
         buyer, seller = by_id.get(offer.buyer_id), by_id.get(offer.seller_id)
         item = next((entry for entry in state.items if entry.item_id == offer.item_id), None)
+        moving_character_ids = {
+            travel.npc_id for travel in state.npc_travels if travel.status == "이동중"
+        } | {
+            travel.player_id for travel in state.player_travels if travel.status == "이동중"
+        }
         return bool(
             buyer is not None and seller is not None and item is not None
             and buyer.currency_wen >= offer.amount_wen
@@ -1140,6 +1145,9 @@ def _schedule_precondition_is_met(
             and _location_id(seller.location) == offer.location_id
             and item.owner_id == offer.seller_id and item.holder_id == offer.seller_id
             and _location_id(item.current_location) == offer.location_id
+            and not _character_is_unable_to_act(state, buyer)
+            and not _character_is_unable_to_act(state, seller)
+            and not ({buyer.character_id, seller.character_id} & moving_character_ids)
         )
     if condition == "information_ready":
         plan = next((item for item in state.information_transmission_plans if item.plan_id == schedule.target_id), None)
