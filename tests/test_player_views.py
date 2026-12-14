@@ -1035,6 +1035,10 @@ def test_player_quest_board_hides_unheard_public_notices_until_player_learns_the
     state = base_state()
     state = GameState.model_validate({
         **state.model_dump(),
+        "events": [
+            EventRecord(event_id="heard-event", occurred_at="시각", event_type="의뢰 게시", result="공개 게시"),
+            EventRecord(event_id="unheard-event", occurred_at="시각", event_type="의뢰 게시", result="공개 게시"),
+        ],
         "quests": [
             QuestRecord(quest_id="heard-quest", objective="객잔에서 들은 의뢰"),
             QuestRecord(quest_id="unheard-quest", objective="아직 듣지 못한 의뢰"),
