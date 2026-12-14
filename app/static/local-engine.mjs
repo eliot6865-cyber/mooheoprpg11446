@@ -86,9 +86,18 @@ export class LocalGameEngine {
   exportSave() {
     return this.enqueueMutation(async () => {
       if (!this.metadata) throw new Error("Initialize the local engine before exporting a save");
+      const previous = await this.saveStore.load();
       const result = await this.request({ action: "export_save" });
       const contents = await encodeLocalSave(result.record, this.metadata);
-      await this.saveStore.write(contents);
+      try {
+        await this.saveStore.write(contents);
+      } catch (error) {
+        if (previous) {
+          const previousRecord = await decodeLocalSave(previous, this.metadata);
+          await this.request({ action: "import_save", record: previousRecord });
+        }
+        throw new Error(`Save export was not persisted locally: ${error.message}`);
+      }
       return contents;
     });
   }
@@ -155,19 +164,19 @@ export class LocalGameEngine {
   }
 
   snapshot() {
-    return this.request({ action: "snapshot" });
+    return this.enqueueMutation(() => this.request({ action: "snapshot" }));
   }
 
   readPlayerView() {
-    return this.request({ action: "read_player_view" });
+    return this.enqueueMutation(() => this.request({ action: "read_player_view" }));
   }
 
   readCharacterCreationDraft() {
-    return this.request({ action: "read_character_creation_draft" });
+    return this.enqueueMutation(() => this.request({ action: "read_character_creation_draft" }));
   }
 
   previewCharacterCreationDraft() {
-    return this.request({ action: "preview_character_creation_draft" });
+    return this.enqueueMutation(() => this.request({ action: "preview_character_creation_draft" }));
   }
 
   previewCharacterRolls(payload) {
