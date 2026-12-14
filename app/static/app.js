@@ -1138,11 +1138,11 @@
     injuryBeginTarget.replaceChildren(makeOption("", "진행 중인 부상 선택"));
     injuryCompleteTarget.replaceChildren(makeOption("", "치료 중인 부상 선택"));
     treating.forEach((injury) => {
-      const label = `${injury.name || injury.injury_id} · ${injury.severity || "심각도 미상"}`;
+      const label = `${injury.name || "부상 기록"} · ${injury.severity || "심각도 미상"}`;
       injuryCompleteTarget.append(makeOption(injury.injury_id, label));
     });
     active.forEach((injury) => {
-      const label = `${injury.name || injury.injury_id} · ${injury.severity || "심각도 미상"}`;
+      const label = `${injury.name || "부상 기록"} · ${injury.severity || "심각도 미상"}`;
       injuryTreatmentTarget.append(makeOption(injury.injury_id, label));
       injuryItemTarget.append(makeOption(injury.injury_id, label));
       const satisfied = new Set(injury.satisfied_treatment_conditions || []);
@@ -2917,7 +2917,7 @@
     for (const input of campaignCreateForm.querySelectorAll("input")) input.disabled = true;
     backgroundSelect.disabled = true;
     characterDraftControls.hidden = false;
-    characterDraftStatus.textContent = `재굴림 ${characterCreationDraft.rerolled_fields.length}/2회 사용 · ${characterCreationDraft.background_id}`;
+    characterDraftStatus.textContent = `재굴림 ${characterCreationDraft.rerolled_fields.length}/2회 사용 · ${backgroundSelect.selectedOptions[0]?.textContent || "선택한 배경"}`;
     characterRerollButton.disabled = characterCreationDraft.rerolled_fields.length >= 2;
     characterRerollField.querySelectorAll("option").forEach(option => {
       option.disabled = characterCreationDraft.rerolled_fields.includes(option.value);
