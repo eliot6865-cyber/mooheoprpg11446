@@ -700,6 +700,80 @@ def test_successful_block_can_trigger_immediate_special_counter(monkeypatch):
     assert result.combat_encounters[0].ap_remaining["player"] == 0
 
 
+def test_incapacitated_npc_cannot_evade_special_counter(monkeypatch):
+    from app.domain.models import TechniqueRecord
+
+    monkeypatch.setattr("app.services.player_combat_actions.secrets.randbelow", lambda upper: 99)
+    session = npc_attack_session()
+    state = session.snapshot()
+    npc = state.npcs[0].model_copy(update={
+        "martial_arts": [art for art in state.npcs[0].martial_arts if art.martial_art_id == "npc-sword"]
+    })
+    block_art = MartialArtRecord(
+        martial_art_id="player-block-counter",
+        name="철벽검",
+        category="검법",
+        grade="일반",
+        martial_realm_stars=1,
+        overall_mastery_stars=2,
+        techniques=[TechniqueRecord(
+            technique_id="block-counter-tech",
+            name="철벽",
+            kind="막기",
+            ap_cost=1,
+            mp_cost=8,
+            mastery_stars=2,
+        )],
+    )
+    counter_art = MartialArtRecord(
+        martial_art_id="player-counter-art",
+        name="반격검법",
+        category="검법",
+        martial_realm_stars=1,
+        overall_mastery_stars=2,
+        techniques=[TechniqueRecord(
+            technique_id="special-counter",
+            name="역린참",
+            kind="특수 반격",
+            ap_cost=1,
+            mp_cost=7,
+            base_damage=25,
+            mastery_stars=2,
+        )],
+    )
+    player = state.player.model_copy(update={
+        "martial_arts": [*state.player.martial_arts, block_art, counter_art]
+    })
+    session = GameSession(state.model_copy(update={"player": player, "npcs": [npc]}))
+    PlayerCombatActions(session).take_npc_turn(encounter_id="npc-fight", expected_world_tick=7)
+
+    pending_state = session.snapshot()
+    incapacitated_npc = pending_state.npcs[0].model_copy(update={
+        "injuries": [{
+            "injury_id": "counter-target-incapacitated",
+            "name": "전투 불능 부상",
+            "severity": "중상",
+            "status": "진행중",
+            "incapacitated": True,
+        }],
+    })
+    session = GameSession(pending_state.model_copy(update={"npcs": [incapacitated_npc]}))
+    result = PlayerCombatActions(session).respond_to_npc_attack(
+        encounter_id="npc-fight", response="block",
+        martial_art_id="player-block-counter", technique_id="block-counter-tech",
+        counter_martial_art_id="player-counter-art", counter_technique_id="special-counter",
+        expected_world_tick=7,
+    )
+
+    assert len(result.combat_actions) == 2
+    counter = result.combat_actions[-1]
+    assert counter.hit is True
+    assert counter.evasion_selected is False
+    assert counter.evasion_attempted is False
+    assert counter.evasion_roll is None
+    assert result.npcs[0].hp < 100
+
+
 def test_failed_block_does_not_trigger_or_charge_special_counter(monkeypatch):
     from app.domain.models import TechniqueRecord
 
