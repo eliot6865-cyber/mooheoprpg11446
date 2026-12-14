@@ -333,9 +333,13 @@ try {
 
   // Mock the approved cloud-first provider so the real UI test verifies
   // automatic opening narration without depending on a deployed account endpoint.
+  // Keep the mocked GM provider same-origin: WebKit rejects browser-context
+  // interception of a synthetic cross-origin preflight even when CORS headers
+  // are present, while this smoke test is validating the real UI request contract.
+  const gmMockEndpoint = baseUrl;
   await writeFile(path.resolve("dist/static/gm-ai-config.js"),
-    'window.WUXIA_GM_AI_ENDPOINT = "https://ai.example.test";\n');
-  await browserContext.route("https://ai.example.test/api/gm/turn", async route => {
+    `window.WUXIA_GM_AI_ENDPOINT = ${JSON.stringify(gmMockEndpoint)};\\n`);
+  await browserContext.route(`${gmMockEndpoint}/api/gm/turn`, async route => {
     const corsHeaders = {
       // The mock is credential-free, so a wildcard origin is valid and avoids
       // WebKit-specific failures when the intercepted preflight omits Origin.
