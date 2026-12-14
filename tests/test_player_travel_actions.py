@@ -4,7 +4,7 @@ from decimal import Decimal
 import pytest
 
 from app.domain.calendar import format_world_datetime
-from app.domain.models import CharacterRecord, GameState
+from app.domain.models import CharacterRecord, CombatEncounterRecord, GameState, InjuryRecord
 from app.domain.npc_models import TravelRouteRecord, TravelSegmentRecord
 from app.services.npc_autonomy import advance_world_time
 from app.services.player_travel_actions import PlayerTravelActions
@@ -102,4 +102,50 @@ def test_player_cannot_start_travel_twice():
     actions.start_travel("destination", expected_world_tick=0)
     with pytest.raises(ValueError, match="already traveling"):
         actions.start_travel("destination", expected_world_tick=0)
+
+
+@pytest.mark.parametrize("condition", ["zero_hp", "incapacitated", "combat"])
+def test_player_cannot_start_travel_when_unable_to_act(condition):
+    session = travel_session()
+    state = session.snapshot()
+    updated = {**state.model_dump()}
+    if condition == "zero_hp":
+        updated["player"] = state.player.model_copy(update={"hp": 0}).model_dump()
+    elif condition == "incapacitated":
+        injury = InjuryRecord(
+            injury_id="incapacitating-injury",
+            name="행동 불능 부상",
+            severity="중증",
+            incapacitated=True,
+        )
+        updated["player"] = state.player.model_copy(update={"injuries": [injury]}).model_dump()
+    else:
+        opponent = state.player.model_copy(update={
+            "character_id": "opponent",
+            "name": "상대",
+        })
+        encounter = CombatEncounterRecord(
+            encounter_id="active-encounter",
+            participant_ids=["player", "opponent"],
+            turn_order=["player", "opponent"],
+            ap_per_round={"player": 2, "opponent": 2},
+            ap_remaining={"player": 2, "opponent": 2},
+            current_actor_id="player",
+            location_id="origin",
+            started_at_shijin=0,
+            status="진행중",
+        )
+        updated["npcs"] = [opponent.model_dump()]
+        updated["combat_encounters"] = [encounter.model_dump()]
+    session.apply(
+        lambda current: GameState.model_validate(updated),
+        expected_world_tick=0,
+    )
+    before = session.snapshot()
+
+    expected_message = "active combat" if condition == "combat" else "incapacitated player"
+    with pytest.raises(ValueError, match=expected_message):
+        PlayerTravelActions(session).start_travel("destination", expected_world_tick=0)
+
+    assert session.snapshot() == before
 
