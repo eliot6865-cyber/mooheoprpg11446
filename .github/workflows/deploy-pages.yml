@@ -57,3 +57,5 @@ jobs:
       - name: Deploy beta site
         id: deployment
         uses: actions/deploy-pages@v4
+
+# Manual release trigger: keep the workflow unchanged otherwise; this comment permits a main-branch push to launch Pages.
