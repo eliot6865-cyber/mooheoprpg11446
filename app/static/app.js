@@ -1321,14 +1321,16 @@
       shortcuts.append(button);
     }
     const appendWorldCollection = (sectionTitle, kicker, entries, emptyText, panelIndex, getTitle, getDetail) => {
-      if (!Array.isArray(entries) || !entries.length) return;
       const section = make("section", "game-world-section", "");
       const heading = make("div", "game-section-heading", "");
       heading.append(make("span", "game-section-kicker", kicker));
       heading.append(make("h4", "", sectionTitle));
       section.append(heading);
       const list = make("div", "game-world-card-grid", "");
-      entries.slice(0, 4).forEach(entry => {
+      if (!Array.isArray(entries) || !entries.length) {
+        list.append(make("p", "game-world-empty", emptyText));
+      }
+      (Array.isArray(entries) ? entries : []).slice(0, 4).forEach(entry => {
         const card = make("article", "game-world-card", "");
         card.append(make("strong", "game-world-card-title", getTitle(entry)));
         const detail = getDetail(entry);
@@ -1361,7 +1363,7 @@
       quest => quest.objective || quest.client || quest.title || "의뢰",
       quest => [quest.grade ? "등급 " + quest.grade : "", quest.description, quest.reward_summary].filter(value => typeof value === "string" && value.trim()).join(" · ")
     );
-    playerDataContent.append(hero, statsCard, summary, shortcuts);
+    playerDataContent.append(scene, hero, statsCard, summary, shortcuts);
   }
 
   const fieldLabels = {
