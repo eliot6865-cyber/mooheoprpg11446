@@ -2211,6 +2211,54 @@ def test_quest_schedule_restore_requires_existing_quest_and_matching_acceptance(
         GameState.model_validate(corrupted)
 
 
+def test_direct_quest_schedule_cannot_accept_while_npc_is_traveling():
+    quest = QuestRecord(
+        quest_id="quest-moving-npc",
+        grade="B",
+        acceptance_mode="협력",
+        status="공개",
+    )
+    schedule = NpcScheduleRecord(
+        schedule_id="schedule-moving-quest",
+        npc_id="npc-a",
+        due_at_shijin=0,
+        action_type="accept_quest",
+        target_id=quest.quest_id,
+        precondition_key="quest_open",
+        execution_id="execution-moving-quest",
+        event_id="event-moving-quest",
+    )
+    base = npc_state(schedule=schedule, npc_location="place-a")
+    travel = NpcTravelRecord(
+        travel_id="npc-moving-quest-trip",
+        npc_id="npc-a",
+        route_id="route-ab",
+        started_at_shijin=0,
+        elapsed_shijin=0,
+        current_location_id="place-a",
+        distance_traveled_li=Decimal("0"),
+        status="이동중",
+    )
+    state = GameState.model_validate({
+        **base.model_dump(),
+        "quests": [quest.model_dump()],
+        "npc_travels": [travel.model_dump()],
+    })
+
+    deferred = execute_npc_schedule(
+        state,
+        schedule_id=schedule.schedule_id,
+        current_shijin=0,
+        occurred_at="서기 900년 1월 1일 자시",
+        world_preconditions={"quest_open": True},
+    )
+
+    assert deferred.npc_schedules[0].status == "pending"
+    assert deferred.quest_participations == []
+    assert deferred.schedule_executions == []
+    assert deferred.events == state.events
+
+
 def test_npc_exclusive_quest_schedule_waits_for_reopening_window():
     from app.domain.models import QuestParticipationRecord
 
