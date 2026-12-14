@@ -970,7 +970,7 @@ try {
     page.getByRole("button", { name: "세이브 파일 내보내기" }).click()
   ]);
   const exportedSaveText = await readFile(await download.path(), "utf8");
-  const transferContext = await browser.newContext();
+  const transferContext = await browser.newContext({ acceptDownloads: true });
   // Keep the isolated save-transfer profile offline and deterministic too.
   await transferContext.route("https://api.openverse.org/v1/images/**", async route => {
     const requestUrl = new URL(route.request().url());
