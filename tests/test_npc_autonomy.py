@@ -1708,6 +1708,59 @@ def test_message_schedule_runs_when_sender_knows_information_and_is_at_route_ori
 
 
 
+def test_pending_npc_message_schedule_executes_after_its_due_tick():
+    info = InformationRecord(
+        information_id="info-late-schedule",
+        subject_id="subject-late-schedule",
+        source_event_id="source-event",
+        confidence="확인",
+        visibility="공개",
+        summary="예약 시각을 놓친 정보",
+        known_by=["npc-a"],
+    )
+    message = NpcMessageRecord(
+        message_id="message-late-schedule",
+        sender_id="npc-a",
+        recipient_id="player",
+        route_id="route-ab",
+        origin_location_id="place-a",
+        destination_location_id="place-b",
+        information_ids=[info.information_id],
+        sent_at_shijin=0,
+        arrival_at_shijin=2,
+    )
+    schedule = NpcScheduleRecord(
+        schedule_id="schedule-late-message",
+        npc_id="npc-a",
+        due_at_shijin=0,
+        action_type="send_message",
+        target_id=message.message_id,
+        precondition_key="message_ready",
+        execution_id="execution-late-message",
+        event_id="event-late-message",
+    )
+    base = npc_state(schedule=schedule, message=message, info=info, player_location="place-c")
+    state = GameState.model_validate({
+        **base.model_dump(),
+        "world_tick_shijin": 1,
+    })
+
+    updated = execute_npc_schedule(
+        state,
+        schedule_id=schedule.schedule_id,
+        current_shijin=1,
+        occurred_at="서기 900년 1월 1일 축시",
+        world_preconditions={"message_ready": True},
+    )
+
+    dispatched = updated.npc_messages[0]
+    assert dispatched.sent is True
+    assert dispatched.sent_at_shijin == 1
+    assert dispatched.arrival_at_shijin == 3
+    assert updated.npc_schedules[0].status == "executed"
+    assert updated.npc_schedule_executions[0].executed_at_shijin == 1
+
+
 def test_executed_npc_message_schedule_requires_matching_send_event():
     info = InformationRecord(
         information_id="info-message-event",
