@@ -1006,9 +1006,11 @@ try {
   });
   await transferPage.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded" });
   await transferPage.waitForFunction(() => Boolean(window.localEngineReady && window.localGameEngine));
+  await transferPage.locator("#title-enter-world").waitFor({ state: "visible" });
+  await transferPage.locator("#title-enter-world").click();
   await transferPage.waitForFunction(() => {
     const card = document.querySelector("#campaign-create-card");
-    return card && !card.hidden;
+    return card && !card.hidden && document.querySelector("#wuxia-title-screen")?.hidden;
   }, null, { timeout: 60_000 });
   await transferPage.locator("#campaign-save-import-file").setInputFiles({
     name: "wuxia-rpg-older-save.json",
