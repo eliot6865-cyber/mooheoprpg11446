@@ -1235,16 +1235,21 @@ def create_npc_goal(
     return _replace_state(state, npc_goals=[*state.npc_goals, goal])
 
 
-def _npc_is_unable_to_act(state: GameState, npc: CharacterRecord) -> bool:
-    """Combatants and incapacitated/zero-HP characters cannot act autonomously."""
-    if npc.hp is not None and npc.hp <= 0:
+def _character_is_unable_to_act(state: GameState, character: CharacterRecord) -> bool:
+    """Combatants and incapacitated/zero-HP characters cannot perform active actions."""
+    if character.hp is not None and character.hp <= 0:
         return True
-    if _npc_has_incapacitating_injury(npc):
+    if _npc_has_incapacitating_injury(character):
         return True
     return any(
-        encounter.status == "진행중" and npc.character_id in encounter.participant_ids
+        encounter.status == "진행중" and character.character_id in encounter.participant_ids
         for encounter in state.combat_encounters
     )
+
+
+def _npc_is_unable_to_act(state: GameState, npc: CharacterRecord) -> bool:
+    """NPC autonomy uses the same action-capability rules as player opportunity actions."""
+    return _character_is_unable_to_act(state, npc)
 
 
 def _npc_goal_personality_adjustment(npc: CharacterRecord, goal: NpcGoalRecord) -> int:
@@ -2444,8 +2449,10 @@ def record_opportunity_discovery(
     if actor is None:
         raise ValueError("unknown discovering character")
     npc_actor = next((npc for npc in state.npcs if npc.character_id == character_id), None)
-    if npc_actor is not None and _npc_is_unable_to_act(state, npc_actor):
-        raise ValueError("an incapacitated NPC cannot discover an opportunity")
+    if _character_is_unable_to_act(state, actor):
+        if npc_actor is not None:
+            raise ValueError("an incapacitated or fighting NPC cannot discover an opportunity")
+        raise ValueError("an incapacitated or fighting player cannot discover an opportunity")
     if _location_id(actor.location) != location_id:
         raise ValueError("supplied location does not match the character's saved location")
     if opportunity.acquisition is not None:
@@ -2525,8 +2532,10 @@ def record_opportunity_acquisition(
     if actor is None:
         raise ValueError("unknown acquiring character")
     npc_actor = next((npc for npc in state.npcs if npc.character_id == character_id), None)
-    if npc_actor is not None and _npc_is_unable_to_act(state, npc_actor):
-        raise ValueError("an incapacitated NPC cannot acquire an opportunity")
+    if _character_is_unable_to_act(state, actor):
+        if npc_actor is not None:
+            raise ValueError("an incapacitated or fighting NPC cannot acquire an opportunity")
+        raise ValueError("an incapacitated or fighting player cannot acquire an opportunity")
     if _location_id(actor.location) != location_id:
         raise ValueError("supplied location does not match the character's saved location")
     if opportunity.acquisition is not None:
