@@ -30,7 +30,10 @@ export class LocalSaveStore {
           return;
         }
         settled = true;
-        database.onversionchange = () => database.close();
+        database.onversionchange = () => {
+          database.close();
+          if (this.databasePromise === sharedOpening) this.databasePromise = null;
+        };
         resolve(database);
       };
       request.onerror = () => {
