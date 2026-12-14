@@ -741,6 +741,81 @@ def test_quest_completion_derives_weighted_contributions_from_explicit_evidence(
     assert "combat" not in contributions["player"]
 
 
+def test_quest_contribution_evidence_excludes_events_before_participation_acceptance():
+    from app.domain.models import EventRecord
+    from app.services.quests import refresh_quest_contributions_from_evidence
+
+    state = quest_state(mode="협력")
+    state = accept_quest(state, quest_id="quest-1", character_id="player", current_shijin=0)
+    state = accept_quest(state, quest_id="quest-1", character_id="npc-a", current_shijin=0)
+    state = update_quest_participation(
+        state, quest_id="quest-1", character_id="player", status="완료", current_shijin=0,
+    )
+    state = update_quest_participation(
+        state, quest_id="quest-1", character_id="npc-a", status="완료", current_shijin=0,
+    )
+    participations = [
+        item.model_copy(update={"accepted_at_shijin": 1}).model_dump()
+        if item.character_id == "player" else item.model_dump()
+        for item in state.quest_participations
+    ]
+    from app.domain.calendar import format_world_datetime
+    events = [
+        EventRecord(
+            event_id=f"{actor}-early", occurred_at=format_world_datetime(0),
+            related_entities=["quest-1", actor], event_type="정보 수집",
+            quest_id="quest-1", actor_id=actor,
+            impact={"quest_contribution_units": {"intelligence": 100}},
+        )
+        for actor in ("player", "npc-a")
+    ]
+    state = GameState.model_validate({
+        **state.model_dump(), "world_tick_shijin": 2,
+        "quest_participations": participations,
+        "events": [event.model_dump() for event in events],
+    })
+
+    result = refresh_quest_contributions_from_evidence(state, quest_id="quest-1")
+    contributions = {item.character_id: item.contribution for item in result.quest_participations}
+    assert "intelligence" not in contributions["player"]
+    assert contributions["npc-a"]["intelligence"] == 100.0
+
+
+def test_quest_contribution_evidence_excludes_events_at_or_after_participant_deadline():
+    from app.domain.models import EventRecord
+    from app.domain.calendar import format_world_datetime
+    from app.services.quests import refresh_quest_contributions_from_evidence
+
+    state = quest_state(mode="협력")
+    state = accept_quest(state, quest_id="quest-1", character_id="player", current_shijin=0)
+    state = update_quest_participation(
+        state, quest_id="quest-1", character_id="player", status="완료", current_shijin=0,
+    )
+    quest = state.quests[0].model_copy(update={"deadline": 1})
+    events = [
+        EventRecord(
+            event_id="within-deadline", occurred_at=format_world_datetime(0),
+            related_entities=["quest-1", "player"], event_type="정보 수집",
+            quest_id="quest-1", actor_id="player",
+            impact={"quest_contribution_units": {"intelligence": 30}},
+        ),
+        EventRecord(
+            event_id="after-deadline", occurred_at=format_world_datetime(1),
+            related_entities=["quest-1", "player"], event_type="정보 수집",
+            quest_id="quest-1", actor_id="player",
+            impact={"quest_contribution_units": {"intelligence": 70}},
+        ),
+    ]
+    state = GameState.model_validate({
+        **state.model_dump(), "world_tick_shijin": 2,
+        "quests": [quest.model_dump()],
+        "events": [event.model_dump() for event in events],
+    })
+
+    result = refresh_quest_contributions_from_evidence(state, quest_id="quest-1")
+    assert result.quest_participations[0].contribution["intelligence"] == 100.0
+
+
 def test_quest_contribution_evidence_rejects_invalid_numeric_units():
     from app.domain.models import EventRecord
     from app.services.quests import refresh_quest_contributions_from_evidence
