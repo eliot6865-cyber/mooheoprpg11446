@@ -935,6 +935,30 @@ try {
     assert.equal(await button.getAttribute("aria-pressed"), "true", `Panel ${panelIndex + 1} did not become active`);
     const panelTitle = (await page.locator("#panel-title").textContent())?.trim();
     assert.ok(panelTitle, `Panel ${panelIndex + 1} did not render a title`);
+    if (panelIndex === 0 || panelIndex > 0) {
+      const panelViewport = await page.evaluate(() => {
+        const root = document.documentElement;
+        const body = document.body;
+        const main = document.querySelector("#main-content");
+        const panel = document.querySelector("#player-data-panel");
+        return {
+          viewportHeight: window.innerHeight,
+          documentHeight: Math.max(root.scrollHeight, body.scrollHeight),
+          mainHeight: main?.clientHeight || 0,
+          panelHeight: panel?.clientHeight || 0,
+          panelScrollHeight: panel?.scrollHeight || 0,
+          mainOverflowY: getComputedStyle(main).overflowY,
+          panelOverflowY: getComputedStyle(panel).overflowY,
+          bodyOverflowY: getComputedStyle(body).overflowY
+        };
+      });
+      assert.ok(panelViewport.documentHeight <= panelViewport.viewportHeight + 2,
+        `Mobile panel ${panelIndex + 1} expanded the document instead of staying in the viewport: ${JSON.stringify(panelViewport)}`);
+      assert.equal(panelViewport.mainOverflowY, "hidden",
+        `Mobile main shell must not become the scroll container on panel ${panelIndex + 1}`);
+      assert.ok(["auto", "scroll"].includes(panelViewport.panelOverflowY),
+        `Mobile panel ${panelIndex + 1} must scroll internally: ${JSON.stringify(panelViewport)}`);
+    }
   }
 
   // Every existing player-action form must appear in its canonical panel.
