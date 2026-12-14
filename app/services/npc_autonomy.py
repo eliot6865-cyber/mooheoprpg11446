@@ -3151,13 +3151,9 @@ def execute_npc_schedule(
         # the recipient's later presence at the destination.
         if message.sent or current_shijin < schedule.due_at_shijin:
             return state
-        # If the sender missed the authored send tick, the physical journey
-        # starts now; preserve any later precomputed arrival, but never allow
-        # the message to arrive sooner than the route duration from dispatch.
-        actual_arrival = max(
-            message.arrival_at_shijin,
-            current_shijin + route.total_travel_time_shijin,
-        )
+        # A delayed dispatch starts a fresh physical journey now. The
+        # canonical message invariant requires arrival = dispatch + route time.
+        actual_arrival = current_shijin + route.total_travel_time_shijin
         updated_messages = [
             NpcMessageRecord(**{
                 **item.model_dump(),
