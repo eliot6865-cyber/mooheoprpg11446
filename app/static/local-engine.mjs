@@ -63,6 +63,7 @@ export class LocalGameEngine {
     await this.saveStore.open();
     if (this.closed) throw new Error("Local game engine is closed");
     const storedSave = resumeExisting ? await this.saveStore.load() : null;
+    if (this.closed) throw new Error("Local game engine is closed");
     if (storedSave) {
       try {
         const record = await decodeLocalSave(storedSave, this.metadata);
