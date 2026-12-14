@@ -1660,3 +1660,56 @@ body.game-active .game-world-section .game-section-heading h4 {margin:4px 0 0;co
   padding: 4px;
   object-fit: contain;
 }
+
+
+/* Approved play surface: scene and free-form GM first; character reference stays compact. */
+body.game-active #player-data-content.game-dashboard {
+  display:grid;
+  grid-template-columns:minmax(0,1.55fr) minmax(260px,.8fr);
+  grid-template-rows:auto auto auto;
+  grid-template-areas:"scene character" "gm stats" "gm summary";
+  align-items:start;
+  gap:14px 18px;
+}
+body.game-active #player-data-content.game-dashboard > .game-scene {grid-area:scene; margin:0; min-height:220px;}
+body.game-active #player-data-content.game-dashboard > .game-character-card {grid-area:character; margin:0;}
+body.game-active #player-data-content.game-dashboard > .game-ability-card {grid-area:stats; margin:0;}
+body.game-active #player-data-content.game-dashboard > .game-summary-grid {grid-area:summary; margin:0;}
+body.game-active #player-data-content.game-dashboard > #gm-ai-bridge {grid-area:gm; width:100%; max-width:none; min-width:0; margin:0;}
+body.game-active #player-data-content.game-dashboard .game-scene-copy {font-size:14px; line-height:1.9;}
+body.game-active .menu-drawer-close {display:none;}
+@media(max-width:760px) {
+  /* The decorative title must not intercept taps on drawer controls beneath the header layer. */
+  body.game-active .topbar h1 {pointer-events:none;}
+  /* Let drawer controls receive taps even where the fixed header overlaps the drawer. */
+  body.game-active .topbar {position:relative; z-index:200; pointer-events:none;}
+  body.game-active .menu-toggle {position:relative; z-index:210; pointer-events:auto;}
+  body.game-active .topbar > :not(.menu-toggle):not(#ai-gm-shortcut) {pointer-events:none;}
+  body.game-active .topbar > #ai-gm-shortcut {pointer-events:auto;}
+  body.game-active .workspace:not(.menu-collapsed) .sidebar {z-index:80; padding:14px 14px max(18px,env(safe-area-inset-bottom));}
+  body.game-active .menu-drawer-close {display:inline-flex; align-items:center; justify-content:center; min-height:40px; padding:7px 12px; border:1px solid rgba(216,181,121,.45); border-radius:8px; background:#1b2a31; color:#f0d6a8; font:600 13px "Noto Serif KR",serif;}
+  body.game-active #player-data-content.game-dashboard {
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:auto;
+    grid-template-areas:"scene" "gm" "character" "stats" "summary";
+    gap:12px;
+  }
+  body.game-active #player-data-content.game-dashboard > .game-scene {min-height:160px; padding:17px;}
+  body.game-active #player-data-content.game-dashboard > #gm-ai-bridge {padding:14px;}
+  body.game-active #player-data-content.game-dashboard > .game-character-card,
+  body.game-active #player-data-content.game-dashboard > .game-ability-card,
+  body.game-active #player-data-content.game-dashboard > .game-summary-grid {padding:14px;}
+}
+.menu-drawer-close[hidden] {display:none !important;}
+
+
+/* Keep the mobile play shell inside the device viewport; only the play surface scrolls. */
+body.game-active {height:100dvh;min-height:0;overflow:hidden;display:flex;flex-direction:column;}
+body.game-active .topbar {flex:0 0 auto;}
+body.game-active .workspace {position:relative;z-index:150;flex:1 1 auto;min-height:0;height:auto;overflow:hidden;}
+body.game-active .main-content {height:100%;min-height:0;overflow-y:auto;overscroll-behavior:contain;}
+@media(max-width:900px) {
+  body.game-active .workspace {display:block;}
+  body.game-active .sidebar {position:absolute;inset:76px auto 0 0;width:min(88vw,360px);height:auto;max-height:calc(100% - 76px);z-index:120;overflow-y:auto;box-shadow:16px 0 40px rgba(0,0,0,.42);}
+  body.game-active .main-content {width:100%;height:100%;overflow-y:auto;}
+}

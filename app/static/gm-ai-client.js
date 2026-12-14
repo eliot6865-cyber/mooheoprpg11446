@@ -8,7 +8,9 @@
     if (!endpoint) return false;
     try {
       const url = new URL(endpoint);
-      return url.protocol === "https:" && !url.username && !url.password && !url.search && !url.hash;
+      const loopbackHost = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+      const secureTransport = url.protocol === "https:" || (url.protocol === "http:" && loopbackHost);
+      return secureTransport && !url.username && !url.password && !url.search && !url.hash;
     } catch (error) {
       return false;
     }

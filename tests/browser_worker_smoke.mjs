@@ -331,6 +331,43 @@ try {
   assert.equal(result.status, "passed", result.error || "Browser Worker smoke failed");
   assert.deepEqual(pageErrors, [], "Browser page raised an uncaught error");
 
+  // Mock the approved cloud-first provider so the real UI test verifies
+  // automatic opening narration without depending on a deployed account endpoint.
+  // Keep the mocked GM provider same-origin: WebKit rejects browser-context
+  // interception of a synthetic cross-origin preflight even when CORS headers
+  // are present, while this smoke test is validating the real UI request contract.
+  const gmMockEndpoint = baseUrl;
+  await writeFile(path.resolve("dist/static/gm-ai-config.js"),
+    `window.WUXIA_GM_AI_ENDPOINT = ${JSON.stringify(gmMockEndpoint)};\n`);
+  await browserContext.route(`${gmMockEndpoint}/api/gm/turn`, async route => {
+    const corsHeaders = {
+      // The mock is credential-free, so a wildcard origin is valid and avoids
+      // WebKit-specific failures when the intercepted preflight omits Origin.
+      "access-control-allow-origin": "*",
+      "access-control-allow-methods": "POST, OPTIONS",
+      "access-control-allow-headers": "content-type",
+      "access-control-allow-private-network": "true",
+      "access-control-max-age": "86400",
+      "access-control-expose-headers": "*"
+    };
+    if (route.request().method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: corsHeaders, body: "" });
+      return;
+    }
+    const payload = JSON.parse(route.request().postData() || "{}");
+    assert.equal(payload.mode, "turn", "Opening narration did not use the existing GM turn contract");
+    assert.match(payload.player_input || "", /첫 GM 서술/, "Opening narration request did not ask the GM to describe the scene");
+    assert.ok(payload.player_visible_state?.dashboard, "Opening narration did not receive the player-visible read model");
+    await route.fulfill({
+      status: 200,
+      headers: { ...corsHeaders, "content-type": "application/json" },
+      body: JSON.stringify({
+        kind: "dialogue",
+        narration: "해가 기울 무렵, 객잔 앞 주막길에는 길손들의 발걸음이 이어집니다.",
+        continuity_summary: "플레이어가 현재 장면에 막 들어섰다."
+      })
+    });
+  });
   // Open the real game UI in the same browser context after closing the test page.
   await page.close();
   page = await browserContext.newPage();
@@ -381,6 +418,9 @@ try {
   assert.equal(uiRestored.playerName, result.playerName, "Real UI did not restore the local player");
   assert.equal(uiRestored.worldTick, result.worldTick, "Real UI changed the saved world tick during startup");
 
+  await page.locator("#gm-ai-bridge .preview-result").getByText(
+    "해가 기울 무렵, 객잔 앞 주막길에는 길손들의 발걸음이 이어집니다."
+  ).waitFor({ state: "visible", timeout: 10_000 });
   const dashboardView = await page.evaluate(async () => {
     const view = await window.localGameEngine.readPlayerView();
     const content = document.querySelector("#player-data-content");
@@ -404,8 +444,10 @@ try {
   assert.equal(dashboardView.playerName, uiRestored.playerName, "Gameplay dashboard did not show the restored character");
   assert.equal(dashboardView.resourceCards, 2, "Gameplay dashboard did not render HP and MP resource cards");
   assert.equal(dashboardView.statCards, 5, "Gameplay dashboard did not render the five canonical core stats");
-  assert.equal(dashboardView.actionCards, 6, "Gameplay dashboard did not render its six panel navigation actions");
+  assert.equal(dashboardView.actionCards, 0, "The home scene must not be cluttered with a duplicate menu of panel shortcuts");
   assert.equal(dashboardView.gridDisplay, "grid", "Gameplay dashboard layout stylesheet was not applied");
+  assert.equal(await page.locator("#player-data-content .game-world-section").count(), 0,
+    "The home scene must not reveal world rumors or quest-board entries before in-world discovery");
   const worldCardText = await page.locator(".game-world-card").allTextContents();
   assert.equal(worldCardText.some(value => /(?:의뢰|퀘스트|물품|인물)?\\s*ID\\s*:\\s*[0-9a-f]{8}-[0-9a-f-]{27,}/i.test(value)), false,
     "Player-facing nearby NPC, rumor, or quest cards exposed an internal UUID");
@@ -419,7 +461,28 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   const mobileColumns = await page.locator("#player-data-content").evaluate(element => getComputedStyle(element).gridTemplateColumns.split(" ").length);
   assert.equal(mobileColumns, 1, "Gameplay dashboard did not collapse to one column on a mobile viewport");
+  const viewportLayout = await page.evaluate(() => ({
+    documentHeight: document.documentElement.scrollHeight,
+    viewportHeight: window.innerHeight,
+    bodyOverflow: getComputedStyle(document.body).overflow,
+    mainHeight: document.querySelector("#main-content").getBoundingClientRect().height
+  }));
+  assert.ok(viewportLayout.documentHeight <= viewportLayout.viewportHeight + 1,
+    "The mobile game shell must stay within the device viewport instead of creating an endless page scroll");
+  assert.equal(viewportLayout.bodyOverflow, "hidden", "The mobile game shell must contain scrolling inside the play surface");
+  if (await page.locator("#menu-toggle").getAttribute("aria-expanded") === "true") await page.locator("#menu-toggle").click();
+  const mainTopBeforeMenu = await page.locator("#main-content").evaluate(element => element.getBoundingClientRect().top);
+  await page.locator("#menu-toggle").click();
+  await page.locator("#menu-drawer-close").waitFor({state:"visible"});
+  const mainTopWithMenu = await page.locator("#main-content").evaluate(element => element.getBoundingClientRect().top);
+  assert.equal(mainTopWithMenu, mainTopBeforeMenu, "The mobile menu must overlay the play surface instead of pushing it down");
+  await page.locator("#menu-drawer-close").click();
+  assert.equal(await page.locator("#game-sidebar").isVisible(), false, "Mobile drawer close control did not close the menu");
   await page.setViewportSize({ width: 1280, height: 900 });
+  // The drawer was deliberately closed above to verify the mobile close control.
+  // Reopen it before interacting with desktop navigation items.
+  if (await page.locator("#game-sidebar").isHidden()) await page.locator("#menu-toggle").click();
+  await page.locator("#game-sidebar").waitFor({state:"visible"});
 
   // Verify that menu labels always open their own canonical panels, regardless of grouped DOM order.
   await page.locator("#panel-navigation").getByRole("button", { name: "지도·이동", exact: true }).click();
@@ -427,6 +490,8 @@ try {
   assert.equal(await page.locator("#panel-number").textContent(), "PANEL 20 / 29");
   assert.equal(await page.locator("#player-travel-controls").isVisible(), true,
     "지도·이동 did not open the player travel controls");
+  assert.equal(await page.locator("#player-data-content .readable-value").filter({hasText:/^—$/}).count(), 0,
+    "Player-facing data panels must omit unavailable values instead of filling the screen with dash placeholders");
 
   // Exercise the real player travel form against a destination exposed by the canonical read model.
   const travelChoice = await page.evaluate(async () => {
@@ -560,15 +625,19 @@ try {
   assert.equal(await page.getByRole("button", { name: "명령 검증 후 게임에 적용" }).count(), 0,
     "Manual GM command import control must be removed");
   const gmAvailability = await page.evaluate(() => ({
+    endpoint: window.WUXIA_GM_AI_ENDPOINT,
     remoteConfigured: window.WuxiaGmAI.remoteConfigured(),
     localSupported: window.WuxiaGmLocalAI.isSupported(),
     configured: window.WuxiaGmAI.isConfigured()
   }));
-  assert.equal(gmAvailability.remoteConfigured, false, "CI fixture should not contain a deployed Cloudflare endpoint");
-  assert.equal(gmAvailability.configured, gmAvailability.localSupported,
-    "Local GM availability should match browser WebGPU support when no cloud endpoint is configured");
-  assert.equal(await gmPanel.getByRole("button", { name: "AI GM에게 말하기" }).isDisabled(), !gmAvailability.configured,
-    "AI GM input enablement does not match the available provider");
+  assert.equal(gmAvailability.endpoint, gmMockEndpoint,
+    "CI should use only the deterministic mock endpoint, never a deployed Cloudflare endpoint");
+  assert.equal(gmAvailability.remoteConfigured, true,
+    "The deterministic cloud-provider fixture should be configured for the opening narration test");
+  assert.equal(gmAvailability.configured, true,
+    "The mocked cloud provider should make the automatic AI GM available regardless of local WebGPU support");
+  assert.equal(await gmPanel.getByRole("button", { name: "AI GM에게 말하기" }).isDisabled(), false,
+    "AI GM input should be enabled when the deterministic mock provider is configured");
   assert.ok((await gmPanel.getByRole("status").textContent()).length > 0,
     "AI GM panel omitted provider availability guidance");
 
@@ -867,7 +936,7 @@ try {
       const workspace = document.querySelector(".workspace");
       const navigation = document.querySelector("#panel-navigation");
       const workspaceStyle = getComputedStyle(workspace);
-      const workspaceColumns = workspaceStyle.display === "flex" && workspaceStyle.flexDirection === "column"
+      const workspaceColumns = workspaceStyle.display !== "grid"
         ? 1
         : workspaceStyle.gridTemplateColumns.trim().split(/\s+/).length;
       return {
@@ -964,7 +1033,7 @@ try {
   }
   const mobileLayout = mobileLayouts[1];
   assert.deepEqual(localApiRequests, [], "Local UI attempted to call a server API or account endpoint");
-  assert.deepEqual(pageErrors, [], "Real local UI raised an uncaught browser error");
+  assert.deepEqual(pageErrors, [], "Real local UI raised an uncaught browser error: " + JSON.stringify({ pageErrors, uiConsoleErrors, uiFailedRequests }));
 
   // Export the archived incompatible original through the real save panel before
   // exporting the active campaign for a separate-device restoration check.

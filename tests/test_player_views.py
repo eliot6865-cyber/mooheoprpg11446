@@ -27,6 +27,7 @@ from app.services.player_views import (
     get_player_known_information,
     get_player_messages,
     get_player_public_rumors,
+    get_player_quest_board,
     get_player_quest_journal,
     get_player_read_model,
     get_player_relationships,
@@ -221,7 +222,7 @@ def test_known_information_hides_private_records_not_known_by_player():
         ],
     })
     known = get_player_known_information(state)
-    assert {item["information_id"] for item in known} == {"public", "known-private"}
+    assert {item["information_id"] for item in known} == {"known-private"}
     assert all("known_by" not in item for item in known)
 
 
@@ -1001,7 +1002,7 @@ def test_public_rumors_exclude_private_information_even_when_player_knows_other_
             confidence="소문",
             visibility="공개",
             summary="북쪽 산중에 오래된 유적이 있다는 소문",
-            known_by=["npc"],
+            known_by=["npc", "player"],
         ),
         InformationRecord(
             information_id="private-known",
@@ -1029,6 +1030,53 @@ def test_public_rumors_exclude_private_information_even_when_player_knows_other_
     assert rumors[0]["summary"] == "북쪽 산중에 오래된 유적이 있다는 소문"
     assert "known_by" not in rumors[0]
     assert get_player_read_model(state)["public_rumors"] == rumors
+
+def test_player_quest_board_hides_unheard_public_notices_until_player_learns_them():
+    state = base_state()
+    state = GameState.model_validate({
+        **state.model_dump(),
+        "events": [
+            EventRecord(event_id="heard-event", occurred_at="시각", event_type="의뢰 게시", result="공개 게시"),
+            EventRecord(event_id="unheard-event", occurred_at="시각", event_type="의뢰 게시", result="공개 게시"),
+        ],
+        "quests": [
+            QuestRecord(quest_id="heard-quest", objective="객잔에서 들은 의뢰"),
+            QuestRecord(quest_id="unheard-quest", objective="아직 듣지 못한 의뢰"),
+        ],
+        "information": [
+            InformationRecord(
+                information_id="heard-notice", subject_id="heard-quest",
+                source_event_id="heard-event", confidence="소문", visibility="공개",
+                summary="객잔 주인이 전한 의뢰", known_by=["player"],
+            ),
+            InformationRecord(
+                information_id="unheard-notice", subject_id="unheard-quest",
+                source_event_id="unheard-event", confidence="소문", visibility="공개",
+                summary="플레이어가 아직 모르는 의뢰", known_by=["npc"],
+            ),
+        ],
+    })
+    board = get_player_quest_board(state)
+    assert [item["quest_id"] for item in board] == ["heard-quest"]
+    assert board[0]["public_notices"] == ["객잔 주인이 전한 의뢰"]
+
+
+def test_public_rumors_are_not_disclosed_until_player_knows_them():
+    state = base_state()
+    state.information = [
+        InformationRecord(
+            information_id="heard", subject_id="rumor", source_event_id="e1",
+            confidence="소문", visibility="공개", summary="객잔에서 들은 소문",
+            known_by=["player"],
+        ),
+        InformationRecord(
+            information_id="unheard", subject_id="rumor2", source_event_id="e2",
+            confidence="소문", visibility="공개", summary="아직 듣지 못한 소문",
+            known_by=["npc"],
+        ),
+    ]
+    assert [item["information_id"] for item in get_player_public_rumors(state)] == ["heard"]
+
 
 def test_player_message_projection_shows_only_outgoing_and_delivered_incoming_messages():
     state = base_state()
