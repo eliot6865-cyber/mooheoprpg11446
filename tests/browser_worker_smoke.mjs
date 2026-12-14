@@ -439,9 +439,21 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   const mobileColumns = await page.locator("#player-data-content").evaluate(element => getComputedStyle(element).gridTemplateColumns.split(" ").length);
   assert.equal(mobileColumns, 1, "Gameplay dashboard did not collapse to one column on a mobile viewport");
+  const viewportLayout = await page.evaluate(() => ({
+    documentHeight: document.documentElement.scrollHeight,
+    viewportHeight: window.innerHeight,
+    bodyOverflow: getComputedStyle(document.body).overflow,
+    mainHeight: document.querySelector("#main-content").getBoundingClientRect().height
+  }));
+  assert.ok(viewportLayout.documentHeight <= viewportLayout.viewportHeight + 1,
+    "The mobile game shell must stay within the device viewport instead of creating an endless page scroll");
+  assert.equal(viewportLayout.bodyOverflow, "hidden", "The mobile game shell must contain scrolling inside the play surface");
   if (await page.locator("#menu-toggle").getAttribute("aria-expanded") === "true") await page.locator("#menu-toggle").click();
+  const mainTopBeforeMenu = await page.locator("#main-content").evaluate(element => element.getBoundingClientRect().top);
   await page.locator("#menu-toggle").click();
   await page.locator("#menu-drawer-close").waitFor({state:"visible"});
+  const mainTopWithMenu = await page.locator("#main-content").evaluate(element => element.getBoundingClientRect().top);
+  assert.equal(mainTopWithMenu, mainTopBeforeMenu, "The mobile menu must overlay the play surface instead of pushing it down");
   await page.locator("#menu-drawer-close").click();
   assert.equal(await page.locator("#game-sidebar").isVisible(), false, "Mobile drawer close control did not close the menu");
   await page.setViewportSize({ width: 1280, height: 900 });
