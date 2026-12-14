@@ -6150,7 +6150,7 @@ def test_pending_npc_information_schedule_waits_while_player_recipient_is_travel
         segments=[TravelSegmentRecord(
             origin_location_id="place-a",
             destination_location_id="place-b",
-            distance_li=Decimal("10"),
+            distance_li=Decimal("100"),
             travel_time_shijin=2,
             travel_mode="도보",
         )],
