@@ -1334,11 +1334,11 @@
       (Array.isArray(entries) ? entries : []).filter(entry => entry && typeof entry === "object" && !Array.isArray(entry)).slice(0, 4).forEach(entry => {
         const card = make("article", "game-world-card", "");
         const rawTitle = getTitle(entry);
-        const title = typeof rawTitle === "string" || typeof rawTitle === "number" ? rawTitle : sectionTitle;
+        const title = displayGameValue(typeof rawTitle === "string" || typeof rawTitle === "number" ? rawTitle : sectionTitle);
         card.append(make("strong", "game-world-card-title", title));
         const rawDetail = getDetail(entry);
-        const detail = typeof rawDetail === "string" || typeof rawDetail === "number" ? String(rawDetail) : "";
-        if (detail) card.append(make("p", "game-world-card-detail", detail));
+        const detail = typeof rawDetail === "string" || typeof rawDetail === "number" ? displayGameValue(String(rawDetail)) : "";
+        if (detail && detail !== title) card.append(make("p", "game-world-card-detail", detail));
         const open = make("button", "game-world-card-action", "기록 살펴보기");
         open.type = "button";
         open.addEventListener("click", () => getPanelButton(panelIndex)?.click());
