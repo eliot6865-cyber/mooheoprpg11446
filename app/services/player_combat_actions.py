@@ -360,7 +360,7 @@ class PlayerCombatActions:
         destination_location_id: str,
         expected_world_tick: int | None = None,
     ) -> GameState:
-        """Attempt a player retreat; a successful D100 escape ends combat and starts travel."""
+        """Attempt a player retreat; remaining opposing factions keep fighting when present."""
         if not isinstance(destination_location_id, str) or not destination_location_id.strip():
             raise ValueError("retreat destination location ID is required")
 
@@ -395,33 +395,23 @@ class PlayerCombatActions:
                 if encounter.side_by_participant
                 else set(encounter.participant_ids)
             )
-            if len(side_ids) != 2:
-                raise ValueError("retreat resolution currently requires exactly two opposing sides")
+            if len(side_ids) < 2:
+                raise ValueError("retreat resolution requires at least two opposing sides")
             player_side = _side_for(encounter, player.character_id)
-            opposing_side = next(side_id for side_id in side_ids if side_id != player_side)
+            opposing_sides = side_ids - {player_side}
 
             characters = {item.character_id: item for item in _characters(state)}
             incapacitated = _incapacitated_character_ids(state)
             opponents = [
                 characters[character_id]
                 for character_id in encounter.participant_ids
-                if _side_for(encounter, character_id) == opposing_side
+                if _side_for(encounter, character_id) in opposing_sides
                 and character_id in characters
                 and (characters[character_id].hp is None or characters[character_id].hp > 0)
                 and character_id not in incapacitated
             ]
             if not opponents:
                 raise ValueError("no active opposing combatant can pursue the retreat")
-            active_allies = [
-                character_id
-                for character_id in encounter.participant_ids
-                if character_id != player.character_id
-                and _side_for(encounter, character_id) == player_side
-                and character_id in characters
-                and (characters[character_id].hp is None or characters[character_id].hp > 0)
-                and character_id not in incapacitated
-            ]
-
             player_load = calculate_encumbrance(player, state.items)
             if (
                 player_load.get("status") != "확정"
@@ -544,93 +534,99 @@ class PlayerCombatActions:
             )
             events = [*state.events, retreat_event]
             if succeeded:
-                if active_allies:
-                    rotated_order = (
-                        encounter.turn_order[encounter.turn_order.index(player.character_id) + 1:]
-                        + encounter.turn_order[:encounter.turn_order.index(player.character_id)]
+                rotated_order = (
+                    encounter.turn_order[encounter.turn_order.index(player.character_id) + 1:]
+                    + encounter.turn_order[:encounter.turn_order.index(player.character_id)]
+                )
+                remaining_order = [item for item in rotated_order if item != player.character_id]
+                remaining_ids = [
+                    item for item in encounter.participant_ids
+                    if item != player.character_id
+                ]
+                living_ids = {
+                    item.character_id for item in characters.values()
+                    if item.hp is None or item.hp > 0
+                }
+                remaining_active_ids = [
+                    item for item in remaining_ids
+                    if item in living_ids and item not in incapacitated
+                ]
+                remaining_sides = {
+                    _side_for(encounter, item) for item in remaining_active_ids
+                }
+                if len(remaining_sides) >= 2:
+                    remaining_groups = []
+                    for group in encounter.combat_groups:
+                        group_members = [
+                            item for item in group.participant_ids
+                            if item != player.character_id
+                        ]
+                        if group_members:
+                            remaining_groups.append(group.model_copy(update={
+                                "participant_ids": group_members,
+                                "handling": "개별" if len(group_members) == 1 else group.handling,
+                            }))
+                    next_encounter = encounter.model_copy(update={
+                        "participant_ids": remaining_ids,
+                        "turn_order": remaining_order,
+                        "ap_per_round": {
+                            item: encounter.ap_per_round[item] for item in remaining_ids
+                        },
+                        "ap_remaining": {
+                            item: encounter.ap_remaining[item] for item in remaining_ids
+                        },
+                        "current_actor_id": None,
+                        "winner_id": None,
+                        "winner_side_id": None,
+                        "side_by_participant": {
+                            item: side for item, side in encounter.side_by_participant.items()
+                            if item != player.character_id
+                        },
+                        "combat_groups": remaining_groups,
+                        "active_defenses": {
+                            item: value for item, value in encounter.active_defenses.items()
+                            if item != player.character_id
+                        },
+                        "passive_defenses": {
+                            item: value for item, value in encounter.passive_defenses.items()
+                            if item != player.character_id
+                        },
+                        "pending_attack": None,
+                    })
+                    next_round, next_actor, next_ap = _next_turn(
+                        next_encounter,
+                        dict(next_encounter.ap_remaining),
+                        living_ids,
+                        incapacitated,
                     )
-                    remaining_order = [item for item in rotated_order if item != player.character_id]
-                    remaining_ids = [
-                        item for item in encounter.participant_ids
-                        if item != player.character_id
-                    ]
-                    remaining_sides = {
-                        encounter.side_by_participant[item]
-                        for item in remaining_ids
-                    }
-                    if len(remaining_ids) >= 2 and len(remaining_sides) >= 2:
-                        remaining_groups = []
-                        for group in encounter.combat_groups:
-                            group_members = [
-                                item for item in group.participant_ids
-                                if item != player.character_id
-                            ]
-                            if group_members:
-                                remaining_groups.append(group.model_copy(update={
-                                    "participant_ids": group_members,
-                                    "handling": "개별" if len(group_members) == 1 else group.handling,
-                                }))
-                        next_encounter = encounter.model_copy(update={
-                            "participant_ids": remaining_ids,
-                            "turn_order": remaining_order,
-                            "ap_per_round": {
-                                item: encounter.ap_per_round[item] for item in remaining_ids
-                            },
-                            "ap_remaining": {
-                                item: encounter.ap_remaining[item] for item in remaining_ids
-                            },
-                            "current_actor_id": None,
-                            "winner_id": None,
-                            "winner_side_id": None,
-                            "side_by_participant": {
-                                item: side for item, side in encounter.side_by_participant.items()
-                                if item != player.character_id
-                            },
-                            "combat_groups": remaining_groups,
-                            "active_defenses": {
-                                item: value for item, value in encounter.active_defenses.items()
-                                if item != player.character_id
-                            },
-                            "passive_defenses": {
-                                item: value for item, value in encounter.passive_defenses.items()
-                                if item != player.character_id
-                            },
-                            "pending_attack": None,
-                        })
-                        living_ids = {
-                            item.character_id for item in characters.values()
-                            if item.hp is None or item.hp > 0
-                        }
-                        next_round, next_actor, next_ap = _next_turn(
-                            next_encounter,
-                            dict(next_encounter.ap_remaining),
-                            living_ids,
-                            incapacitated,
-                        )
-                        updated_encounter = next_encounter.model_copy(update={
-                            "round_number": next_round,
-                            "current_actor_id": next_actor,
-                            "ap_remaining": next_ap,
-                        })
-                        updated = GameState.model_validate({
-                            **state.model_dump(),
-                            "combat_encounters": [
-                                updated_encounter if item.encounter_id == encounter_id else item
-                                for item in state.combat_encounters
-                            ],
-                            "events": [event.model_dump() for event in events],
-                        })
-                        updated = _advance_combat_round_statuses(
-                            updated,
-                            previous_encounter=encounter,
-                            updated_encounter=updated_encounter,
-                            occurred_at=occurred_at,
-                        )
-                    else:
-                        active_allies = []
-                if not active_allies:
+                    updated_encounter = next_encounter.model_copy(update={
+                        "round_number": next_round,
+                        "current_actor_id": next_actor,
+                        "ap_remaining": next_ap,
+                    })
+                    updated = GameState.model_validate({
+                        **state.model_dump(),
+                        "combat_encounters": [
+                            updated_encounter if item.encounter_id == encounter_id else item
+                            for item in state.combat_encounters
+                        ],
+                        "events": [event.model_dump() for event in events],
+                    })
+                    updated = _advance_combat_round_statuses(
+                        updated,
+                        previous_encounter=encounter,
+                        updated_encounter=updated_encounter,
+                        occurred_at=occurred_at,
+                    )
+                else:
+                    if not remaining_sides:
+                        raise ValueError("no active combatant remains after retreat")
+                    winner_side_id = next(iter(remaining_sides))
                     winner_id = min(
-                        (item.character_id for item in opponents),
+                        (
+                            item for item in remaining_active_ids
+                            if _side_for(encounter, item) == winner_side_id
+                        ),
                         key=lambda item: encounter.turn_order.index(item),
                     )
                     ended_encounter = encounter.model_copy(update={
@@ -638,7 +634,7 @@ class PlayerCombatActions:
                         "current_actor_id": None,
                         "status": "종료",
                         "winner_id": winner_id,
-                        "winner_side_id": opposing_side,
+                        "winner_side_id": winner_side_id,
                         "active_defenses": {},
                         "passive_defenses": {},
                         "pending_attack": None,
@@ -652,7 +648,7 @@ class PlayerCombatActions:
                         event_type="전투 결과",
                         conditions={
                             "retreated_character_id": player.character_id,
-                            "winner_side_id": opposing_side,
+                            "winner_side_id": winner_side_id,
                             "route_ids": list(route_ids),
                         },
                         result="후퇴한 측의 패배",
