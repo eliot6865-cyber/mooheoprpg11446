@@ -1701,7 +1701,7 @@ body.game-active .menu-drawer-close {display:none;}
 /* Keep the mobile play shell inside the device viewport; only the play surface scrolls. */
 body.game-active {height:100dvh;min-height:0;overflow:hidden;display:flex;flex-direction:column;}
 body.game-active .topbar {flex:0 0 auto;}
-body.game-active .workspace {position:relative;flex:1 1 auto;min-height:0;height:auto;overflow:hidden;}
+body.game-active .workspace {position:relative;z-index:70;flex:1 1 auto;min-height:0;height:auto;overflow:hidden;}
 body.game-active .main-content {height:100%;min-height:0;overflow-y:auto;overscroll-behavior:contain;}
 @media(max-width:900px) {
   body.game-active .workspace {display:block;}
