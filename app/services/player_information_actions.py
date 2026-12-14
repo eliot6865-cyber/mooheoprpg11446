@@ -2,6 +2,7 @@
 
 from app.domain.models import GameState
 from app.services.information import transmit_information
+from app.services.quest_evidence import attach_quest_evidence_context
 from app.services.session import GameSession
 
 
@@ -25,13 +26,14 @@ class PlayerInformationActions:
         resulting_information_id: str | None = None,
         transmitted_summary: str | None = None,
         recipient_belief: str = "보류",
+        quest_id: str | None = None,
         expected_world_tick: int | None = None,
     ) -> GameState:
         """Transmit from the session player using the canonical information service."""
         def transition(state: GameState) -> GameState:
             if state.player is None:
                 raise ValueError("player character has not been created")
-            return transmit_information(
+            updated = transmit_information(
                 state,
                 transmission_id=transmission_id,
                 source_information_id=source_information_id,
@@ -45,6 +47,9 @@ class PlayerInformationActions:
                 transmitted_summary=transmitted_summary,
                 recipient_belief=recipient_belief,
             )
+            return attach_quest_evidence_context(
+                updated, event_ids=[event_id], quest_id=quest_id, actor_id=state.player.character_id,
+            ) if quest_id else updated
 
         return self._session.apply(
             transition,
