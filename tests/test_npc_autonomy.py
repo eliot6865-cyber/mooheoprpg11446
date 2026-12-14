@@ -5308,7 +5308,7 @@ def _npc_quest_evidence_state(*, actor_id="npc-a", include_player_participation=
         ))
     event = EventRecord(
         event_id="quest-evidence-event",
-        occurred_at="서기 900년 1월 1일 축시",
+        occurred_at="서기 900년 1월 2일 축시",
         related_entities=["quest-auto", actor_id, "target-a"],
         event_type="조사 완료",
         quest_id="quest-auto",
@@ -5332,7 +5332,7 @@ def test_world_clock_auto_completes_npc_quest_from_actor_scoped_evidence():
     completed = complete_npc_quests_from_evidence(
         state,
         current_shijin=1,
-        occurred_at="서기 900년 1월 1일 축시",
+        occurred_at="서기 900년 1월 2일 축시",
     )
 
     assert completed.quest_participations[0].status == "완료"
@@ -5346,7 +5346,7 @@ def test_world_clock_auto_completes_npc_quest_from_actor_scoped_evidence():
     repeated = complete_npc_quests_from_evidence(
         completed,
         current_shijin=1,
-        occurred_at="서기 900년 1월 1일 축시",
+        occurred_at="서기 900년 1월 2일 축시",
     )
     assert len([event for event in repeated.events if event.event_type == "퀘스트 결과"]) == 1
 
@@ -5356,7 +5356,7 @@ def test_npc_quest_completion_does_not_complete_player_participation():
     completed = complete_npc_quests_from_evidence(
         state,
         current_shijin=1,
-        occurred_at="서기 900년 1월 1일 축시",
+        occurred_at="서기 900년 1월 2일 축시",
     )
 
     statuses = {item.character_id: item.status for item in completed.quest_participations}
@@ -5370,7 +5370,7 @@ def test_npc_quest_completion_rejects_evidence_from_another_actor():
     unchanged = complete_npc_quests_from_evidence(
         state,
         current_shijin=1,
-        occurred_at="서기 900년 1월 1일 축시",
+        occurred_at="서기 900년 1월 2일 축시",
     )
 
     assert unchanged.quest_participations[0].status == "진행중"
@@ -5383,7 +5383,7 @@ def test_npc_quest_completion_does_not_accept_evidence_at_expired_deadline():
     unchanged = complete_npc_quests_from_evidence(
         state,
         current_shijin=1,
-        occurred_at="서기 900년 1월 1일 축시",
+        occurred_at="서기 900년 1월 2일 축시",
     )
 
     assert unchanged.quest_participations[0].status == "진행중"
@@ -5406,7 +5406,7 @@ def test_npc_quest_completion_pass_does_not_finalize_player_only_quests():
     unchanged = complete_npc_quests_from_evidence(
         state,
         current_shijin=1,
-        occurred_at="서기 900년 1월 1일 축시",
+        occurred_at="서기 900년 1월 2일 축시",
     )
 
     assert unchanged.quests[0].status == "진행중"
