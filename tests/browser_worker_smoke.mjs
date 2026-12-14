@@ -452,6 +452,8 @@ try {
   assert.equal(await page.locator("#panel-number").textContent(), "PANEL 20 / 29");
   assert.equal(await page.locator("#player-travel-controls").isVisible(), true,
     "지도·이동 did not open the player travel controls");
+  assert.equal(await page.locator("#player-data-content .readable-value").filter({hasText:/^—$/}).count(), 0,
+    "Player-facing data panels must omit unavailable values instead of filling the screen with dash placeholders");
 
   // Exercise the real player travel form against a destination exposed by the canonical read model.
   const travelChoice = await page.evaluate(async () => {
