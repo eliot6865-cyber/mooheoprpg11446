@@ -183,7 +183,6 @@
     if (serializedSize() > 3_800) throw new Error("공개 문맥을 안전한 크기로 줄이지 못했습니다. 현재 장면 데이터 형식을 확인해야 합니다.");
     const result = await instance.chat.completions.create({
       messages: [{ role: "system", content: systemPrompt }, { role: "user", content: JSON.stringify(userContent) }],
-      response_format: { type: "json_object" },
       temperature: 0.65,
       top_p: 0.85,
       max_tokens: 500,
