@@ -655,6 +655,49 @@ def test_schedule_runner_rejects_a_tick_that_differs_from_world_state():
         )
 
 
+def test_world_time_does_not_require_timestamp_for_incapacitated_npc_schedule():
+    schedule = NpcScheduleRecord(
+        schedule_id="schedule-incapacitated-discovery",
+        npc_id="npc-a",
+        due_at_shijin=1,
+        action_type="discover",
+        target_id="opportunity-incapacitated",
+        precondition_key="opportunity_open",
+        execution_id="execution-incapacitated-discovery",
+        event_id="event-incapacitated-discovery",
+        result_id="discovery-incapacitated",
+    )
+    opportunity = OpportunityRecord(
+        opportunity_id="opportunity-incapacitated",
+        location_id="place-a",
+        available_from_shijin=0,
+        precondition_key="opportunity_open",
+    )
+    base = npc_state(schedule=schedule, opportunity=opportunity, npc_location="place-a")
+    incapacitated = base.npcs[0].model_copy(update={"injuries": [{
+        "injury_id": "npc-incapacitating-injury",
+        "name": "행동 불능 부상",
+        "severity": "중증",
+        "incapacitated": True,
+    }]})
+    state = GameState.model_validate({
+        **base.model_dump(),
+        "npcs": [incapacitated.model_dump()],
+    })
+
+    advanced = advance_world_time(
+        state,
+        elapsed_shijin=1,
+        occurred_at_by_tick={},
+        world_preconditions_by_tick={1: {"opportunity_open": True}},
+    )
+
+    assert advanced.world_tick_shijin == 1
+    assert advanced.npc_schedules[0].status == "pending"
+    assert advanced.opportunities[0].discoveries == []
+    assert advanced.schedule_executions == []
+
+
 def test_world_time_does_not_reuse_a_stale_calendar_timestamp():
     schedule = NpcScheduleRecord(
         schedule_id="schedule-discover",
