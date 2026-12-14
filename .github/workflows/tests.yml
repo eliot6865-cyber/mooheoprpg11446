@@ -2,6 +2,16 @@ name: Tests
 
 on:
   workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch or commit to test
+        required: false
+        default: fix/actual-mobile-gameplay-layout
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/tests.yml"
 
 permissions:
   contents: read
@@ -17,10 +27,12 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Check out selected revision
+        env:
+          TEST_REF: ${{ inputs.ref || 'fix/actual-mobile-gameplay-layout' }}
         run: |
           git init .
           git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
-          git fetch --no-tags --depth=1 origin "${GITHUB_SHA}"
+          git fetch --no-tags --depth=1 origin "${TEST_REF}"
           git checkout --detach FETCH_HEAD
 
       - name: Install project and test dependencies
