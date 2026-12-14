@@ -748,6 +748,69 @@ def test_scheduled_message_can_be_sent_before_recipient_reaches_destination():
     assert "player" in delivered.information[0].known_by
 
 
+def test_scheduled_npc_message_waits_while_sender_is_traveling():
+    from decimal import Decimal
+
+    info = InformationRecord(
+        information_id="info-sender-traveling",
+        subject_id="subject-sender-traveling",
+        source_event_id="source-event",
+        confidence="확인",
+        visibility="공개",
+        summary="발신자가 알고 있는 정보",
+        known_by=["npc-a"],
+    )
+    message = NpcMessageRecord(
+        message_id="message-sender-traveling",
+        sender_id="npc-a",
+        recipient_id="player",
+        route_id="route-ab",
+        origin_location_id="place-a",
+        destination_location_id="place-b",
+        information_ids=[info.information_id],
+        sent_at_shijin=0,
+        arrival_at_shijin=2,
+        sent=False,
+    )
+    schedule = NpcScheduleRecord(
+        schedule_id="schedule-message-sender-traveling",
+        npc_id="npc-a",
+        due_at_shijin=0,
+        action_type="send_message",
+        target_id=message.message_id,
+        precondition_key="message_ready",
+        execution_id="execution-message-sender-traveling",
+        event_id="event-message-sender-traveling",
+    )
+    base = npc_state(schedule=schedule, message=message, info=info, npc_location="place-a")
+    travel = NpcTravelRecord(
+        travel_id="sender-active-travel",
+        npc_id="npc-a",
+        route_id="route-ab",
+        started_at_shijin=0,
+        elapsed_shijin=0,
+        current_location_id="place-a",
+        distance_traveled_li=Decimal("0"),
+        status="이동중",
+    )
+    traveling = GameState.model_validate({
+        **base.model_dump(),
+        "npc_travels": [travel.model_dump()],
+    })
+
+    deferred = execute_npc_schedule(
+        traveling,
+        schedule_id=schedule.schedule_id,
+        current_shijin=0,
+        occurred_at="서기 900년 1월 1일 자시",
+        world_preconditions={"message_ready": True},
+    )
+
+    assert deferred.npc_messages[0].sent is False
+    assert deferred.npc_schedules[0].status == "pending"
+    assert deferred.schedule_executions == []
+
+
 def test_message_waits_until_recipient_reaches_route_destination():
     info = InformationRecord(
         information_id="info-1",
