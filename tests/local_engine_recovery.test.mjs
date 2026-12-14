@@ -253,3 +253,39 @@ test("queued operations do not reopen storage after the engine is terminated", a
   await assert.rejects(queued, /Local game engine is closed/);
   assert.equal(store.loadCalls, 1, "Queued work must stop before touching the closed save store");
 });
+
+
+test("initialization does not reopen storage when the engine is terminated during database open", async () => {
+  class BlockingOpenStore extends FakeSaveStore {
+    openStarted = false;
+    releaseOpen = null;
+    loadCalls = 0;
+    writeCalls = 0;
+    async open() {
+      this.openStarted = true;
+      await new Promise(resolve => { this.releaseOpen = resolve; });
+    }
+    async load() {
+      this.loadCalls += 1;
+      return super.load();
+    }
+    async write(contents) {
+      this.writeCalls += 1;
+      return super.write(contents);
+    }
+  }
+
+  const store = new BlockingOpenStore(null);
+  globalThis.Worker = FakeWorker;
+  const { LocalGameEngine } = await import("../app/static/local-engine.mjs");
+  const engine = new LocalGameEngine({ saveStore: store });
+  const initializing = engine.initialize();
+  while (!store.releaseOpen) await new Promise(resolve => setTimeout(resolve, 0));
+
+  engine.terminate();
+  store.releaseOpen();
+
+  await assert.rejects(initializing, /Local game engine is closed/);
+  assert.equal(store.loadCalls, 0, "Terminated initialization must not reopen storage to load a save");
+  assert.equal(store.writeCalls, 0, "Terminated initialization must not persist a new save");
+});
