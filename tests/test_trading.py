@@ -106,6 +106,17 @@ def _trade_state_with_unavailable_party(reason):
                 status="이동중",
             ).model_dump()]
     elif reason == "combat":
+        stats = {"STR": 40, "AGI": 40, "STA": 40, "DUR": 40, "SENSE": 40}
+        data["player"] = state.player.model_copy(update={
+            "realm": "삼류", "realm_stage": "초입",
+            "hp": 100, "max_hp": 100, "mp": 100, "max_mp": 100,
+            "core_stats": stats,
+        }).model_dump()
+        data["npcs"] = [state.npcs[0].model_copy(update={
+            "realm": "삼류", "realm_stage": "초입",
+            "hp": 100, "max_hp": 100, "mp": 100, "max_mp": 100,
+            "core_stats": stats,
+        }).model_dump()]
         encounter = CombatEncounterRecord(
             encounter_id="trade-combat",
             participant_ids=["buyer", "seller"],
