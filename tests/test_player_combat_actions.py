@@ -228,6 +228,42 @@ def test_player_attack_rejects_caller_supplied_rolls_and_wrong_target():
     assert session.snapshot() == before
 
 
+def test_player_attack_rejects_same_side_ally_without_mutating_state():
+    from app.services.combat import start_combat_encounter
+
+    session = combat_session_with_npc_evasion()
+    state = session.snapshot()
+    ally = fighter("ally", "아군")
+    state = state.model_copy(update={"npcs": [*state.npcs, ally]})
+    state = start_combat_encounter(
+        state,
+        encounter_id="allied-fire-test",
+        participant_ids=["player", "ally", "npc"],
+        turn_order=["player", "ally", "npc"],
+        side_by_participant={
+            "player": "allies",
+            "ally": "allies",
+            "npc": "opponents",
+        },
+        location_id="yard",
+        occurred_at="서기 900년 1월 2일 축시",
+        current_shijin=7,
+    )
+    session = GameSession(state)
+    before = session.snapshot()
+
+    with pytest.raises(ValueError, match="only an opposing combatant"):
+        PlayerCombatActions(session).attack(
+            encounter_id="allied-fire-test",
+            target_id="ally",
+            martial_art_id="player-sword",
+            technique_id="player-slash",
+            expected_world_tick=7,
+        )
+
+    assert session.snapshot() == before
+
+
 
 def test_player_can_activate_owned_data_defined_active_defense():
     from app.domain.models import TechniqueRecord
