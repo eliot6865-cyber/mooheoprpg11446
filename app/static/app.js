@@ -1000,6 +1000,47 @@
         aiSendButton.disabled = !aiConfigured || Boolean(pendingAiTurn);
       }
     });
+    // The approved cloud-first path opens a new play session with GM narration.
+    // Do not auto-download the large on-device model on mobile; local AI remains an explicit fallback.
+    if (!aiRemoteConfigured && aiConfigured) {
+      aiStatus.textContent = "Cloudflare 무료 AI GM 연결 대기 중입니다. 기기 내 AI는 직접 요청할 때 준비합니다.";
+    } else if (!aiConfigured) {
+      aiStatus.textContent = "AI GM 연결 전입니다. 무료 Cloudflare Worker 주소 설정 또는 WebGPU 지원 브라우저가 필요합니다.";
+    }
+    if (currentPanelIndex === 0 && aiRemoteConfigured
+        && !gmAiSession.openingNarrationRequested && gmAiSession.transcript.length === 0) {
+      gmAiSession.openingNarrationRequested = true;
+      aiSendButton.disabled = true;
+      aiStatus.textContent = "현재 위치와 알려진 상황을 확인해 GM이 장면을 서술하고 있습니다...";
+      void (async function () {
+        try {
+          playerReadModel = await window.localGameEngine.readPlayerView();
+          const opening = await window.WuxiaGmAI.turn({
+            mode: "turn",
+            player_input: "새 장면의 첫 GM 서술을 시작하세요. player_visible_state에 근거해 현재 시각, 장소, 실제로 확인된 주변 상황을 몰입감 있는 한국어 문장으로 묘사하세요. 플레이어가 아직 알지 못하는 의뢰·소문·비밀은 언급하지 마세요. 게임 상태를 변경하는 행동 명령은 제안하지 말고 kind는 dialogue로 응답하세요. 끝에는 플레이어가 자유롭게 행동을 서술할 수 있도록 자연스럽게 여지를 남기세요.",
+            continuity_summary: "",
+            conversation_history: [],
+            player_visible_state: buildAiPublicState(playerReadModel),
+            engine_metadata: buildAiEngineMetadata(playerReadModel),
+            command_contract: buildAiCommandContract()
+          });
+          if (typeof opening.continuity_summary === "string" && opening.continuity_summary.trim()) {
+            gmAiSession.summary = opening.continuity_summary.slice(0, 800);
+          }
+          if (typeof opening.narration !== "string" || !opening.narration.trim()) {
+            throw new Error("AI GM이 첫 장면 서술을 반환하지 않았습니다.");
+          }
+          appendAiLine("AI GM", opening.narration);
+          pushAiHistory("assistant", opening.narration);
+          aiStatus.textContent = "현재 장면 서술을 마쳤습니다. 자유롭게 행동을 입력하세요.";
+        } catch (error) {
+          aiStatus.textContent = "첫 장면 서술 실패: " + error.message;
+          appendAiLine("안내", "장면 서술을 불러오지 못했습니다. AI GM 연결 상태를 확인한 뒤 직접 요청할 수 있습니다.");
+        } finally {
+          aiSendButton.disabled = !aiConfigured || Boolean(pendingAiTurn);
+        }
+      })();
+    }
     aiInput.addEventListener("keydown", event => {
       if (event.key === "Enter" && !event.shiftKey) {
         event.preventDefault();
