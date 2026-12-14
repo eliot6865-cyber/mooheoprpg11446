@@ -23,10 +23,20 @@ export class LocalGameEngine {
       else pending.reject(new Error(message.error || "Local engine request failed"));
     });
     this.worker.addEventListener("error", event => {
-      const error = new Error(event.message || "Local engine worker crashed");
-      for (const pending of this.pending.values()) pending.reject(error);
-      this.pending.clear();
+      this.failWorker(new Error(event.message || "Local game engine worker crashed"));
     });
+    this.worker.addEventListener("messageerror", () => {
+      this.failWorker(new Error("Local game engine worker returned an unreadable message"));
+    });
+  }
+
+  failWorker(error) {
+    if (this.closed) return;
+    this.closed = true;
+    this.worker.terminate();
+    this.saveStore.close();
+    for (const pending of this.pending.values()) pending.reject(error);
+    this.pending.clear();
   }
 
   request(payload) {
