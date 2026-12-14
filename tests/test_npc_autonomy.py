@@ -2655,6 +2655,28 @@ def test_npc_autonomy_does_not_create_opportunity_goals_during_combat_or_at_zero
     assert blocked.npc_goals == []
     assert blocked.events == incapacitated.events
 
+    injured_npc = state.npcs[0].model_copy(update={
+        "hp": 50,
+        "injuries": [{
+            "injury_id": "incapacitating-injury",
+            "name": "행동 불능 부상",
+            "severity": "중증",
+            "body_part": "왼다리",
+            "incapacitated": True,
+            "status": "진행중",
+        }],
+    })
+    injured = GameState.model_validate({
+        **state.model_dump(),
+        "npcs": [injured_npc.model_dump()],
+    })
+    assert _npc_is_unable_to_act(injured, injured.npcs[0]) is True
+    blocked = generate_npc_opportunity_goals(
+        injured, current_shijin=0, occurred_at="서기 900년 1월 1일 자시",
+    )
+    assert blocked.npc_goals == []
+    assert blocked.events == injured.events
+
 
 def test_npc_information_goal_generation_waits_until_sender_can_act():
     from app.domain.models import CombatEncounterRecord
