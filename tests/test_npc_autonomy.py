@@ -5418,3 +5418,42 @@ def test_npc_quest_completion_pass_does_not_finalize_player_only_quests():
 
     assert unchanged.quests[0].status == "진행중"
     assert not any(event.event_type == "퀘스트 결과" for event in unchanged.events)
+
+
+def test_overdue_unsent_npc_message_gets_goal_when_sender_becomes_available():
+    """A busy sender must not permanently strand a message after its planned tick."""
+    info = InformationRecord(
+        information_id="info-overdue-message",
+        subject_id="subject-overdue-message",
+        source_event_id="source-event",
+        confidence="확인",
+        visibility="비공개",
+        summary="전달 대기 중인 정보",
+        known_by=["npc-a"],
+    )
+    message = NpcMessageRecord(
+        message_id="message-overdue",
+        sender_id="npc-a",
+        recipient_id="player",
+        route_id="route-ab",
+        origin_location_id="place-a",
+        destination_location_id="place-b",
+        information_ids=[info.information_id],
+        sent_at_shijin=0,
+        arrival_at_shijin=2,
+        sent=False,
+    )
+    base = npc_state(info=info, message=message)
+    state = GameState.model_validate({
+        **base.model_dump(),
+        "world_tick_shijin": 1,
+    })
+
+    generated = generate_npc_message_goals(state, current_shijin=1)
+    repeated = generate_npc_message_goals(generated, current_shijin=1)
+
+    assert len(generated.npc_goals) == 1
+    assert generated.npc_goals[0].action_type == "send_message"
+    assert generated.npc_goals[0].target_id == message.message_id
+    assert generated.npc_goals[0].due_at_shijin == message.sent_at_shijin
+    assert repeated.npc_goals == generated.npc_goals
