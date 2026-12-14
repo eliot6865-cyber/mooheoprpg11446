@@ -437,6 +437,43 @@ def test_moving_npc_cannot_discover_opportunity():
             occurred_at="서기 900년 1월 1일 자시",
         )
 
+    injured = npc_state(opportunity=opportunity)
+    injured_npc = injured.npcs[0].model_copy(update={
+        "injuries": [{
+            "injury_id": "opportunity-incapacitating-injury",
+            "name": "행동 불능 부상",
+            "severity": "중증",
+            "body_part": "왼다리",
+            "incapacitated": True,
+            "status": "진행중",
+        }],
+    })
+    injured = injured.model_copy(update={"npcs": [injured_npc]})
+    with pytest.raises(ValueError, match="incapacitated NPC cannot discover"):
+        record_opportunity_discovery(
+            injured,
+            opportunity_id="opportunity-1",
+            character_id="npc-a",
+            location_id="place-a",
+            current_shijin=0,
+            preconditions={"opportunity_open": True},
+            discovery_id="discovery-injured",
+            event_id="event-discovery-injured",
+            occurred_at="서기 900년 1월 1일 자시",
+        )
+    with pytest.raises(ValueError, match="incapacitated NPC cannot acquire"):
+        record_opportunity_acquisition(
+            injured,
+            opportunity_id="opportunity-1",
+            character_id="npc-a",
+            location_id="place-a",
+            current_shijin=0,
+            preconditions={"opportunity_open": True},
+            acquisition_id="acquisition-injured",
+            event_id="event-acquisition-injured",
+            occurred_at="서기 900년 1월 1일 자시",
+        )
+
 
 def test_discovery_and_acquisition_are_separate_and_one_time():
     opportunity = OpportunityRecord(
