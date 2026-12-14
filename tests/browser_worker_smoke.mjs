@@ -852,6 +852,29 @@ try {
       return {
         viewportWidth: window.innerWidth,
         documentWidth: document.documentElement.scrollWidth,
+        rootMetrics: {
+          htmlClientWidth: document.documentElement.clientWidth,
+          htmlScrollWidth: document.documentElement.scrollWidth,
+          bodyClientWidth: document.body.clientWidth,
+          bodyScrollWidth: document.body.scrollWidth,
+          activePanel: document.querySelector("#player-data-content")?.dataset.panelLayout || null
+        },
+        wideScrollContainers: [...document.querySelectorAll("html, body, body *")].map(element => ({
+          tag: element.tagName.toLowerCase(), id: element.id || "",
+          className: typeof element.className === "string" ? element.className : "",
+          clientWidth: element.clientWidth, scrollWidth: element.scrollWidth,
+          overflowX: getComputedStyle(element).overflowX
+        })).filter(element => element.scrollWidth > element.clientWidth + 1).slice(0, 30),
+        pseudoElements: [...document.querySelectorAll("body *")].flatMap(element =>
+          ["::before", "::after"].map(pseudo => {
+            const style = getComputedStyle(element, pseudo);
+            const rect = element.getBoundingClientRect();
+            return { owner: element.id || element.className || element.tagName.toLowerCase(),
+              pseudo, content: style.content, position: style.position, width: style.width,
+              left: style.left, right: style.right, transform: style.transform,
+              ownerLeft: Math.round(rect.left * 10) / 10, ownerRight: Math.round(rect.right * 10) / 10 };
+          }).filter(item => item.content !== "none" && item.content !== "normal")
+        ).slice(0, 50),
         overflowElements: [...document.querySelectorAll("body *")].map(element => {
           const rect = element.getBoundingClientRect();
           const style = getComputedStyle(element);
