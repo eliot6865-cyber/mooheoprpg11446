@@ -2094,6 +2094,8 @@ def start_npc_travel(
         for encounter in state.combat_encounters
     ):
         raise ValueError("an NPC in active combat cannot start travel")
+    if _npc_is_unable_to_act(state, npc):
+        raise ValueError("an incapacitated NPC cannot start travel")
     route = next((item for item in state.travel_routes if item.route_id == route_id), None)
     if route is None:
         raise ValueError("unknown travel route")
