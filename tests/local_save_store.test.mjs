@@ -40,3 +40,36 @@ test("archived local saves can be listed and read without changing the active sa
   assert.equal(await store.load(), activeSave);
   store.close();
 });
+
+test("blocked database opens can be retried without leaking a late connection", async () => {
+  const originalIndexedDB = globalThis.indexedDB;
+  let openCount = 0;
+  let lateDatabaseClosed = false;
+  const makeDatabase = () => ({
+    objectStoreNames: { contains: () => true },
+    close() { lateDatabaseClosed = true; },
+  });
+  globalThis.indexedDB = {
+    open() {
+      openCount += 1;
+      const request = { result: makeDatabase(), error: null };
+      queueMicrotask(() => {
+        if (openCount === 1) request.onblocked?.();
+        request.onsuccess?.();
+      });
+      return request;
+    },
+  };
+
+  try {
+    const store = new LocalSaveStore({ databaseName: "blocked-open-retry" });
+    await assert.rejects(store.open(), /blocked by another tab/);
+    const database = await store.open();
+    assert.ok(database);
+    assert.equal(openCount, 2, "A rejected open must not poison later retries");
+    assert.equal(lateDatabaseClosed, true, "A connection arriving after onblocked must be closed");
+    store.close();
+  } finally {
+    globalThis.indexedDB = originalIndexedDB;
+  }
+});
