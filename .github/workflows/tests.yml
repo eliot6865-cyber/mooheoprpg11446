@@ -6,6 +6,7 @@ on:
     branches:
       - rebuild/canonical-specs-and-foundation
       - feat/immersive-gameplay-ui
+      - feat/redesigned-wuxia-entry-and-gameplay
 
 permissions:
   contents: read
@@ -40,6 +41,7 @@ jobs:
           node --check app/static/gm-ai-client.js
           node --check app/static/gm-ai-local.js
           node --check app/static/character-setup.js
+          node --check app/static/wuxia-ui-shell.js
           node --check app/static/local-bootstrap.mjs
           node --check app/static/engine-worker.js
           node --check app/static/local-engine.mjs
