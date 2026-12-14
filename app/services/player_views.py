@@ -371,11 +371,17 @@ def get_player_family_history(state: GameState) -> list[dict[str, Any]]:
 
 
 def get_player_public_rumors(state: GameState) -> list[dict[str, Any]]:
-    """Return public rumors only after the player has actually learned them."""
+    """Return public information the player knows or personally encountered."""
     player_id = _require_player(state)
+    player_event_ids = {
+        event.event_id for event in state.events
+        if player_id in event.related_entities or player_id in event.witnesses
+    }
     result = []
     for item in state.information:
-        if item.visibility != "공개" or player_id not in item.known_by:
+        if item.visibility != "공개":
+            continue
+        if player_id not in item.known_by and item.source_event_id not in player_event_ids:
             continue
         projected = _json(item)
         projected.pop("known_by", None)
