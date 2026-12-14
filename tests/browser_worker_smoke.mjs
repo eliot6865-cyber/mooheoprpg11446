@@ -846,9 +846,29 @@ try {
   assert.ok(entryMobileLayout.document <= entryMobileLayout.viewport + 1,
     "The first-entry screen overflows horizontally on mobile");
   assert.equal(entryMobileLayout.heroColumns, 1, "The first-entry hero should stack on mobile");
-  await freshPage.setViewportSize({ width: 1280, height: 900 });
   await freshPage.locator("#title-enter-world").click();
   await freshPage.locator("#wuxia-title-screen").waitFor({ state: "hidden", timeout: 10_000 });
+  const mobileCreationScroll = await freshPage.evaluate(() => {
+    const main = document.querySelector("#main-content");
+    const style = getComputedStyle(main);
+    const before = main.scrollTop;
+    main.scrollTop = main.scrollHeight;
+    const after = main.scrollTop;
+    main.scrollTop = 0;
+    return {
+      viewportHeight: innerHeight,
+      mainClientHeight: main.clientHeight,
+      mainScrollHeight: main.scrollHeight,
+      overflowY: style.overflowY,
+      before,
+      after
+    };
+  });
+  assert.ok(["auto", "scroll"].includes(mobileCreationScroll.overflowY),
+    `Mobile character creation must expose a scrollable main content area: ${JSON.stringify(mobileCreationScroll)}`);
+  assert.ok(mobileCreationScroll.mainScrollHeight > mobileCreationScroll.mainClientHeight + 20
+    && mobileCreationScroll.after > mobileCreationScroll.before,
+    `Mobile character creation must actually scroll to lower controls: ${JSON.stringify(mobileCreationScroll)}`);
   await freshPage.locator("#campaign-create-form input[name='name']").fill("명시적 생성 검증인");
   await freshPage.locator("#campaign-create-form input[name='age']").fill("20");
   await freshPage.locator("#campaign-create-form input[name='gender']").fill("남성");
