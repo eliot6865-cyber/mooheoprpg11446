@@ -47,6 +47,10 @@ if (!gmAiClientText.includes("/api/gm/turn") || !gmAiConfigText.includes("WUXIA_
 if (!appSourceText.includes("AI GM 자동 서술") || appSourceText.includes("ChatGPT GM 연동")) {
   throw new Error("The player UI must use automatic AI narration without the manual ChatGPT bridge");
 }
+if (!appSourceText.includes("currentPanelIndex === 0 && aiConfigured")
+    || !appSourceText.includes("기기 내 AI GM이 기본으로 작동합니다")) {
+  throw new Error("A local-only setup must automatically generate the opening scene with the device AI GM");
+}
 if (/api[_-]?key|bearer\s+[A-Za-z0-9_-]{16,}/i.test(gmAiConfigText + gmAiClientText)) {
   throw new Error("An AI credential must never be placed in browser configuration");
 }
