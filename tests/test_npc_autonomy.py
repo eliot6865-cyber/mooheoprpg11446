@@ -5756,6 +5756,92 @@ def test_pending_npc_information_schedule_waits_until_recipient_returns_to_sende
 
 
 
+@pytest.mark.parametrize("condition", ["incapacitated", "fighting"])
+def test_pending_npc_information_schedule_waits_while_player_recipient_cannot_act(condition):
+    from app.domain.models import CombatEncounterRecord
+    from app.services.npc_autonomy import generate_npc_information_goals, plan_npc_goal_schedules, run_due_npc_schedules
+
+    info = InformationRecord(
+        information_id=f"info-player-unavailable-{condition}",
+        subject_id=f"subject-player-unavailable-{condition}",
+        source_event_id="source-event",
+        confidence="확인",
+        visibility="비공개",
+        summary="행동 불능 수신자에게 전달하지 않을 정보",
+        known_by=["npc-a"],
+    )
+    plan = InformationTransmissionPlanRecord(
+        plan_id=f"plan-player-unavailable-{condition}",
+        transmission_id=f"trans-player-unavailable-{condition}",
+        sender_id="npc-a",
+        recipient_id="player",
+        source_information_id=info.information_id,
+        mode="정확전달",
+        created_at_shijin=0,
+        plan_event_id=f"event-plan-player-unavailable-{condition}",
+        transmission_event_id=f"event-send-player-unavailable-{condition}",
+    )
+    plan_event = EventRecord(
+        event_id=plan.plan_event_id,
+        occurred_at="서기 900년 1월 1일 자시",
+        location="place-a",
+        related_entities=[plan.plan_id, "npc-a", "player"],
+        event_type="정보 전달 계획",
+        result="정확전달",
+    )
+    base = npc_state(info=info, npc_location="place-a", player_location="place-a")
+    data = {
+        **base.model_dump(),
+        "information_transmission_plans": [plan.model_dump()],
+        "events": [*base.events, plan_event.model_dump()],
+    }
+    if condition == "incapacitated":
+        data["player"] = base.player.model_copy(update={"injuries": [{
+            "injury_id": "player-incapacitating",
+            "name": "행동 불능 부상",
+            "severity": "중증",
+            "incapacitated": True,
+        }]}).model_dump()
+    else:
+        stats = {"STR": 40, "AGI": 40, "STA": 40, "DUR": 40, "SENSE": 40}
+        player = base.player.model_copy(update={
+            "realm": "삼류", "realm_stage": "초입",
+            "hp": 100, "max_hp": 100, "mp": 100, "max_mp": 100,
+            "core_stats": stats,
+        })
+        opponent = player.model_copy(update={"character_id": "opponent", "name": "상대"})
+        data["player"] = player.model_dump()
+        data["npcs"] = [base.npcs[0].model_dump(), opponent.model_dump()]
+        data["combat_encounters"] = [CombatEncounterRecord(
+            encounter_id="player-unavailable-combat",
+            participant_ids=["player", "opponent"],
+            turn_order=["player", "opponent"],
+            ap_per_round={"player": 2, "opponent": 2},
+            ap_remaining={"player": 2, "opponent": 2},
+            current_actor_id="player",
+            location_id="place-a",
+            started_at_shijin=0,
+            status="진행중",
+        ).model_dump()]
+    state = GameState.model_validate(data)
+    planned = plan_npc_goal_schedules(
+        generate_npc_information_goals(state, current_shijin=0),
+        current_shijin=0,
+    )
+    schedule = next(item for item in planned.npc_schedules if item.action_type == "share_information")
+
+    deferred = run_due_npc_schedules(
+        planned,
+        current_shijin=0,
+        occurred_at="서기 900년 1월 1일 자시",
+        world_preconditions={},
+    )
+
+    assert deferred.information_transmissions == []
+    assert next(item for item in deferred.information_transmission_plans if item.plan_id == plan.plan_id).status == "대기"
+    assert next(item for item in deferred.npc_schedules if item.schedule_id == schedule.schedule_id).status == "pending"
+
+
 def test_pending_npc_information_schedule_waits_while_player_recipient_is_traveling():
     from decimal import Decimal
     from app.domain.npc_models import PlayerTravelRecord, TravelSegmentRecord
