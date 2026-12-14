@@ -1,6 +1,9 @@
+from decimal import Decimal
+
 import pytest
 
-from app.domain.models import CharacterRecord, EventRecord, GameState, ItemRecord
+from app.domain.models import CharacterRecord, CombatEncounterRecord, EventRecord, GameState, InjuryRecord, ItemRecord
+from app.domain.npc_models import NpcTravelRecord, PlayerTravelRecord, TravelRouteRecord, TravelSegmentRecord
 from app.services.trading import settle_item_trade
 
 
@@ -56,6 +59,107 @@ def settle(state, **overrides):
     }
     args.update(overrides)
     return settle_item_trade(state, **args)
+
+
+def _trade_state_with_unavailable_party(reason):
+    state = trade_state()
+    data = state.model_dump()
+    if reason in {"buyer_traveling", "seller_traveling"}:
+        segment = TravelSegmentRecord(
+            origin_location_id="market",
+            destination_location_id="away",
+            distance_li=Decimal("10"),
+            travel_time_shijin=2,
+            travel_mode="육로",
+        )
+        route = TravelRouteRecord(
+            route_id="market-away",
+            origin_location_id="market",
+            destination_location_id="away",
+            segments=[segment],
+        )
+        data["travel_routes"] = [route.model_dump()]
+        if reason == "buyer_traveling":
+            data["player_travels"] = [PlayerTravelRecord(
+                travel_id="buyer-trip",
+                player_id="buyer",
+                route_ids=["market-away"],
+                origin_location_id="market",
+                destination_location_id="away",
+                segments=[segment],
+                started_at_shijin=2,
+                elapsed_shijin=0,
+                current_location_id="market",
+                distance_traveled_li=Decimal("0"),
+                speed_multiplier=Decimal("1"),
+                status="이동중",
+            ).model_dump()]
+        else:
+            data["npc_travels"] = [NpcTravelRecord(
+                travel_id="seller-trip",
+                npc_id="seller",
+                route_id="market-away",
+                started_at_shijin=2,
+                elapsed_shijin=0,
+                current_location_id="market",
+                distance_traveled_li=Decimal("0"),
+                status="이동중",
+            ).model_dump()]
+    elif reason == "combat":
+        encounter = CombatEncounterRecord(
+            encounter_id="trade-combat",
+            participant_ids=["buyer", "seller"],
+            turn_order=["buyer", "seller"],
+            ap_per_round={"buyer": 2, "seller": 2},
+            ap_remaining={"buyer": 2, "seller": 2},
+            current_actor_id="buyer",
+            location_id="market",
+            started_at_shijin=2,
+            status="진행중",
+        )
+        data["combat_encounters"] = [encounter.model_dump()]
+    else:
+        injury = InjuryRecord(
+            injury_id="trade-incapacitating-injury",
+            name="행동 불능 부상",
+            severity="중증",
+            incapacitated=True,
+        )
+        data["player"] = state.player.model_copy(update={"injuries": [injury]}).model_dump()
+    return GameState.model_validate(data)
+
+
+def _create_offer_for_test(state):
+    from app.services.trading import create_trade_offer
+    return create_trade_offer(
+        state,
+        offer_id="trade-offer-unavailable",
+        buyer_id="buyer",
+        seller_id="seller",
+        item_id="item-trade",
+        amount_wen=500,
+        location_id="market",
+        buyer_agreed=True,
+        seller_agreed=True,
+        offer_event_id="event-offer-unavailable",
+        currency_transaction_id="tx-offer-unavailable",
+        currency_event_id="event-offer-money-unavailable",
+        item_event_id="event-offer-item-unavailable",
+        occurred_at="서기 900년 1월 1일 축시",
+        current_shijin=2,
+    )
+
+
+@pytest.mark.parametrize("reason", ["buyer_traveling", "seller_traveling", "combat", "incapacitated"])
+@pytest.mark.parametrize("operation", ["settle", "offer"])
+def test_trade_rejects_participants_who_are_traveling_fighting_or_incapacitated(reason, operation):
+    state = _trade_state_with_unavailable_party(reason)
+    before = state.model_dump()
+
+    with pytest.raises(ValueError, match="participants must be present and able to act"):
+        settle(state) if operation == "settle" else _create_offer_for_test(state)
+
+    assert state.model_dump() == before
 
 
 def test_trade_settlement_moves_full_stack_and_money_atomically():
