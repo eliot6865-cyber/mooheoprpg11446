@@ -336,15 +336,28 @@ try {
   await writeFile(path.resolve("dist/static/gm-ai-config.js"),
     'window.WUXIA_GM_AI_ENDPOINT = "https://ai.example.test";\n');
   await browserContext.route("https://ai.example.test/api/gm/turn", async route => {
+    const corsHeaders = {
+      "access-control-allow-origin": "*",
+      "access-control-allow-methods": "POST, OPTIONS",
+      "access-control-allow-headers": "content-type"
+    };
+    if (route.request().method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: corsHeaders });
+      return;
+    }
     const payload = JSON.parse(route.request().postData() || "{}");
     assert.equal(payload.mode, "turn", "Opening narration did not use the existing GM turn contract");
     assert.match(payload.player_input || "", /첫 GM 서술/, "Opening narration request did not ask the GM to describe the scene");
     assert.ok(payload.player_visible_state?.dashboard, "Opening narration did not receive the player-visible read model");
-    await route.fulfill({ json: {
-      kind: "dialogue",
-      narration: "해가 기울 무렵, 객잔 앞 주막길에는 길손들의 발걸음이 이어집니다.",
-      continuity_summary: "플레이어가 현재 장면에 막 들어섰다."
-    } });
+    await route.fulfill({
+      status: 200,
+      headers: { ...corsHeaders, "content-type": "application/json" },
+      body: JSON.stringify({
+        kind: "dialogue",
+        narration: "해가 기울 무렵, 객잔 앞 주막길에는 길손들의 발걸음이 이어집니다.",
+        continuity_summary: "플레이어가 현재 장면에 막 들어섰다."
+      })
+    });
   });
   // Open the real game UI in the same browser context after closing the test page.
   await page.close();
