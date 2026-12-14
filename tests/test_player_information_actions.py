@@ -1,6 +1,6 @@
 import pytest
 
-from app.domain.models import CharacterRecord, EventRecord, GameState, InformationRecord
+from app.domain.models import CharacterRecord, EventRecord, GameState, InformationRecord, QuestParticipationRecord, QuestRecord
 from app.services.player_information_actions import PlayerInformationActions
 from app.services.session import GameSession
 
@@ -51,6 +51,31 @@ def test_player_information_action_binds_sender_and_records_exact_transfer():
     assert updated.events[-1].event_id == "transmission-event"
     assert session.snapshot() == updated
     assert session.read_player_view()["known_information"][0]["information_id"] == "source-info"
+
+
+def test_player_information_action_can_attach_public_transmission_to_quest_contribution():
+    base = make_session().snapshot()
+    state = GameState.model_validate({
+        **base.model_dump(),
+        "quests": [QuestRecord(quest_id="quest-info", objective={"evidence_requirements": []})],
+        "quest_participations": [QuestParticipationRecord(
+            quest_id="quest-info", character_id="player", accepted_at_shijin=3, status="수락",
+        )],
+    })
+    updated = PlayerInformationActions(GameSession(state)).transmit(
+        "npc",
+        transmission_id="quest-info-transmission",
+        source_information_id="source-info",
+        mode="정확전달",
+        event_id="quest-info-event",
+        occurred_at="서기 900년 1월 1일 축시",
+        quest_id="quest-info",
+        expected_world_tick=3,
+    )
+    recorded = next(item for item in updated.events if item.event_id == "quest-info-event")
+    assert recorded.quest_id == "quest-info"
+    assert recorded.actor_id == "player"
+    assert recorded.impact["quest_contribution_units"] == {"intelligence": 1}
 
 
 def test_player_information_action_uses_existing_rumor_rules():
