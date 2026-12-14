@@ -4,7 +4,7 @@ from decimal import Decimal
 import pytest
 
 from app.domain.models import CharacterRecord, GameState, RewardDefinitionRecord
-from app.domain.npc_models import OpportunityRecord, PlayerTravelRecord, TravelSegmentRecord
+from app.domain.npc_models import OpportunityRecord, PlayerTravelRecord, TravelRouteRecord, TravelSegmentRecord
 from app.services.player_opportunity_actions import PlayerOpportunityActions
 from app.services.session import GameSession
 
@@ -99,15 +99,27 @@ def _mark_player_traveling(session):
             travel_mode="육로",
         )],
         started_at_shijin=0,
-        elapsed_shijin=1,
+        elapsed_shijin=0,
         current_location_id="here",
-        distance_traveled_li=Decimal("5"),
+        distance_traveled_li=Decimal("0"),
         speed_multiplier=Decimal("1"),
         status="이동중",
     )
     session.apply(
         lambda state: type(state).model_validate({
             **state.model_dump(),
+            "travel_routes": [TravelRouteRecord(
+                route_id="here-away",
+                origin_location_id="here",
+                destination_location_id="away",
+                segments=[TravelSegmentRecord(
+                    origin_location_id="here",
+                    destination_location_id="away",
+                    distance_li=Decimal("10"),
+                    travel_time_shijin=2,
+                    travel_mode="육로",
+                )],
+            ).model_dump()],
             "player_travels": [travel.model_dump()],
         }),
         expected_world_tick=0,
