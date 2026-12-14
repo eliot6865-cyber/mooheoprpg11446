@@ -508,3 +508,22 @@ def test_all_approved_non_dashboard_panels_receive_distinct_immersive_presentati
     assert 'data-scene-index="18"' in stylesheet
     assert 'data-scene-index="22"' in stylesheet
     assert 'const sceneBody = target.querySelector(":scope > .panel-scene-content")' in script
+
+
+def test_npc_dialogue_can_target_only_a_known_nearby_npc_without_changing_engine_rules():
+    script = client.get("/static/app.js").text
+    stylesheet = client.get("/static/styles.css").text
+    assert 'npcTargetSelect.className = "gm-ai-npc-target"' in script
+    assert 'view.nearby_known_npcs' in script
+    assert '현재 대화 대상으로 지정된 인물은 주변 인물 명부에 확인된 ' in script
+    assert 'player_input: contextualPlayerInput' in script
+    assert 'npcTargetSelect.disabled = false' in script
+    assert 'body.game-active #gm-ai-bridge .gm-ai-npc-target' in stylesheet
+
+
+def test_approved_panels_have_individual_read_model_layout_hooks():
+    script = client.get("/static/app.js").text
+    stylesheet = client.get("/static/styles.css").text
+    assert 'playerDataContent.dataset.panelLayout = "panel-" + String(currentPanelIndex)' in script
+    for index in range(1, 28):
+        assert f'data-panel-layout="panel-{index}"' in stylesheet
