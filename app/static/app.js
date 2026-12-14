@@ -1025,18 +1025,20 @@
         aiSendButton.disabled = !aiConfigured || Boolean(pendingAiTurn);
       }
     });
-    // The approved cloud-first path opens a new play session with GM narration.
-    // Do not auto-download the large on-device model on mobile; local AI remains an explicit fallback.
+    // The device model is the default when no cloud endpoint is configured.
+    // Starting a play session may download the model once; subsequent sessions reuse its browser cache.
     if (!aiRemoteConfigured && aiConfigured) {
-      aiStatus.textContent = "Cloudflare 무료 AI GM 연결 대기 중입니다. 기기 내 AI는 직접 요청할 때 준비합니다.";
+      aiStatus.textContent = "기기 내 AI GM이 기본으로 작동합니다. 첫 장면 서술을 위해 모델을 준비하며, 최초 실행 시 다운로드 후 이 기기에 캐시합니다.";
     } else if (!aiConfigured) {
-      aiStatus.textContent = "AI GM 연결 전입니다. 무료 Cloudflare Worker 주소 설정 또는 WebGPU 지원 브라우저가 필요합니다.";
+      aiStatus.textContent = "이 브라우저에서는 AI GM을 사용할 수 없습니다. 기기 내 AI에는 WebGPU 지원이 필요합니다.";
     }
-    if (currentPanelIndex === 0 && aiRemoteConfigured
+    if (currentPanelIndex === 0 && aiConfigured
         && !gmAiSession.openingNarrationRequested && gmAiSession.transcript.length === 0) {
       gmAiSession.openingNarrationRequested = true;
       aiSendButton.disabled = true;
-      aiStatus.textContent = "현재 위치와 알려진 상황을 확인해 GM이 장면을 서술하고 있습니다...";
+      aiStatus.textContent = aiRemoteConfigured
+        ? "현재 위치와 알려진 상황을 확인해 GM이 장면을 서술하고 있습니다..."
+        : "기기 내 AI 모델을 준비하고 현재 장면을 서술하고 있습니다. 최초 실행은 다운로드 시간과 기기 성능에 따라 오래 걸릴 수 있습니다.";
       void (async function () {
         try {
           playerReadModel = await window.localGameEngine.readPlayerView();
@@ -1055,7 +1057,7 @@
           if (typeof opening.narration !== "string" || !opening.narration.trim()) {
             throw new Error("AI GM이 첫 장면 서술을 반환하지 않았습니다.");
           }
-          appendAiLine("AI GM", opening.narration);
+          appendAiLine(opening.provider === "device" ? "AI GM · 기기 내" : "AI GM", opening.narration);
           pushAiHistory("assistant", opening.narration);
           aiStatus.textContent = "현재 장면 서술을 마쳤습니다. 자유롭게 행동을 입력하세요.";
         } catch (error) {
