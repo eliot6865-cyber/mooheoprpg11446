@@ -513,6 +513,49 @@
     aiPanel.setAttribute("aria-label", "자유 서술 및 NPC 대화 AI GM");
     const aiHeading = document.createElement("h4");
     aiHeading.textContent = "자유 서술 · NPC 대화";
+    const npcTargetSelect = document.createElement("select");
+    npcTargetSelect.className = "gm-ai-npc-target";
+    npcTargetSelect.setAttribute("aria-label", "현재 위치에서 대화할 NPC 지정");
+    const npcDefaultOption = document.createElement("option");
+    npcDefaultOption.value = "";
+    npcDefaultOption.textContent = "대화 상대 자동 판단";
+    npcTargetSelect.append(npcDefaultOption);
+    let nearbyNpcOptions = [];
+    async function refreshNearbyNpcOptions() {
+      try {
+        const view = await window.localGameEngine.readPlayerView();
+        const candidates = Array.isArray(view.nearby_known_npcs) ? view.nearby_known_npcs : [];
+        const previous = npcTargetSelect.value;
+        nearbyNpcOptions = candidates.map(person => {
+          const id = person?.npc_id || person?.character_id || person?.person_id || person?.id;
+          const name = person?.name || person?.person_name || person?.display_name || person?.title;
+          return typeof id === "string" && id.trim() && typeof name === "string" && name.trim()
+            ? { id: id.trim(), name: name.trim(), person }
+            : null;
+        }).filter(Boolean);
+        npcTargetSelect.replaceChildren(npcDefaultOption);
+        for (const candidate of nearbyNpcOptions) {
+          const option = document.createElement("option");
+          option.value = candidate.id;
+          option.textContent = candidate.name;
+          npcTargetSelect.append(option);
+        }
+        npcTargetSelect.value = nearbyNpcOptions.some(item => item.id === previous) ? previous : "";
+        if (!nearbyNpcOptions.length) {
+          npcDefaultOption.textContent = "현재 위치에서 지정 가능한 인물 없음 · 자유 서술 가능";
+          npcTargetSelect.value = "";
+        } else {
+          npcDefaultOption.textContent = "대화 상대 자동 판단";
+        }
+        npcTargetSelect.disabled = false;
+      } catch {
+        nearbyNpcOptions = [];
+        npcTargetSelect.replaceChildren(npcDefaultOption);
+        npcDefaultOption.textContent = "주변 인물 정보를 불러오지 못함 · 자유 서술 가능";
+        npcTargetSelect.disabled = false;
+      }
+    }
+    npcTargetSelect.addEventListener("focus", () => { void refreshNearbyNpcOptions(); });
     const aiTranscript = document.createElement("div");
     aiTranscript.className = "preview-result";
     aiTranscript.setAttribute("role", "log");
@@ -564,7 +607,10 @@
       aiStatus.textContent = "이전에 제안된 행동이 실행 대기 중입니다.";
     }
     aiControls.append(aiSendButton, aiExecuteButton, aiCancelButton);
-    aiPanel.append(aiHeading, aiTranscript, aiInput, aiControls, aiStatus);
+    const npcTargetHint = document.createElement("p");
+    npcTargetHint.className = "gm-ai-npc-target-hint";
+    npcTargetHint.textContent = "주변 인물 명부에 확인된 NPC만 지정할 수 있습니다. 지정하지 않아도 자유 서술로 진행할 수 있습니다.";
+    aiPanel.append(aiHeading, npcTargetSelect, npcTargetHint, aiTranscript, aiInput, aiControls, aiStatus);
 
     const aiHistory = gmAiSession.history;
     function renderAiLine(speaker, content) {
@@ -686,9 +732,15 @@
       aiInput.value = "";
       try {
         playerReadModel = await window.localGameEngine.readPlayerView();
+        await refreshNearbyNpcOptions();
+        const selectedNpc = nearbyNpcOptions.find(person => person.id === npcTargetSelect.value);
+        const contextualPlayerInput = selectedNpc
+          ? "현재 대화 대상으로 지정된 인물은 주변 인물 명부에 확인된 " + selectedNpc.name
+            + " (인물 ID: " + selectedNpc.id + ")이다. 이 인물의 공개된 정보와 현재 위치 정보만 근거로 대화를 진행하라.\n플레이어의 말과 행동: " + playerInput
+          : playerInput;
         const response = await window.WuxiaGmAI.turn({
           mode: "turn",
-          player_input: playerInput,
+          player_input: contextualPlayerInput,
           continuity_summary: gmAiSession.summary,
           conversation_history: priorAiHistory,
           player_visible_state: buildAiPublicState(playerReadModel),
