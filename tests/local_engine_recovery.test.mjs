@@ -185,3 +185,36 @@ test("state reads wait until an in-flight mutation has been persisted", async ()
   assert.equal(actions.at(-1), "read_player_view");
   engine.terminate();
 });
+
+
+test("worker crashes and unreadable messages reject pending requests and close the engine", async () => {
+  class UnstableWorker extends FakeWorker {
+    postMessage({ id, payload }) {
+      if (payload.action === "initialize" || payload.action === "export_save") {
+        return super.postMessage({ id, payload });
+      }
+      this.pendingId = id;
+    }
+    emit(type, event = {}) {
+      this.listeners.get(type)?.(event);
+    }
+  }
+
+  globalThis.Worker = UnstableWorker;
+  const { LocalGameEngine } = await import("../app/static/local-engine.mjs");
+  const engine = new LocalGameEngine({ saveStore: new FakeSaveStore(null) });
+  await engine.initialize();
+
+  const pending = engine.request({ action: "never_returns" });
+  engine.worker.emit("error", { message: "simulated worker crash" });
+  await assert.rejects(pending, /simulated worker crash/);
+  assert.equal(engine.closed, true);
+  await assert.rejects(engine.request({ action: "after_crash" }), /Local game engine is closed/);
+
+  const secondEngine = new LocalGameEngine({ saveStore: new FakeSaveStore(null) });
+  await secondEngine.initialize();
+  const unreadable = secondEngine.request({ action: "unreadable_response" });
+  secondEngine.worker.emit("messageerror");
+  await assert.rejects(unreadable, /unreadable message/);
+  assert.equal(secondEngine.closed, true);
+});
