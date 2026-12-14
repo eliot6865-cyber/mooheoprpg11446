@@ -1020,10 +1020,20 @@ try {
   null, { timeout: 30_000 });
   assert.equal(await transferPage.locator("#campaign-save-archive-controls").isVisible(), true,
     "First-launch screen did not expose the preserved incompatible save");
-  const [campaignArchiveDownload] = await Promise.all([
-    transferPage.waitForEvent("download"),
-    transferPage.getByRole("button", { name: "보관본 원본 내보내기" }).click()
-  ]);
+  const campaignArchiveDownloadPromise = transferPage.waitForEvent("download", { timeout: 5_000 }).catch(() => null);
+  await transferPage.getByRole("button", { name: "보관본 원본 내보내기" }).click();
+  const campaignArchiveDownload = await campaignArchiveDownloadPromise;
+  if (!campaignArchiveDownload) {
+    const diagnostics = await transferPage.evaluate(() => ({
+      archiveResult: document.querySelector("#campaign-save-archive-result")?.textContent || "",
+      selectedKey: document.querySelector("#campaign-save-archive-select")?.value || "",
+      optionCount: document.querySelector("#campaign-save-archive-select")?.options.length || 0,
+      buttonDisabled: document.querySelector("#campaign-save-archive-export-button")?.disabled,
+      buttonText: document.querySelector("#campaign-save-archive-export-button")?.textContent || "",
+      anchorClicks: window.__archiveExportAnchorClicks || 0
+    }));
+    throw new Error("Campaign archived-save download did not start: " + JSON.stringify(diagnostics));
+  }
   assert.match(campaignArchiveDownload.suggestedFilename(), /^wuxia-rpg-archived-save-/);
   assert.equal(await readFile(await campaignArchiveDownload.path(), "utf8"), archivedSaveText,
     "First-launch screen did not export the incompatible original byte-for-byte");
