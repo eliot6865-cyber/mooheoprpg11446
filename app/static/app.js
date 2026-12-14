@@ -2822,6 +2822,15 @@
       number.textContent = `PANEL ${String(index + 1).padStart(2, "0")} / ${panels.length}`;
       if (playerReadModel || index === 16 || index === 28) renderPlayerPanel(index);
       else playerDataPanel.hidden = true;
+      // Selecting a panel on a narrow screen must dismiss the fixed navigation drawer.
+      // Otherwise the drawer continues to cover the selected panel and intercepts clicks.
+      if (window.matchMedia("(max-width: 760px)").matches && gameSidebar && workspace && menuToggle) {
+        gameSidebar.hidden = true;
+        workspace.classList.add("menu-collapsed");
+        menuToggle.setAttribute("aria-expanded", "false");
+        menuToggle.setAttribute("aria-label", "게임 메뉴 열기");
+        menuToggle.textContent = "☰ 메뉴 열기";
+      }
     });
     section.append(button);
   });
