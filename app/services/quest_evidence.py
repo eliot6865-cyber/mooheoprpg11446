@@ -1,6 +1,7 @@
 """Conservative, read-only evidence evaluation for structured quest objectives."""
 
 import re
+from decimal import Decimal
 
 from app.domain.calendar import START_DATETIME, SHIJIN_NAMES
 from app.domain.models import GameState
@@ -222,11 +223,37 @@ def attach_quest_evidence_context(
         related = list(event.related_entities)
         if quest_id not in related:
             related.append(quest_id)
-        updated.append(event.model_copy(update={
+        update = {
             "actor_id": actor_id,
             "quest_id": quest_id,
             "related_entities": related,
-        }))
+        }
+        contribution_category = None
+        if event.event_type in {"기연 발견", "기연 획득"}:
+            contribution_category = "investigation"
+        elif event.event_type == "정보 전달" and event.information_visibility != "비공개":
+            contribution_category = "intelligence"
+        elif event.event_type == "NPC 정보 전달 실행" and event.information_visibility != "비공개":
+            contribution_category = "intelligence"
+        elif event.event_type == "NPC 거래 실행":
+            contribution_category = "negotiation"
+        elif (
+            event.event_type == "물품 소유·보유 상태 변경"
+            and event.cause == "거래에 따른 물품 소유·보유권 이전"
+            and event.result == "거래로 소유권 및 보유권 이전"
+        ):
+            contribution_category = "negotiation"
+        if contribution_category is not None:
+            impact = dict(event.impact) if isinstance(event.impact, dict) else {}
+            evidence = impact.get("quest_contribution_units")
+            evidence = dict(evidence) if isinstance(evidence, dict) else {}
+            prior = evidence.get(contribution_category, 0)
+            if isinstance(prior, bool) or not isinstance(prior, (int, float, Decimal)):
+                raise ValueError("invalid existing quest contribution evidence")
+            evidence[contribution_category] = prior + 1
+            impact["quest_contribution_units"] = evidence
+            update["impact"] = impact
+        updated.append(event.model_copy(update=update))
     return GameState.model_validate({
         **state.model_dump(),
         "events": [event.model_dump() for event in updated],
