@@ -2740,6 +2740,24 @@ def test_npc_information_goal_generation_waits_until_sender_can_act():
     blocked = generate_npc_information_goals(available, current_shijin=0)
     assert blocked.npc_goals == []
 
+    injured_npc = state.npcs[0].model_copy(update={
+        "hp": 50,
+        "injuries": [{
+            "injury_id": "information-incapacitating-injury",
+            "name": "행동 불능 부상",
+            "severity": "중증",
+            "body_part": "오른팔",
+            "incapacitated": True,
+            "status": "진행중",
+        }],
+    })
+    injured = GameState.model_validate({
+        **state.model_dump(),
+        "npcs": [injured_npc.model_dump()],
+    })
+    blocked = generate_npc_information_goals(injured, current_shijin=0)
+    assert blocked.npc_goals == []
+
 
 def test_npc_information_goal_executes_and_completes_matching_personal_quest():
     info = InformationRecord(
@@ -2809,6 +2827,36 @@ def test_npc_information_goal_executes_and_completes_matching_personal_quest():
     planned = plan_npc_goal_schedules(generated, current_shijin=0)
     schedule = next(item for item in planned.npc_schedules if item.action_type == "share_information")
     assert schedule.quest_id == quest.quest_id
+
+    injured_npc = next(
+        item for item in planned.npcs if item.character_id == "npc-a"
+    ).model_copy(update={
+        "injuries": [{
+            "injury_id": "information-incapacitating-injury",
+            "name": "행동 불능 부상",
+            "severity": "중증",
+            "body_part": "오른팔",
+            "incapacitated": True,
+            "status": "진행중",
+        }]
+    })
+    incapacitated = GameState.model_validate({
+        **planned.model_dump(),
+        "npcs": [injured_npc.model_dump() if item.character_id == "npc-a" else item.model_dump() for item in planned.npcs],
+    })
+    blocked_execution = run_due_npc_schedules(
+        incapacitated,
+        current_shijin=0,
+        occurred_at="서기 900년 1월 1일 자시",
+        world_preconditions={},
+    )
+    assert blocked_execution.information_transmission_plans[0].status == "대기"
+    assert blocked_execution.information_transmissions == []
+    assert next(
+        item for item in blocked_execution.npc_schedules
+        if item.schedule_id == schedule.schedule_id
+    ).status == "pending"
+
     executed = run_due_npc_schedules(
         planned,
         current_shijin=0,
