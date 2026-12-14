@@ -406,6 +406,12 @@ try {
   assert.equal(dashboardView.statCards, 5, "Gameplay dashboard did not render the five canonical core stats");
   assert.equal(dashboardView.actionCards, 6, "Gameplay dashboard did not render its six panel navigation actions");
   assert.equal(dashboardView.gridDisplay, "grid", "Gameplay dashboard layout stylesheet was not applied");
+  const worldCardText = await page.locator(".game-world-card").allTextContents();
+  assert.equal(worldCardText.some(value => /(?:의뢰|퀘스트|물품|인물)?\\s*ID\\s*:\\s*[0-9a-f]{8}-[0-9a-f-]{27,}/i.test(value)), false,
+    "Player-facing nearby NPC, rumor, or quest cards exposed an internal UUID");
+  assert.equal(await page.locator(".game-world-card-detail").evaluateAll(nodes =>
+    nodes.some(node => node.textContent?.trim() === node.parentElement?.querySelector(".game-world-card-title")?.textContent?.trim())
+  ), false, "Player-facing world cards repeated the title as their detail");
   if (Number.isFinite(dashboardView.hp) && Number.isFinite(dashboardView.maxHp) && dashboardView.maxHp > 0) {
     assert.equal(dashboardView.hpBarWidth, Math.max(0, Math.min(100, dashboardView.hp / dashboardView.maxHp * 100)) + "%",
       "HP bar did not reflect the canonical current/max HP values");
