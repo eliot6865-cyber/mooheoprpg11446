@@ -58,4 +58,4 @@ jobs:
         id: deployment
         uses: actions/deploy-pages@v4
 
-# Manual release trigger: keep the workflow unchanged otherwise; this comment permits a main-branch push to launch Pages.
+# Manual release trigger: deploy the latest fully tested mobile gameplay branch.
