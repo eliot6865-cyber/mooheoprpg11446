@@ -12,6 +12,7 @@ function createLocal(options = {}) {
   let engineCalls = 0;
   let generationCalls = 0;
   let lastUserContent = null;
+  let lastSystemContent = null;
   const completions = options.completions || {
     choices: [{
       finish_reason: "stop",
@@ -38,6 +39,7 @@ function createLocal(options = {}) {
             async create(request) {
               generationCalls += 1;
               lastUserContent = request.messages.find(item => item.role === "user")?.content || null;
+              lastSystemContent = request.messages.find(item => item.role === "system")?.content || null;
               assert.equal(request.response_format.type, "json_object");
               assert.ok(request.messages.some(item => item.role === "system"));
               return completions;
@@ -62,7 +64,8 @@ function createLocal(options = {}) {
   return {
     api: window.WuxiaGmLocalAI,
     counts: () => ({ adapterCalls, engineCalls, generationCalls }),
-    lastUserContent: () => lastUserContent
+    lastUserContent: () => lastUserContent,
+    lastSystemContent: () => lastSystemContent
   };
 }
 
@@ -144,4 +147,28 @@ test("large public scenes are reduced to the local model context budget", async 
   assert.ok(local.lastUserContent());
   assert.ok(local.lastUserContent().length <= 3_800);
   assert.equal(local.counts().generationCalls, 1);
+});
+
+
+test("local GM receives named NPC and inventory catalogs and never asks players for internal IDs", async () => {
+  const local = createLocal();
+  const payload = {
+    mode: "turn",
+    player_input: "소청에게 금창약을 건넨다.",
+    continuity_summary: "",
+    conversation_history: [],
+    player_visible_state: {
+      dashboard: { world_clock: { tick: 4 } },
+      nearby_known_npcs: [{ character_id: "npc-x", name: "소청" }],
+      inventory: { held: [{ item_id: "item-y", name: "금창약", quantity: 2 }] }
+    },
+    engine_metadata: { rule_version: "1", world_version: "1", rules_hash: "hash", expected_world_tick: 4 },
+    command_contract: { action_payload_schemas: {} }
+  };
+  await local.api.turn(payload);
+  const context = JSON.parse(local.lastUserContent());
+  assert.equal(context.player_visible_state.nearby_known_npcs[0].character_id, "npc-x");
+  assert.equal(context.player_visible_state.inventory.held[0].item_id, "item-y");
+  assert.match(local.lastSystemContent(), /플레이어는 NPC·아이템·무공·의뢰·목적지의 내부 ID를 입력하지 않는다/);
+  assert.match(local.lastSystemContent(), /내부 ID나 개발자용 식별자를 질문하거나 narration에 노출하지 않는다/);
 });
