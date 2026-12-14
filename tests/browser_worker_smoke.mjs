@@ -441,7 +441,7 @@ try {
     };
   });
   assert.ok(travelChoice.destination, "The starting location has no canonical directly connected travel destination");
-  await page.locator("#player-travel-destination").fill(travelChoice.destination);
+  await page.locator("#player-travel-destination").selectOption(travelChoice.destination);
   await page.locator("#player-travel-form").getByRole("button", { name: "이동 시작" }).click();
   await page.waitForFunction(() => {
     const result = document.querySelector("#player-travel-result")?.textContent || "";
@@ -477,7 +477,7 @@ try {
   await page.locator("#panel-navigation").getByRole("button", { name: "지도·이동", exact: true }).click();
   await page.waitForFunction(() => document.querySelector("#panel-title")?.textContent === "지도·이동");
   const secondTravelTick = await page.evaluate(async () => (await window.localGameEngine.snapshot()).state.world_tick_shijin);
-  await page.locator("#player-travel-destination").fill(travelChoice.destination);
+  await page.locator("#player-travel-destination").selectOption(travelChoice.destination);
   await page.locator("#player-travel-form").getByRole("button", { name: "이동 시작" }).click();
   await page.waitForFunction(() => {
     const result = document.querySelector("#player-travel-result")?.textContent || "";
