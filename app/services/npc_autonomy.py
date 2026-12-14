@@ -794,8 +794,6 @@ def generate_npc_marriage_consent_decisions(
 ) -> GameState:
     """Each eligible NPC independently decides; affection alone never grants consent."""
     _require_current_tick(state, current_shijin, "NPC marriage consent decision")
-    if not isinstance(occurred_at, str) or not occurred_at.strip():
-        raise ValueError("calendar timestamp is required for NPC marriage consent decisions")
     updated = state
     engaged = {
         character_id for goal in updated.npc_goals
@@ -827,6 +825,8 @@ def generate_npc_marriage_consent_decisions(
                 previous_tick = latest.get("decided_at_shijin") if latest else None
                 if isinstance(previous_tick, int) and not isinstance(previous_tick, bool) and current_shijin - previous_tick < 24:
                     continue
+                if not isinstance(occurred_at, str) or not occurred_at.strip():
+                    raise ValueError("calendar timestamp is required for NPC marriage consent decisions")
                 chance = _npc_marriage_consent_chance(relationship)
                 roll = _npc_marriage_decision_roll(subject_id, partner_id, current_shijin, chance)
                 status = "동의" if roll <= chance else "거절"
