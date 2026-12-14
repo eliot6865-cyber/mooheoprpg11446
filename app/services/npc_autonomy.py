@@ -3705,6 +3705,8 @@ def complete_npc_quests_from_evidence(
             item for item in updated.quest_participations
             if item.quest_id == quest.quest_id
         ]
+        if not any(item.character_id in npc_ids for item in participants):
+            continue
         if (
             not participants
             or any(item.status in {"수락", "진행중"} for item in participants)
