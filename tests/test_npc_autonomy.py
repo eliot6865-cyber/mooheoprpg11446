@@ -5555,9 +5555,6 @@ def test_overdue_npc_message_dispatch_resets_physical_route_timeline():
     dispatched = next(item for item in executed.npc_messages if item.message_id == message.message_id)
     assert dispatched.sent is True
     assert dispatched.sent_at_shijin == 1
-    assert dispatched.arrival_at_shijin == max(
-        message.arrival_at_shijin,
-        1 + route.total_travel_time_shijin,
-    )
+    assert dispatched.arrival_at_shijin == 1 + route.total_travel_time_shijin
     assert executed.npc_schedules[0].status == "executed"
 
