@@ -2385,6 +2385,28 @@ def test_active_combat_blocks_direct_and_scheduled_npc_travel():
             occurred_at="서기 900년 1월 1일 자시", started_at_shijin=0,
         )
 
+    injured_npc = state.npcs[0].model_copy(update={
+        "injuries": [{
+            "injury_id": "travel-incapacitating-injury",
+            "name": "행동 불능 부상",
+            "severity": "중증",
+            "body_part": "왼다리",
+            "incapacitated": True,
+            "status": "진행중",
+        }],
+    })
+    incapacitated = GameState.model_validate({
+        **state.model_dump(),
+        "combat_encounters": [],
+        "npcs": [injured_npc.model_dump()],
+    })
+    with pytest.raises(ValueError, match="incapacitated NPC cannot start travel"):
+        start_npc_travel(
+            incapacitated, npc_id="npc-a", route_id="route-ab",
+            travel_id="travel-injury-blocked", event_id="event-travel-injury-blocked",
+            occurred_at="서기 900년 1월 1일 자시", started_at_shijin=0,
+        )
+
     schedule = NpcScheduleRecord(
         schedule_id="schedule-travel-during-combat",
         npc_id="npc-a",
