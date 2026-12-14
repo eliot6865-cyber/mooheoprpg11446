@@ -388,6 +388,7 @@
     archiveSection.append(archiveHeading, archiveDescription, archiveSelect, archiveExportButton, archiveStatus);
     if (requestId !== savePanelRequest || currentPanelIndex !== 16) return;
     playerDataContent.append(status, exportButton, importButton, importInput, archiveSection);
+    applyPanelScene(16);
   }
   function renderHelpPanel() {
     const shortcuts = [
@@ -1503,7 +1504,8 @@
       if (photo.artist) caption.append(document.createTextNode(" · "+photo.artist));
       appendLicenseCredit(caption,photo);
       figure.append(img,caption);
-      target.prepend(figure);
+      const sceneBody = target.querySelector(":scope > .panel-scene-content");
+      (sceneBody || target).prepend(figure);
     } catch (error) {
       if (requestId !== sceneImageRequest) return;
       // Keep the player scene free of technical image-search notices.
@@ -1541,6 +1543,75 @@
     playerDataContent.append(renderReadableValue(value, rootKey));
   }
 
+  // Presentation metadata only: existing read-model data and action handlers remain unchanged.
+  const panelScenes = {
+    1: ["CHARACTER · STATUS", "능력의 흐름", "주인공의 실제 능력치와 성장 수치를 살펴봅니다."],
+    2: ["CHARACTER · CONDITION", "몸에 새겨진 흔적", "확인된 부상과 신체 상태, 회복 기록을 살펴봅니다."],
+    3: ["MARTIAL ARTS · MANUAL", "무공 비급", "현재 보유한 심법과 무공, 초식 및 숙련 정보를 살펴봅니다."],
+    4: ["EQUIPMENT · ARMORY", "병장과 장비", "실제로 소유하거나 보유 중인 장비와 취득 이력을 살펴봅니다."],
+    5: ["INVENTORY · BELONGINGS", "행낭과 소지품", "현재 보유 물품과 수량, 무게 및 사용 조건을 살펴봅니다."],
+    6: ["JIANGHU · PEOPLE", "강호 인물록", "확인된 인물과 공개된 신상 정보만 열람합니다."],
+    7: ["MARTIAL ARTS · CODEX", "무공 도감", "직접 확인한 무공의 종류와 초식, 습득 정보를 살펴봅니다."],
+    8: ["EQUIPMENT · CODEX", "기물 도감", "확인된 장비의 외형과 재료, 성능 및 획득 경위를 살펴봅니다."],
+    9: ["JIANGHU · REGIONS", "산하 지리지", "방문하거나 확인한 지역의 지리와 공개 정보를 살펴봅니다."],
+    10: ["JIANGHU · TIES", "은원과 인연", "플레이어가 실제로 맺은 은혜와 약속, 빚과 원한을 살펴봅니다."],
+    11: ["COMBAT · CHRONICLE", "실전 기록", "참여한 전투의 행동과 판정, 피해 및 결과를 살펴봅니다."],
+    12: ["JIANGHU · FACTIONS", "문파와 세력", "공개된 세력의 근거지와 구성, 역할 정보를 살펴봅니다."],
+    13: ["JIANGHU · MISSIONS", "의뢰와 임무", "공개 의뢰와 현재 참여 중인 임무 및 결과를 살펴봅니다."],
+    14: ["WORLD · RUMORS", "강호 동향", "현재 시각과 공개 소문, 확인된 세계 사건을 살펴봅니다."],
+    15: ["FACE TO FACE · MESSAGES", "대화와 교류", "실제로 주고받았거나 전달받은 인물 간 대화·연락 기록을 살펴봅니다."],
+    16: ["SAVE · ARCHIVE", "여정의 기록과 보존", "현재 기기의 저장본과 보관 원본을 확인하고 내보내거나 가져옵니다."],
+    17: ["CULTIVATION · GROWTH", "수련과 돌파", "경지와 체질, 능력치 경험치 및 무공 수련 기록을 살펴봅니다."],
+    18: ["MARKET · EXCHANGE", "강호의 장터", "실제 보유 화폐와 거래 기록, 확인 가능한 상점 정보를 살펴봅니다."],
+    19: ["JOURNEY · ROUTES", "산천과 여로", "현재 위치와 확인된 목적지, 경로 및 이동 기록을 살펴봅니다."],
+    20: ["REPUTATION · RENOWN", "명성과 악명", "실제로 발생한 명성·평판·범죄·현상금 기록을 살펴봅니다."],
+    21: ["LIFE · DAILY RHYTHM", "시각과 일상", "주인공의 일정과 현재 세계 시각, 생활 기록을 살펴봅니다."],
+    22: ["COMBAT · TACTICS", "대치와 전술", "진행 중인 전투와 확인된 상대 정보, 현재 행동 가능 상태를 살펴봅니다."],
+    23: ["CRAFT · RESEARCH", "제작과 연구", "직접 수행하거나 목격한 제작·연구의 과정과 결과를 살펴봅니다."],
+    24: ["SENSE · OBSERVATION", "관찰과 감정", "확인·추정·미확인으로 구분된 관찰 정보와 신뢰도를 살펴봅니다."],
+    25: ["FATE · DISCOVERY", "기연과 비밀의 단서", "발견한 기연과 직접 확인한 단서 및 위험 기록을 살펴봅니다."],
+    26: ["LETTERS · CORRESPONDENCE", "서신과 전갈", "실제로 발신하거나 전달받은 서신과 확인한 정보만 살펴봅니다."],
+    27: ["CHRONICLE · LEGACY", "강호의 발자취", "플레이어와 관련된 사건 연대기 및 가족·가문 기록을 살펴봅니다."],
+    28: ["JOURNAL · FIELD GUIDE", "강호 안내서", "각 분야의 기록 화면으로 이동하는 안내를 제공합니다."]
+  };
+  function applyPanelScene(index) {
+    const scene = panelScenes[index];
+    if (!scene) return;
+    playerDataPanel.dataset.sceneIndex = String(index);
+    playerDataPanel.classList.add("immersive-detail-panel");
+    const body = document.createElement("div");
+    body.className = "panel-scene-content";
+    while (playerDataContent.firstChild) body.append(playerDataContent.firstChild);
+    const header = document.createElement("header");
+    header.className = "panel-scene-header";
+    const kicker = document.createElement("p");
+    kicker.className = "panel-scene-kicker";
+    kicker.textContent = scene[0];
+    const title = document.createElement("h3");
+    title.className = "panel-scene-title";
+    title.textContent = scene[1];
+    const description = document.createElement("p");
+    description.className = "panel-scene-description";
+    description.textContent = scene[2];
+    const meta = document.createElement("div");
+    meta.className = "panel-scene-meta";
+    const location = playerReadModel?.character_sheet?.identity?.location;
+    const locationLabel = typeof location === "string" ? location : location?.label || location?.location_name || location?.location_id;
+    const clock = playerReadModel?.dashboard?.world_clock?.datetime;
+    [locationLabel, clock].filter(value => typeof value === "string" && value.trim()).forEach(value => {
+      const chip = document.createElement("span");
+      chip.textContent = value;
+      meta.append(chip);
+    });
+    const back = document.createElement("button");
+    back.type = "button";
+    back.className = "panel-scene-back";
+    back.textContent = "← 강호의 여정";
+    back.addEventListener("click", () => getPanelButton(0)?.click());
+    header.append(kicker, title, description, meta, back);
+    playerDataContent.replaceChildren(header, body);
+  }
+
   function populatePlayerRecoveryMeditationMethods() {
     if (!playerRecoveryMethod || !playerRecoveryMethodLabel) return;
     const activity = document.getElementById("player-recovery-activity")?.value;
@@ -1570,6 +1641,8 @@
   function renderPlayerPanel(index) {
     if (!playerReadModel && index !== 16 && index !== 28) return;
     playerDataPanel.dataset.panelIndex = String(index);
+    playerDataPanel.classList.remove("immersive-detail-panel");
+    delete playerDataPanel.dataset.sceneIndex;
     playerDataPanel.classList.toggle("game-dashboard-panel", index === 0);
     playerDataContent.classList.toggle("game-dashboard", index === 0);
     void renderContextImage(index);
@@ -1647,6 +1720,7 @@
       playerDataContent.textContent = "도움말은 화면 탐색만 수행하며 세계 시계, AP/MP, 화폐 및 아이템을 변경하지 않습니다.";
       playerDataPanel.hidden = false;
       renderHelpPanel();
+      applyPanelScene(28);
       return;
     }
     if (index === 16) {
@@ -1726,6 +1800,7 @@
           ? "플레이어 관련 사건 및 가족·가문 기록"
           : description;
       renderReadablePanel(displayedValue ?? null, index === 6 ? "character_codex" : "");
+      applyPanelScene(index);
     }
     playerDataPanel.hidden = false;
     if (playerRecoveryResult && playerRecoveryStatusText) playerRecoveryResult.textContent = playerRecoveryStatusText;

@@ -488,3 +488,23 @@ def test_npc_dialogue_has_a_dedicated_reversible_screen_using_existing_gm_pipeli
     assert 'body.game-active.npc-dialogue-mode #gm-ai-bridge .gm-ai-chat textarea' in stylesheet
     assert 'window.WuxiaGmAI.turn({' in script
     assert 'window.localGameEngine.runAction(command.action' in script
+
+
+
+def test_all_approved_non_dashboard_panels_receive_distinct_immersive_presentations():
+    script = client.get("/static/app.js").text
+    stylesheet = client.get("/static/styles.css").text
+    for index in range(1, 16):
+        assert f'{index}: [' in script
+    for index in range(16, 29):
+        assert f'{index}: [' in script
+    assert 'function applyPanelScene(index)' in script
+    assert 'playerDataPanel.dataset.sceneIndex = String(index)' in script
+    assert 'applyPanelScene(index);' in script
+    assert 'applyPanelScene(16);' in script
+    assert 'applyPanelScene(28);' in script
+    assert 'body.game-active #player-data-panel.immersive-detail-panel' in stylesheet
+    assert 'data-scene-index="11"' in stylesheet
+    assert 'data-scene-index="18"' in stylesheet
+    assert 'data-scene-index="22"' in stylesheet
+    assert 'const sceneBody = target.querySelector(":scope > .panel-scene-content")' in script
