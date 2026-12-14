@@ -42,6 +42,13 @@ def transmit_information(
     sender_location = _location_id(sender.location)
     if sender_location is None or sender_location != _location_id(recipient.location):
         raise ValueError("direct information transmission requires both characters at the same location")
+    moving_character_ids = {
+        travel.npc_id for travel in state.npc_travels if travel.status == "이동중"
+    } | {
+        travel.player_id for travel in state.player_travels if travel.status == "이동중"
+    }
+    if sender_id in moving_character_ids or recipient_id in moving_character_ids:
+        raise ValueError("characters in transit cannot directly transmit information")
     source = next((info for info in state.information if info.information_id == source_information_id), None)
     if source is None or sender_id not in source.known_by:
         raise ValueError("sender must already know the source information")
