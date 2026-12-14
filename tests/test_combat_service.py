@@ -253,6 +253,50 @@ def test_attack_rejects_wrong_turn_or_missing_technique_costs_without_mutation()
     assert state.npcs[0].hp == 100
 
 
+def test_combat_cannot_start_with_a_traveling_player():
+    from decimal import Decimal
+    from app.domain.npc_models import PlayerTravelRecord, TravelRouteRecord, TravelSegmentRecord
+
+    state = combat_state()
+    segment = TravelSegmentRecord(
+        origin_location_id="yard",
+        destination_location_id="road",
+        distance_li=Decimal("10"),
+        travel_time_shijin=2,
+        travel_mode="육로",
+    )
+    route = TravelRouteRecord(
+        route_id="player-route",
+        origin_location_id="yard",
+        destination_location_id="road",
+        segments=[segment],
+    )
+    travel = PlayerTravelRecord(
+        travel_id="player-trip",
+        player_id="player",
+        route_ids=["player-route"],
+        origin_location_id="yard",
+        destination_location_id="road",
+        segments=[segment],
+        started_at_shijin=1,
+        elapsed_shijin=0,
+        current_location_id="yard",
+        distance_traveled_li=Decimal("0"),
+        speed_multiplier=Decimal("1"),
+        status="이동중",
+    )
+    state = GameState.model_validate({
+        **state.model_dump(),
+        "travel_routes": [route.model_dump()],
+        "player_travels": [travel.model_dump()],
+    })
+
+    with pytest.raises(ValueError, match="traveling player cannot enter combat"):
+        start(state)
+
+    assert state.combat_encounters == []
+
+
 def test_combat_requires_explicit_realm_stats_and_location():
     state = GameState(
         player=fighter("player", "甲", realm=None),
