@@ -312,7 +312,8 @@
         art => art.name || "보유 무공", "무공 선택", !select.required);
     });
     document.querySelectorAll("#combat-controls .combat-technique").forEach(select => {
-      const artSelect = select.closest("form")?.querySelector(".combat-martial-art");
+      const artField = select.name === "counter_technique_id" ? "counter_martial_art_id" : "martial_art_id";
+      const artSelect = select.closest("form")?.querySelector("[name='" + artField + "']");
       const art = arts.find(item => item.martial_art_id === artSelect?.value);
       const techniques = art?.techniques || [];
       fillNamedSelect(select, techniques, item => item.technique_id,
