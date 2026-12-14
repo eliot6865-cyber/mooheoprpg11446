@@ -2363,7 +2363,7 @@
       document.body.append(anchor);
       anchor.click();
       anchor.remove();
-      URL.revokeObjectURL(url);
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       campaignSaveArchiveResult.textContent = "보관된 세이브 원본을 그대로 내보냈습니다. 정본 버전이 달라 현재 게임에 바로 복원되지는 않습니다.";
     } catch (error) {
       campaignSaveArchiveResult.textContent = "보관본 내보내기 실패: " + error.message;
