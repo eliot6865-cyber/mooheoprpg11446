@@ -21,7 +21,7 @@ jobs:
   pytest:
     name: Run test suite
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - name: Check out selected revision
         run: |
@@ -68,9 +68,10 @@ jobs:
         run: npm install --prefix "$RUNNER_TEMP/browser-smoke" --no-save --no-package-lock playwright@1.58.2
 
       - name: Install Chromium and WebKit
-        timeout-minutes: 12
+        timeout-minutes: 25
         run: |
           export PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/playwright-browsers"
+          echo 'Acquire::Retries "5"; Acquire::http::Timeout "60"; Acquire::https::Timeout "60";' | sudo tee /etc/apt/apt.conf.d/99playwright-retries >/dev/null
           "$RUNNER_TEMP/browser-smoke/node_modules/.bin/playwright" install --with-deps chromium webkit
 
       - name: Check real browser Worker and IndexedDB in Chromium
