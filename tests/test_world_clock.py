@@ -3,6 +3,7 @@ from datetime import datetime
 import pytest
 
 from app.domain.models import CharacterRecord, GameState, InjuryRecord, QuestRecord
+from app.domain.npc_models import NpcScheduleRecord, OpportunityRecord
 from app.services.quests import accept_quest
 from app.services.world_clock import (
     advance_world_time_on_canonical_calendar,
@@ -94,6 +95,61 @@ def test_world_clock_applies_only_explicit_active_injury_hp_mp_effects():
     assert events[0].conditions["hp_delta"] == -3
     assert events[0].conditions["mp_delta"] == -1
     assert events[1].occurred_at == "서기 900년 1월 2일 인시"
+
+
+def test_world_clock_applies_injury_effects_between_shijin_before_later_npc_actions():
+    npc = CharacterRecord(
+        character_id="npc-injured",
+        name="부상당한 NPC",
+        location="place-a",
+        hp=1,
+        max_hp=1,
+        injuries=[{
+            "injury_id": "ongoing-bleeding",
+            "name": "출혈",
+            "severity": "중상",
+            "body_part": "몸통",
+            "effects": {"hp_per_shijin": -1},
+            "status": "진행중",
+            "occurred_at_shijin": 0,
+        }],
+    )
+    opportunity = OpportunityRecord(
+        opportunity_id="opportunity-at-place-a",
+        location_id="place-a",
+        available_from_shijin=2,
+        precondition_key="opportunity_open",
+    )
+    schedule = NpcScheduleRecord(
+        schedule_id="npc-discovery-at-tick-two",
+        npc_id=npc.character_id,
+        due_at_shijin=2,
+        action_type="discover",
+        target_id=opportunity.opportunity_id,
+        precondition_key="opportunity_open",
+        execution_id="npc-discovery-execution",
+        event_id="npc-discovery-event",
+    )
+    state = GameState(
+        npcs=[npc],
+        opportunities=[opportunity],
+        npc_schedules=[schedule],
+    )
+
+    updated = advance_world_time_on_canonical_calendar(
+        state,
+        elapsed_shijin=2,
+        world_preconditions_by_tick={2: {"opportunity_open": True}},
+    )
+
+    assert updated.npcs[0].hp == 0
+    assert updated.opportunities[0].discoveries == []
+    assert updated.npc_schedules[0].status == "pending"
+    injury_events = [event for event in updated.events if event.event_type == "부상 효과"]
+    assert [event.occurred_at for event in injury_events] == [
+        "서기 900년 1월 2일 축시",
+        "서기 900년 1월 2일 인시",
+    ]
 
 
 @pytest.mark.parametrize("bad_effect", [1, 1.5, True, "1"])
