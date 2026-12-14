@@ -2116,7 +2116,7 @@ class GameState(CanonicalModel):
                 if schedule.target_id not in message_ids:
                     raise ValueError(f"schedule {schedule.schedule_id} references an unknown message")
                 message = next(item for item in self.npc_messages if item.message_id == schedule.target_id)
-                if message.sender_id != schedule.npc_id or message.sent_at_shijin != schedule.due_at_shijin:
+                if message.sender_id != schedule.npc_id or message.sent_at_shijin > schedule.due_at_shijin:
                     raise ValueError(f"schedule {schedule.schedule_id} does not match its message sender/time")
                 if schedule.status == "executed":
                     if not message.sent:
