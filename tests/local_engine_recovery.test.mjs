@@ -75,3 +75,42 @@ test("initialize archives a save with mismatched canonical metadata and starts c
   assert.match(store.active, /fresh-save/);
   engine.terminate();
 });
+
+
+test("concurrent player mutations and save writes are serialized", async () => {
+  const mutationOrder = [];
+  class OrderedWorker extends FakeWorker {
+    postMessage(message) {
+      if (message.payload.action === "record_mutation") mutationOrder.push(message.payload.marker);
+      super.postMessage(message);
+    }
+  }
+  class DelayedSaveStore extends FakeSaveStore {
+    activeWrites = 0;
+    maxConcurrentWrites = 0;
+    async write(contents) {
+      this.activeWrites += 1;
+      this.maxConcurrentWrites = Math.max(this.maxConcurrentWrites, this.activeWrites);
+      await new Promise(resolve => setTimeout(resolve, 10));
+      this.active = contents;
+      this.activeWrites -= 1;
+    }
+  }
+
+  const store = new DelayedSaveStore(null);
+  globalThis.Worker = OrderedWorker;
+  const { LocalGameEngine } = await import("../app/static/local-engine.mjs");
+  const engine = new LocalGameEngine({ saveStore: store });
+  await engine.initialize();
+  store.maxConcurrentWrites = 0;
+
+  await Promise.all([
+    engine.runAction("record_mutation", { marker: "first" }),
+    engine.runAction("record_mutation", { marker: "second" }),
+  ]);
+
+  assert.deepEqual(mutationOrder, ["first", "second"]);
+  assert.equal(store.maxConcurrentWrites, 1, "Concurrent actions must not race while writing IndexedDB saves");
+  assert.ok(store.active, "The serialized mutations must leave an active save");
+  engine.terminate();
+});
