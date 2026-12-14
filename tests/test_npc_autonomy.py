@@ -698,6 +698,53 @@ def test_world_time_does_not_require_timestamp_for_incapacitated_npc_schedule():
     assert advanced.schedule_executions == []
 
 
+def test_world_time_does_not_require_timestamp_for_moving_npc_opportunity_action():
+    schedule = NpcScheduleRecord(
+        schedule_id="schedule-moving-discovery",
+        npc_id="npc-a",
+        due_at_shijin=1,
+        action_type="discover",
+        target_id="opportunity-moving",
+        precondition_key="opportunity_open",
+        execution_id="execution-moving-discovery",
+        event_id="event-moving-discovery",
+        result_id="discovery-moving",
+    )
+    opportunity = OpportunityRecord(
+        opportunity_id="opportunity-moving",
+        location_id="place-a",
+        available_from_shijin=0,
+        precondition_key="opportunity_open",
+    )
+    base = npc_state(schedule=schedule, opportunity=opportunity, npc_location="place-a")
+    travel = NpcTravelRecord(
+        travel_id="npc-moving-discovery-trip",
+        npc_id="npc-a",
+        route_id="route-ab",
+        started_at_shijin=0,
+        elapsed_shijin=0,
+        current_location_id="place-a",
+        distance_traveled_li=Decimal("0"),
+        status="이동중",
+    )
+    state = GameState.model_validate({
+        **base.model_dump(),
+        "npc_travels": [travel.model_dump()],
+    })
+
+    advanced = advance_world_time(
+        state,
+        elapsed_shijin=1,
+        occurred_at_by_tick={},
+        world_preconditions_by_tick={1: {"opportunity_open": True}},
+    )
+
+    assert advanced.world_tick_shijin == 1
+    assert advanced.npc_schedules[0].status == "pending"
+    assert advanced.opportunities[0].discoveries == []
+    assert advanced.schedule_executions == []
+
+
 def test_world_time_does_not_reuse_a_stale_calendar_timestamp():
     schedule = NpcScheduleRecord(
         schedule_id="schedule-discover",
