@@ -603,15 +603,19 @@ try {
   assert.equal(await page.getByRole("button", { name: "명령 검증 후 게임에 적용" }).count(), 0,
     "Manual GM command import control must be removed");
   const gmAvailability = await page.evaluate(() => ({
+    endpoint: window.WUXIA_GM_AI_ENDPOINT,
     remoteConfigured: window.WuxiaGmAI.remoteConfigured(),
     localSupported: window.WuxiaGmLocalAI.isSupported(),
     configured: window.WuxiaGmAI.isConfigured()
   }));
-  assert.equal(gmAvailability.remoteConfigured, false, "CI fixture should not contain a deployed Cloudflare endpoint");
-  assert.equal(gmAvailability.configured, gmAvailability.localSupported,
-    "Local GM availability should match browser WebGPU support when no cloud endpoint is configured");
-  assert.equal(await gmPanel.getByRole("button", { name: "AI GM에게 말하기" }).isDisabled(), !gmAvailability.configured,
-    "AI GM input enablement does not match the available provider");
+  assert.equal(gmAvailability.endpoint, "https://ai.example.test",
+    "CI should use only the deterministic mock endpoint, never a deployed Cloudflare endpoint");
+  assert.equal(gmAvailability.remoteConfigured, true,
+    "The deterministic cloud-provider fixture should be configured for the opening narration test");
+  assert.equal(gmAvailability.configured, true,
+    "The mocked cloud provider should make the automatic AI GM available regardless of local WebGPU support");
+  assert.equal(await gmPanel.getByRole("button", { name: "AI GM에게 말하기" }).isDisabled(), false,
+    "AI GM input should be enabled when the deterministic mock provider is configured");
   assert.ok((await gmPanel.getByRole("status").textContent()).length > 0,
     "AI GM panel omitted provider availability guidance");
 
