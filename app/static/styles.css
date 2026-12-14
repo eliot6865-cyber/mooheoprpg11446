@@ -1679,7 +1679,7 @@ body.game-active #player-data-content.game-dashboard > #gm-ai-bridge {grid-area:
 body.game-active #player-data-content.game-dashboard .game-scene-copy {font-size:14px; line-height:1.9;}
 body.game-active .menu-drawer-close {display:none;}
 @media(max-width:760px) {
-  body.game-active .topbar {z-index:100;}
+  body.game-active .topbar {z-index:60;}
   body.game-active .menu-toggle {position:relative; z-index:110;}
   body.game-active .workspace:not(.menu-collapsed) .sidebar {z-index:80; padding:14px 14px max(18px,env(safe-area-inset-bottom));}
   body.game-active .menu-drawer-close {display:inline-flex; align-items:center; justify-content:center; min-height:40px; padding:7px 12px; border:1px solid rgba(216,181,121,.45); border-radius:8px; background:#1b2a31; color:#f0d6a8; font:600 13px "Noto Serif KR",serif;}
