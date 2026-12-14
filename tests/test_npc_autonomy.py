@@ -5814,9 +5814,9 @@ def test_pending_npc_information_schedule_waits_while_player_recipient_is_travel
             travel_mode="도보",
         )],
         started_at_shijin=0,
-        elapsed_shijin=1,
+        elapsed_shijin=0,
         current_location_id="place-a",
-        distance_traveled_li=Decimal("5"),
+        distance_traveled_li=Decimal("0"),
         speed_multiplier=Decimal("1"),
         status="이동중",
     )
