@@ -5687,3 +5687,70 @@ def test_overdue_npc_message_dispatch_resets_physical_route_timeline():
     assert dispatched.arrival_at_shijin == 1 + route.total_travel_time_shijin
     assert executed.npc_schedules[0].status == "executed"
 
+def test_pending_npc_information_schedule_waits_until_recipient_returns_to_sender_location():
+    info = InformationRecord(
+        information_id="info-recipient-away",
+        subject_id="subject-recipient-away",
+        source_event_id="source-event",
+        confidence="확인",
+        visibility="비공개",
+        summary="전달 대기 정보",
+        known_by=["npc-a"],
+    )
+    plan = InformationTransmissionPlanRecord(
+        plan_id="plan-recipient-away",
+        transmission_id="trans-recipient-away",
+        sender_id="npc-a",
+        recipient_id="player",
+        source_information_id=info.information_id,
+        mode="정확전달",
+        created_at_shijin=0,
+        plan_event_id="event-plan-recipient-away",
+        transmission_event_id="event-send-recipient-away",
+    )
+    plan_event = EventRecord(
+        event_id=plan.plan_event_id,
+        occurred_at="서기 900년 1월 1일 자시",
+        location="place-a",
+        related_entities=[plan.plan_id, "npc-a", "player"],
+        event_type="정보 전달 계획",
+        result="정확전달",
+    )
+    state = npc_state(info=info, npc_location="place-a", player_location="place-a")
+    state = GameState.model_validate({
+        **state.model_dump(),
+        "information_transmission_plans": [plan.model_dump()],
+        "events": [*state.events, plan_event.model_dump()],
+    })
+    generated = generate_npc_information_goals(state, current_shijin=0)
+    planned = plan_npc_goal_schedules(generated, current_shijin=0)
+    schedule = next(item for item in planned.npc_schedules if item.action_type == "share_information")
+    recipient_departed = GameState.model_validate({
+        **planned.model_dump(),
+        "player": planned.player.model_copy(update={"location": "place-b"}).model_dump(),
+    })
+
+    deferred = run_due_npc_schedules(
+        recipient_departed,
+        current_shijin=0,
+        occurred_at="서기 900년 1월 1일 자시",
+        world_preconditions={},
+    )
+    assert deferred.information_transmissions == []
+    assert next(item for item in deferred.information_transmission_plans if item.plan_id == plan.plan_id).status == "대기"
+    assert next(item for item in deferred.npc_schedules if item.schedule_id == schedule.schedule_id).status == "pending"
+
+    recipient_returned = GameState.model_validate({
+        **deferred.model_dump(),
+        "player": deferred.player.model_copy(update={"location": "place-a"}).model_dump(),
+    })
+    delivered = run_due_npc_schedules(
+        recipient_returned,
+        current_shijin=0,
+        occurred_at="서기 900년 1월 1일 자시",
+        world_preconditions={},
+    )
+    assert len(delivered.information_transmissions) == 1
+    assert next(item for item in delivered.information_transmission_plans if item.plan_id == plan.plan_id).status == "전달"
+    assert next(item for item in delivered.npc_schedules if item.schedule_id == schedule.schedule_id).status == "executed"
+
