@@ -968,6 +968,11 @@ try {
 
   // Export the archived incompatible original through the real save panel before
   // exporting the active campaign for a separate-device restoration check.
+  // Mobile panel selection closes the drawer; reopen it before selecting the save panel.
+  if (await page.locator("#menu-toggle").isVisible()
+      && await page.locator("#menu-toggle").getAttribute("aria-expanded") !== "true") {
+    await page.locator("#menu-toggle").click();
+  }
   await page.locator("#panel-navigation").getByRole("button", { name: "저장 UI", exact: true }).click();
   const archivedSaveSelect = page.locator('#player-data-content select[aria-label="보관된 세이브 원본 선택"]');
   await archivedSaveSelect.waitFor({ state: "visible", timeout: 30_000 });
