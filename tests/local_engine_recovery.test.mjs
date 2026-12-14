@@ -173,6 +173,7 @@ test("state reads wait until an in-flight mutation has been persisted", async ()
   const engine = new LocalGameEngine({ saveStore: store });
   await engine.initialize();
   actions.length = 0;
+  store.writeStarted = false;
 
   const mutation = engine.runAction("record_mutation");
   while (!store.writeStarted) await new Promise(resolve => setTimeout(resolve, 0));
