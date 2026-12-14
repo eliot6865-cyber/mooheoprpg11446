@@ -1617,3 +1617,5 @@ body.game-active .game-world-section .game-section-heading h4 {margin:4px 0 0;co
 .game-world-card-detail {margin:7px 0 12px;color:#aebfc0;font-size:13px;line-height:1.65;word-break:keep-all;}
 .game-world-card-action {margin-top:auto;min-height:36px;padding:7px 12px;border:1px solid rgba(210,187,146,.38);border-radius:7px;background:rgba(31,48,54,.8);color:#e5c994;font-size:12px;font-weight:700;cursor:pointer;}
 @media(max-width:600px){.game-world-card-grid{grid-template-columns:1fr}.game-world-card{padding:13px}.game-world-card-action{min-height:40px}}
+
+.game-world-empty {grid-column:1/-1;margin:0;padding:14px;border:1px dashed rgba(210,190,154,.2);border-radius:8px;color:#9baeb0;font-size:13px;line-height:1.65;}
