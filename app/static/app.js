@@ -1438,10 +1438,8 @@
             .filter(([k,v]) => !["name","title","label","display_name","id","uuid","item_id","owner_id","holder_id","created_at","updated_at","source","source_ref","source_path","provenance","created_by","schema_version"].includes(k)
               && !/(^|_)(id|uuid)$/.test(k)
               && !/^(granted_item_ids|record_id|source_id|schema_version|created_by)$/i.test(k)
-              && !(typeof v === "string" && /^(docs|app|tests|scripts)\//i.test(v)
-              && false)
-              && !(typeof v === "string" && candidate && displayGameValue(v) === displayGameValue(candidate)))
-            .forEach(([k,v])=>card.append(renderReadableValue(v,k,depth+1)));
+              && !(typeof v === "string" && /^(docs|app|tests|scripts)\\//i.test(v))
+              && !(typeof v === "string" && candidate && displayGameValue(v) === displayGameValue(candidate))).forEach(([k,v])=>card.append(renderReadableValue(v,k,depth+1)));
         } else {
           const p=document.createElement("p"); p.className="readable-value"; p.textContent=displayGameValue(item); card.append(p);
         }
