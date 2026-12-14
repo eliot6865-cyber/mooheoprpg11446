@@ -210,6 +210,41 @@ def test_player_attack_miss_does_not_consume_npc_evasion_ap(monkeypatch):
     assert result.combat_encounters[0].ap_remaining["npc"] == 2
 
 
+def test_incapacitated_npc_cannot_attempt_evasion_or_spend_ap(monkeypatch):
+    import app.services.player_combat_actions as combat_module
+
+    rolls = iter([99, 99])
+    monkeypatch.setattr(combat_module.secrets, "randbelow", lambda upper: next(rolls))
+    session = combat_session_with_npc_evasion()
+    state = session.snapshot()
+    incapacitated_npc = state.npcs[0].model_copy(update={
+        "injuries": [{
+            "injury_id": "incapacitating-leg-injury",
+            "name": "전투 불능 부상",
+            "severity": "중상",
+            "status": "진행중",
+            "incapacitated": True,
+        }],
+    })
+    session = GameSession(state.model_copy(update={"npcs": [incapacitated_npc]}))
+
+    result = PlayerCombatActions(session).attack(
+        encounter_id="player-fight",
+        target_id="npc",
+        martial_art_id="player-sword",
+        technique_id="player-slash",
+        expected_world_tick=7,
+    )
+
+    action = result.combat_actions[-1]
+    assert action.hit is True
+    assert action.evasion_selected is False
+    assert action.evasion_attempted is False
+    assert action.evasion_roll is None
+    assert result.combat_encounters[0].ap_remaining["npc"] == 2
+    assert result.npcs[0].hp < 100
+
+
 def test_player_attack_rejects_caller_supplied_rolls_and_wrong_target():
     session = combat_session_with_npc_evasion()
     before = session.snapshot()
