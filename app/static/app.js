@@ -713,6 +713,10 @@
     aiTranscript.setAttribute("role", "log");
     aiTranscript.setAttribute("aria-live", "polite");
     aiTranscript.textContent = gmAiSession.transcript.length ? "" : "AI GM 대화 기록이 여기에 표시됩니다.";
+    const aiSuggestions = document.createElement("div");
+    aiSuggestions.className = "gm-ai-suggestions";
+    aiSuggestions.setAttribute("aria-label", "GM이 제안하는 다음 행동 · 선택 사항");
+    aiSuggestions.hidden = true;
     const aiInput = document.createElement("textarea");
     aiInput.rows = 3;
     aiInput.maxLength = 3000;
@@ -759,7 +763,7 @@
       aiStatus.textContent = "이전에 제안된 행동이 실행 대기 중입니다.";
     }
     aiControls.append(aiSendButton, aiExecuteButton, aiCancelButton);
-    aiPanel.append(aiHeading, npcTargetHint, aiTranscript, aiInput, aiControls, aiStatus);
+    aiPanel.append(aiHeading, npcTargetHint, aiTranscript, aiSuggestions, aiInput, aiControls, aiStatus);
 
     const aiHistory = gmAiSession.history;
     function renderAiLine(speaker, content) {
@@ -777,6 +781,25 @@
       gmAiSession.transcript.push(item);
       while (gmAiSession.transcript.length > 24) gmAiSession.transcript.shift();
       renderAiLine(item.speaker, item.content);
+    }
+    function renderAiSuggestions(suggestions) {
+      aiSuggestions.replaceChildren();
+      const options = Array.isArray(suggestions)
+        ? suggestions.filter(value => typeof value === "string" && value.trim()).slice(0, 3)
+        : [];
+      aiSuggestions.hidden = options.length === 0;
+      for (const suggestion of options) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "gm-ai-suggestion";
+        button.textContent = suggestion.trim().slice(0, 80);
+        button.addEventListener("click", () => {
+          if (pendingAiTurn) return;
+          aiInput.value = button.textContent;
+          aiInput.focus();
+        });
+        aiSuggestions.append(button);
+      }
     }
     function pushAiHistory(role, content) {
       aiHistory.push({ role, content: String(content || "").slice(0, 700) });
@@ -951,6 +974,7 @@
       appendAiLine("나", playerInput);
       pushAiHistory("user", playerInput);
       aiInput.value = "";
+      renderAiSuggestions([]);
       try {
         playerReadModel = await window.localGameEngine.readPlayerView();
         const response = await window.WuxiaGmAI.turn({
@@ -965,6 +989,7 @@
         if (typeof response.continuity_summary === "string" && response.continuity_summary.trim()) gmAiSession.summary = response.continuity_summary.slice(0, 800);
         appendAiLine(response.provider === "device" ? "AI GM · 기기 내" : "AI GM", response.narration);
         pushAiHistory("assistant", response.narration);
+        renderAiSuggestions(response.kind === "action" ? [] : response.suggestions);
         if (response.kind === "action") {
           const command = {
             format: "wuxia-rpg-gm-command",
@@ -1017,7 +1042,7 @@
           playerReadModel = await window.localGameEngine.readPlayerView();
           const opening = await window.WuxiaGmAI.turn({
             mode: "turn",
-            player_input: "새 장면의 첫 GM 서술을 시작하세요. player_visible_state에 근거해 현재 시각, 장소, 실제로 확인된 주변 상황을 몰입감 있는 한국어 문장으로 묘사하세요. 플레이어가 아직 알지 못하는 의뢰·소문·비밀은 언급하지 마세요. 게임 상태를 변경하는 행동 명령은 제안하지 말고 kind는 dialogue로 응답하세요. 끝에는 플레이어가 자유롭게 행동을 서술할 수 있도록 자연스럽게 여지를 남기세요.",
+            player_input: "새 장면의 첫 GM 서술을 시작하세요. player_visible_state에 근거해 현재 시각, 장소, 실제로 확인된 주변 상황을 몰입감 있는 한국어 문장으로 묘사하세요. 플레이어가 아직 알지 못하는 의뢰·소문·비밀은 언급하지 마세요. 게임 상태를 변경하는 행동 명령은 제안하지 말고 kind는 conversation으로 응답하세요. 끝에는 플레이어가 자유롭게 행동을 서술할 수 있도록 자연스럽게 여지를 남기세요.",
             continuity_summary: "",
             conversation_history: [],
             player_visible_state: buildAiPublicState(playerReadModel),
@@ -1128,6 +1153,7 @@
             if (typeof resolution.continuity_summary === "string" && resolution.continuity_summary.trim()) gmAiSession.summary = resolution.continuity_summary.slice(0, 800);
             appendAiLine(resolution.provider === "device" ? "AI GM · 기기 내" : "AI GM", resolution.narration);
             pushAiHistory("assistant", resolution.narration);
+            renderAiSuggestions(resolution.suggestions);
             aiStatus.textContent = "엔진 판정 결과를 확인해 상황을 이어서 서술했습니다.";
           } catch (error) {
             appendAiLine("안내", "엔진 판정과 저장은 완료되었지만 AI 결과 서술에 실패했습니다: " + error.message);
