@@ -20,7 +20,8 @@ function createLocal(options = {}) {
         content: JSON.stringify({
           kind: "conversation",
           narration: "주모가 잔을 내려놓고 조용히 말을 건넨다.",
-          continuity_summary: "객잔에서 주모와 대화를 나눴다."
+          continuity_summary: "객잔에서 주모와 대화를 나눴다.",
+          suggestions: ["주모에게 객잔의 사정을 묻는다.", "주변 손님들의 대화를 듣는다."]
         })
       }
     }]
@@ -91,6 +92,7 @@ test("local model initializes once, reuses the engine, and returns a narration",
   assert.equal(first.provider, "device");
   assert.equal(first.kind, "conversation");
   assert.match(first.narration, /주모가/);
+  assert.deepEqual(Array.from(first.suggestions), ["주모에게 객잔의 사정을 묻는다.", "주변 손님들의 대화를 듣는다."]);
   assert.equal(second.provider, "device");
   assert.deepEqual(local.counts(), { adapterCalls: 1, engineCalls: 1, generationCalls: 2 });
 });
@@ -171,4 +173,5 @@ test("local GM receives named NPC and inventory catalogs and never asks players 
   assert.equal(context.player_visible_state.inventory.held[0].item_id, "item-y");
   assert.match(local.lastSystemContent(), /플레이어는 NPC·아이템·무공·의뢰·목적지의 내부 ID를 입력하지 않는다/);
   assert.match(local.lastSystemContent(), /내부 ID나 개발자용 식별자를 질문하거나 narration에 노출하지 않는다/);
+  assert.match(local.lastSystemContent(), /자유 입력을 제한하거나 강요하지 않는다/);
 });
