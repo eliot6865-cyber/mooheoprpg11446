@@ -3149,7 +3149,7 @@ def execute_npc_schedule(
         # The recipient need not be waiting at the destination when the message
         # is sent. Delivery is physical and remains pending until arrival and
         # the recipient's later presence at the destination.
-        if message.sent or current_shijin != schedule.due_at_shijin:
+        if message.sent or current_shijin < schedule.due_at_shijin:
             return state
         # If the sender missed the authored send tick, the physical journey
         # starts now; preserve any later precomputed arrival, but never allow
