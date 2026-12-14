@@ -3019,6 +3019,11 @@ def execute_npc_schedule(
         ):
             return state
         if any(
+            travel.player_id == recipient.character_id and travel.status == "이동중"
+            for travel in state.player_travels
+        ):
+            return state
+        if any(
             travel.npc_id == npc.character_id and travel.status == "이동중"
             for travel in state.npc_travels
         ):
