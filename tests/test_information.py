@@ -2,7 +2,7 @@ import pytest
 from pydantic import ValidationError
 
 from app.domain.models import CharacterRecord, EventRecord, GameState
-from app.domain.npc_models import InformationRecord, InformationTransmissionPlanRecord, NpcGoalRecord
+from app.domain.npc_models import InformationRecord, InformationTransmissionPlanRecord, NpcGoalRecord, TravelRouteRecord, TravelSegmentRecord
 from app.services.information import create_information_transmission_plan, transmit_information
 from app.services.npc_autonomy import create_npc_goal
 from app.services.world_clock import advance_world_time_on_canonical_calendar
@@ -22,6 +22,13 @@ def information_state(*, visibility="공개", recipient_location="place-a"):
             CharacterRecord(character_id="npc-b", name="수신자", location=recipient_location),
         ],
         events=[source_event],
+        travel_routes=[TravelRouteRecord(
+            route_id="route-ab", origin_location_id="place-a", destination_location_id="place-b",
+            segments=[TravelSegmentRecord(
+                origin_location_id="place-a", destination_location_id="place-b",
+                distance_li="10", travel_time_shijin=2, travel_mode="도보",
+            )],
+        )],
         information=[
             InformationRecord(
                 information_id="info-source",
@@ -661,7 +668,7 @@ def test_information_plan_rejects_incapacitated_npc_sender():
     })
 
     with pytest.raises(ValueError, match="incapacitated or fighting"):
-        create_plan(state)
+        create_information_transmission_plan(state)
 
 
 def test_direct_information_transmission_rejects_player_sender_while_traveling():
@@ -674,7 +681,7 @@ def test_direct_information_transmission_rejects_player_sender_while_traveling()
     travel = PlayerTravelRecord(
         travel_id="player-transit",
         player_id="player",
-        route_ids=["route-transit"],
+        route_ids=["route-ab"],
         origin_location_id="place-a",
         destination_location_id="place-b",
         segments=[TravelSegmentRecord(
