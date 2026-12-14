@@ -61,7 +61,7 @@ def route_record():
     )
 
 
-def npc_state(*, schedule=None, opportunity=None, message=None, info=None, npc_location="place-a", player_location="place-b"):
+def npc_state(*, schedule=None, opportunity=None, message=None, info=None, quest=None, npc_location="place-a", player_location="place-b"):
     npc = CharacterRecord(character_id="npc-a", name="NPC A", location=npc_location, hp=100)
     player = CharacterRecord(character_id="player", name="주인공", location=player_location, hp=100)
     events = [EventRecord(event_id="source-event", occurred_at="서기 900년 1월 1일 자시", event_type="정보 원천")]
@@ -71,6 +71,7 @@ def npc_state(*, schedule=None, opportunity=None, message=None, info=None, npc_l
         events=events,
         travel_routes=[route_record()],
         npc_schedules=[schedule] if schedule else [],
+        quests=[quest] if quest else [],
         opportunities=[opportunity] if opportunity else [],
         npc_messages=[message] if message else [],
         information=[info] if info else [],
@@ -449,7 +450,7 @@ def test_moving_npc_cannot_discover_opportunity():
         }],
     })
     injured = injured.model_copy(update={"npcs": [injured_npc]})
-    with pytest.raises(ValueError, match="incapacitated NPC cannot discover"):
+    with pytest.raises(ValueError, match="incapacitated or fighting NPC cannot discover"):
         record_opportunity_discovery(
             injured,
             opportunity_id="opportunity-1",
@@ -461,7 +462,7 @@ def test_moving_npc_cannot_discover_opportunity():
             event_id="event-discovery-injured",
             occurred_at="서기 900년 1월 1일 자시",
         )
-    with pytest.raises(ValueError, match="incapacitated NPC cannot acquire"):
+    with pytest.raises(ValueError, match="incapacitated or fighting NPC cannot acquire"):
         record_opportunity_acquisition(
             injured,
             opportunity_id="opportunity-1",
@@ -2228,7 +2229,7 @@ def test_direct_quest_schedule_cannot_accept_while_npc_is_traveling():
         execution_id="execution-moving-quest",
         event_id="event-moving-quest",
     )
-    base = npc_state(schedule=schedule, npc_location="place-a")
+    base = npc_state(schedule=schedule, quest=quest, npc_location="place-a")
     travel = NpcTravelRecord(
         travel_id="npc-moving-quest-trip",
         npc_id="npc-a",
@@ -6143,7 +6144,7 @@ def test_pending_npc_information_schedule_waits_while_player_recipient_is_travel
     travel = PlayerTravelRecord(
         travel_id="player-recipient-travel",
         player_id="player",
-        route_ids=["route-player-recipient"],
+        route_ids=["route-ab"],
         origin_location_id="place-a",
         destination_location_id="place-b",
         segments=[TravelSegmentRecord(
