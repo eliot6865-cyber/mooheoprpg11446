@@ -1030,7 +1030,6 @@ try {
       optionCount: document.querySelector("#campaign-save-archive-select")?.options.length || 0,
       buttonDisabled: document.querySelector("#campaign-save-archive-export-button")?.disabled,
       buttonText: document.querySelector("#campaign-save-archive-export-button")?.textContent || "",
-      anchorClicks: window.__archiveExportAnchorClicks || 0
     }));
     throw new Error("Campaign archived-save download did not start: " + JSON.stringify(diagnostics));
   }
