@@ -2189,3 +2189,14 @@ body.game-active .main-content {height:100%;min-height:0;overflow-y:auto;overscr
     min-height:30px; padding:5px 8px; font-size:11px;
   }
 }
+
+
+/* Detail panels (all 28 non-home panels) own vertical scrolling on phone screens. */
+@media (max-width: 760px) {
+  body.game-active #player-data-panel:not(.game-dashboard-panel) {
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+}
