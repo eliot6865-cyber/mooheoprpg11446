@@ -1469,3 +1469,17 @@ body.game-active #player-data-panel[data-scene-index="22"] .readable-item {borde
   body.game-active .panel-scene-back {position:static;order:5;margin-top:3px;}
   body.game-active .panel-scene-content > .game-context-image img {max-height:205px;}
 }
+
+
+/* NPC dialogue: explicit, read-model-backed conversation target */
+body.game-active #gm-ai-bridge .gm-ai-npc-target {
+  display:block;width:100%;min-height:44px;margin:0 0 7px;padding:10px 12px;
+  color:#eee5d4;background:#17212a;border:1px solid rgba(190,160,111,.55);
+  border-radius:9px;font:inherit;
+}
+body.game-active #gm-ai-bridge .gm-ai-npc-target-hint {
+  margin:0 0 12px;color:#aeb9c7;font-size:11px;line-height:1.6;
+}
+body.game-active.npc-dialogue-mode #gm-ai-bridge .gm-ai-npc-target {
+  min-height:48px;background:#101b25;border-color:rgba(203,171,116,.7);
+}
