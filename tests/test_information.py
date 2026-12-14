@@ -338,13 +338,6 @@ def test_pending_information_plan_waits_for_recipient_and_retries_without_duplic
 
 
 @pytest.mark.parametrize(
-    "visibility,mode,recipient_knows,match",
-    [
-        ("공개", "유출", False, "reserved for private"),
-        ("비공개", "정확전달", True, "already knows"),
-    ],
-)
-@pytest.mark.parametrize(
     "mode,visibility",
     [("소문", "공개"), ("왜곡", "공개"), ("유출", "비공개")],
 )
@@ -368,6 +361,13 @@ def test_information_plan_rejects_sender_as_own_recipient(mode, visibility):
         )
 
 
+@pytest.mark.parametrize(
+    "visibility,mode,recipient_knows,match",
+    [
+        ("공개", "유출", False, "reserved for private"),
+        ("비공개", "정확전달", True, "already knows"),
+    ],
+)
 def test_information_plan_rejects_impossible_transmission_at_creation(visibility, mode, recipient_knows, match):
     state = information_state(visibility=visibility)
     if recipient_knows:
