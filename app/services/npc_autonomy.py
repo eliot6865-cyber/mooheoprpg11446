@@ -3217,16 +3217,36 @@ def execute_npc_schedule(
             events_after_execution.append(event)
             event_ids_after_execution.add(event.event_id)
     if schedule.quest_id is not None:
-        events_after_execution = [
-            event.model_copy(update={
+        contribution_category_by_event_type = {
+            "NPC 정보 전달 실행": "intelligence",
+            "기연 발견": "investigation",
+            "NPC 거래 실행": "negotiation",
+        }
+        attributed_events = []
+        for event in events_after_execution:
+            if (
+                event.event_id in original_event_ids
+                or schedule.npc_id not in event.related_entities
+            ):
+                attributed_events.append(event)
+                continue
+            update = {
                 "quest_id": schedule.quest_id,
                 "actor_id": schedule.npc_id,
-            })
-            if event.event_id not in original_event_ids
-            and schedule.npc_id in event.related_entities
-            else event
-            for event in events_after_execution
-        ]
+            }
+            category = contribution_category_by_event_type.get(event.event_type)
+            if category is not None:
+                impact = dict(event.impact) if isinstance(event.impact, dict) else {}
+                units = impact.get("quest_contribution_units")
+                units = dict(units) if isinstance(units, dict) else {}
+                prior = units.get(category, 0)
+                if isinstance(prior, bool) or not isinstance(prior, (int, float, Decimal)):
+                    raise ValueError("invalid existing NPC quest contribution evidence")
+                units[category] = prior + 1
+                impact["quest_contribution_units"] = units
+                update["impact"] = impact
+            attributed_events.append(event.model_copy(update=update))
+        events_after_execution = attributed_events
     updated_state = _replace_state(
         updated_state,
         events=events_after_execution,
