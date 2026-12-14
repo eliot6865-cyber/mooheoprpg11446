@@ -346,8 +346,8 @@ try {
   try {
     await page.waitForFunction(() => Boolean(window.localEngineReady && window.localGameEngine), null, { timeout: 60_000 });
     // The product deliberately asks before resuming a saved character; simulate that player choice.
-    await page.locator("#resume-existing-game").waitFor({ state: "visible", timeout: 60_000 });
-    await page.locator("#resume-existing-game").click();
+    await page.locator("#title-resume-save").waitFor({ state: "visible", timeout: 60_000 });
+    await page.locator("#title-resume-save").click();
     await page.waitForFunction(() => {
       const panel = document.querySelector("#player-data-panel");
       return panel && !panel.hidden && document.querySelectorAll("#panel-navigation .panel-link").length === 29;
@@ -807,8 +807,8 @@ try {
   });
   await page.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => Boolean(window.localEngineReady && window.localGameEngine));
-  await page.locator("#resume-existing-game").waitFor({ state: "visible", timeout: 60_000 });
-  await page.locator("#resume-existing-game").click();
+  await page.locator("#title-resume-save").waitFor({ state: "visible", timeout: 60_000 });
+  await page.locator("#title-resume-save").click();
   await page.waitForFunction(() => {
     const panel = document.querySelector("#player-data-panel");
     return Boolean(window.localEngineError) || (panel && !panel.hidden);
