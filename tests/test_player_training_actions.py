@@ -170,6 +170,55 @@ def test_training_requires_known_talent_and_cannot_run_during_combat():
 
 
 
+def test_training_rejects_player_travel_without_advancing_time():
+    from decimal import Decimal
+    from app.domain.npc_models import PlayerTravelRecord, TravelRouteRecord, TravelSegmentRecord
+
+    session = training_session()
+    state = session.snapshot()
+    segment = TravelSegmentRecord(
+        origin_location_id="yard",
+        destination_location_id="road",
+        distance_li=Decimal("10"),
+        travel_time_shijin=2,
+        travel_mode="육로",
+    )
+    route = TravelRouteRecord(
+        route_id="training-route",
+        origin_location_id="yard",
+        destination_location_id="road",
+        segments=[segment],
+    )
+    travel = PlayerTravelRecord(
+        travel_id="training-trip",
+        player_id="player",
+        route_ids=["training-route"],
+        origin_location_id="yard",
+        destination_location_id="road",
+        segments=[segment],
+        started_at_shijin=0,
+        elapsed_shijin=0,
+        current_location_id="yard",
+        distance_traveled_li=Decimal("0"),
+        speed_multiplier=Decimal("1"),
+        status="이동중",
+    )
+    traveling = GameState.model_validate({
+        **state.model_dump(),
+        "travel_routes": [route.model_dump()],
+        "player_travels": [travel.model_dump()],
+    })
+    session = GameSession(traveling)
+    before = session.snapshot()
+
+    with pytest.raises(ValueError, match="training cannot be performed while traveling"):
+        PlayerTrainingActions(session).train(
+            "core_stat", "STR", elapsed_shijin=1, expected_world_tick=0,
+        )
+
+    assert session.snapshot() == before
+
+
 def test_training_rejects_active_combat_without_advancing_time():
     from app.domain.models import CombatEncounterRecord
 
