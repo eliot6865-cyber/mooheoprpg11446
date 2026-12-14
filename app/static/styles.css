@@ -763,6 +763,8 @@ body { background:radial-gradient(ellipse at 50% -20%,#303a48 0%,#171d27 48%,#10
 #player-data-panel > .preview-card > p { max-width:1100px; color:#c3cbd5; font-size:12px; line-height:1.8; }
 #player-data-panel > .preview-card form { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); align-items:end; gap:12px; }
 #player-data-panel > .preview-card form label { min-width:0; color:#d8c9ad; font-size:12px; }
+#player-opportunity-form label { width:100%; max-width:100%; min-width:0; overflow:hidden; }
+#player-opportunity-form select { box-sizing:border-box; display:block; width:100%; min-width:0; max-width:100%; text-overflow:ellipsis; }
 #player-data-panel > .preview-card form input,
 #player-data-panel > .preview-card form select,
 #player-data-panel > .preview-card form textarea {
