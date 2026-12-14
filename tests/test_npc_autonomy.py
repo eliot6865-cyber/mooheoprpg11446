@@ -39,6 +39,7 @@ from app.services.npc_autonomy import (
     generate_npc_hostility_encounters,
     generate_npc_training_goals,
     create_npc_goal,
+    complete_npc_quests_from_evidence,
     _npc_goal_score,
 )
 
@@ -5273,3 +5274,118 @@ def test_npc_goal_scoring_ignores_unstructured_or_out_of_range_personality_data(
     )
 
     assert _npc_goal_score(goal, 0, npc) == 85
+
+
+def _npc_quest_evidence_state(*, actor_id="npc-a", include_player_participation=False, deadline=None):
+    npc = CharacterRecord(character_id="npc-a", name="NPC A", location="place-a", hp=100)
+    player = CharacterRecord(character_id="player", name="주인공", location="place-a", hp=100)
+    quest = QuestRecord(
+        quest_id="quest-auto",
+        acceptance_mode="협력",
+        objective={
+            "evidence_requirements": [{
+                "event_type": "조사 완료",
+                "related_entity_id": "target-a",
+                "minimum_count": 1,
+            }],
+        },
+        deadline=deadline,
+        status="진행중",
+    )
+    participation = QuestParticipationRecord(
+        quest_id="quest-auto",
+        character_id="npc-a",
+        accepted_at_shijin=0,
+        status="진행중",
+    )
+    participations = [participation]
+    if include_player_participation:
+        participations.append(QuestParticipationRecord(
+            quest_id="quest-auto",
+            character_id="player",
+            accepted_at_shijin=0,
+            status="진행중",
+        ))
+    event = EventRecord(
+        event_id="quest-evidence-event",
+        occurred_at="서기 900년 1월 1일 축시",
+        related_entities=["quest-auto", actor_id, "target-a"],
+        event_type="조사 완료",
+        quest_id="quest-auto",
+        actor_id=actor_id,
+        result="조사 완료",
+        information_visibility="공개",
+        information_confidence="확인",
+    )
+    return GameState(
+        player=player,
+        npcs=[npc],
+        quests=[quest],
+        quest_participations=participations,
+        events=[event],
+        world_tick_shijin=1,
+    )
+
+
+def test_world_clock_auto_completes_npc_quest_from_actor_scoped_evidence():
+    state = _npc_quest_evidence_state()
+    completed = complete_npc_quests_from_evidence(
+        state,
+        current_shijin=1,
+        occurred_at="서기 900년 1월 1일 축시",
+    )
+
+    assert completed.quest_participations[0].status == "완료"
+    assert completed.quests[0].status == "완료"
+    results = [event for event in completed.events if event.event_type == "퀘스트 결과"]
+    assert len(results) == 1
+    assert results[0].quest_id == "quest-auto"
+    assert results[0].actor_id is None
+    assert "npc-a" in results[0].related_entities
+
+    repeated = complete_npc_quests_from_evidence(
+        completed,
+        current_shijin=1,
+        occurred_at="서기 900년 1월 1일 축시",
+    )
+    assert len([event for event in repeated.events if event.event_type == "퀘스트 결과"]) == 1
+
+
+def test_npc_quest_completion_does_not_complete_player_participation():
+    state = _npc_quest_evidence_state(include_player_participation=True)
+    completed = complete_npc_quests_from_evidence(
+        state,
+        current_shijin=1,
+        occurred_at="서기 900년 1월 1일 축시",
+    )
+
+    statuses = {item.character_id: item.status for item in completed.quest_participations}
+    assert statuses == {"npc-a": "완료", "player": "진행중"}
+    assert completed.quests[0].status == "진행중"
+    assert not any(event.event_type == "퀘스트 결과" for event in completed.events)
+
+
+def test_npc_quest_completion_rejects_evidence_from_another_actor():
+    state = _npc_quest_evidence_state(actor_id="player")
+    unchanged = complete_npc_quests_from_evidence(
+        state,
+        current_shijin=1,
+        occurred_at="서기 900년 1월 1일 축시",
+    )
+
+    assert unchanged.quest_participations[0].status == "진행중"
+    assert unchanged.quests[0].status == "진행중"
+    assert unchanged.events == state.events
+
+
+def test_npc_quest_completion_does_not_accept_evidence_at_expired_deadline():
+    state = _npc_quest_evidence_state(deadline=1)
+    unchanged = complete_npc_quests_from_evidence(
+        state,
+        current_shijin=1,
+        occurred_at="서기 900년 1월 1일 축시",
+    )
+
+    assert unchanged.quest_participations[0].status == "진행중"
+    assert unchanged.quests[0].status == "진행중"
+    assert unchanged.events == state.events
