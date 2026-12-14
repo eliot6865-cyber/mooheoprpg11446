@@ -1236,8 +1236,10 @@ def create_npc_goal(
 
 
 def _npc_is_unable_to_act(state: GameState, npc: CharacterRecord) -> bool:
-    """Combatants and characters with known zero HP cannot start autonomous actions."""
+    """Combatants and incapacitated/zero-HP characters cannot act autonomously."""
     if npc.hp is not None and npc.hp <= 0:
+        return True
+    if _npc_has_incapacitating_injury(npc):
         return True
     return any(
         encounter.status == "진행중" and npc.character_id in encounter.participant_ids
