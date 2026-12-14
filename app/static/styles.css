@@ -1532,3 +1532,76 @@ body.game-active.npc-dialogue-mode #gm-ai-bridge .gm-ai-npc-target {
   #player-data-content[data-panel-layout="panel-17"] .readable-fields,
   #player-data-content[data-panel-layout="panel-18"] .readable-fields { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
+
+
+/* Immersive title screen and first-run flow */
+.wuxia-title-screen {
+  position:fixed;inset:0;z-index:1000;display:grid;place-items:center;overflow:hidden;
+  min-height:100dvh;padding:28px 20px;color:#f5ead6;
+  background:radial-gradient(ellipse at 50% 34%,rgba(76,100,104,.3),transparent 48%),
+    linear-gradient(180deg,#0a1118 0%,#111c24 55%,#080e14 100%);
+}
+.wuxia-title-screen[hidden] {display:none!important;}
+.title-screen-landscape {
+  position:absolute;inset:0;opacity:.68;pointer-events:none;
+  background:
+    radial-gradient(circle at 74% 22%,rgba(226,198,148,.72) 0 1px,rgba(226,198,148,.18) 2px,transparent 9%),
+    linear-gradient(160deg,transparent 0 42%,rgba(117,143,144,.12) 42.2% 43%,transparent 43.2%),
+    linear-gradient(145deg,transparent 0 48%,rgba(140,159,151,.18) 48.2% 49%,transparent 49.2%),
+    linear-gradient(180deg,transparent 0 54%,rgba(8,14,20,.25) 54.2%),
+    repeating-linear-gradient(115deg,transparent 0 70px,rgba(210,202,183,.025) 71px 72px,transparent 73px 145px);
+}
+.title-screen-landscape::before,.title-screen-landscape::after {
+  content:"";position:absolute;inset:24% -10% 12%;opacity:.7;
+  background:linear-gradient(135deg,transparent 0 24%,rgba(103,127,126,.16) 24.2% 25%,transparent 25.2% 38%,rgba(153,163,146,.13) 38.2% 39%,transparent 39.2%);
+  clip-path:polygon(0 76%,13% 40%,23% 65%,38% 16%,54% 61%,69% 28%,82% 62%,100% 24%,100% 100%,0 100%);
+}
+.title-screen-landscape::after {inset:40% -5% 0;opacity:.45;transform:scaleX(-1);background:linear-gradient(180deg,rgba(120,153,154,.18),transparent);}
+.title-screen-content {
+  position:relative;width:min(100%,760px);padding:clamp(28px,6vw,64px) 20px;
+  text-align:center;border:1px solid rgba(220,190,139,.28);border-radius:22px;
+  background:linear-gradient(145deg,rgba(18,29,37,.74),rgba(8,15,22,.64));
+  box-shadow:0 30px 90px rgba(0,0,0,.42);backdrop-filter:blur(5px);
+}
+.title-screen-kicker {margin:0 0 20px;color:#c9ad7b;font-size:10px;font-weight:800;letter-spacing:.28em;}
+.title-screen-seal {margin:0 0 12px;color:#d9c49f;font:500 clamp(23px,4vw,34px) "Noto Serif KR",serif;letter-spacing:.32em;}
+.title-screen-content h1 {margin:0;color:#f5e9d2;font:800 clamp(29px,6vw,54px) "Noto Serif KR",serif;letter-spacing:.08em;line-height:1.35;word-break:keep-all;}
+.title-screen-content h1 span {color:#c9a76e;}
+.title-screen-subtitle {margin:17px 0 0;color:#d7bd8e;font:600 15px "Noto Serif KR",serif;letter-spacing:.14em;}
+.title-screen-copy {margin:20px auto 0;max-width:520px;color:#c5d0d2;font:14px/2 "Noto Serif KR",serif;word-break:keep-all;}
+.title-screen-actions {display:grid;gap:11px;width:min(100%,360px);margin:34px auto 0;}
+.title-screen-actions button {min-height:52px;padding:12px 18px;border-radius:9px;font:700 15px "Noto Serif KR",serif;cursor:pointer;}
+.title-primary-action {border:1px solid #e0c18b;background:linear-gradient(135deg,#e5c894,#b88f57);color:#171a1b;box-shadow:0 8px 24px rgba(0,0,0,.24);}
+.title-secondary-action {border:1px solid rgba(210,187,146,.48);background:rgba(13,22,29,.76);color:#e8dcc5;}
+.title-screen-actions button:hover {filter:brightness(1.08);}
+.title-screen-footnote {margin:22px 0 0;color:#82939a;font-size:11px;letter-spacing:.06em;}
+.title-screen-bottom {position:absolute;bottom:18px;left:24px;right:24px;display:flex;justify-content:space-between;color:rgba(205,190,160,.55);font-size:9px;letter-spacing:.18em;}
+.roll-preview-disclosure {width:min(100%,1040px);margin:14px auto 0;border:1px solid rgba(216,181,121,.25);border-radius:12px;background:rgba(16,23,31,.82);}
+.roll-preview-disclosure > summary {padding:15px 18px;color:#e5c994;font-size:13px;font-weight:700;cursor:pointer;}
+.roll-preview-disclosure > .preview-card {margin:0;border:0;background:transparent;}
+body:not(.game-active) .data-pending {max-width:1100px;margin:0 auto;}
+body:not(.game-active) .data-pending > .preview-card {max-width:100%;}
+body:not(.game-active) .entry-hero {display:none;}
+body:not(.game-active) .entry-status {margin-top:0;}
+body:not(.game-active) .entry-footnote {margin-bottom:16px!important;}
+body.game-active .wuxia-title-screen {display:none;}
+body.game-active .panel-heading {margin:8px 0 18px;}
+body.game-active .panel-heading h2 {font-family:"Noto Serif KR",serif;letter-spacing:.03em;}
+body.game-active #player-data-panel {box-shadow:0 16px 42px rgba(0,0,0,.2);}
+body.game-active .game-scene {position:relative;overflow:hidden;border-color:rgba(220,190,139,.48);background:
+  radial-gradient(circle at 80% 18%,rgba(231,207,160,.66) 0 1px,rgba(231,207,160,.15) 2px,transparent 8%),
+  linear-gradient(165deg,rgba(32,55,62,.96),rgba(13,22,30,.98));}
+body.game-active .game-scene::after {content:"";position:absolute;inset:35% -5% -5%;pointer-events:none;opacity:.55;background:linear-gradient(145deg,transparent 0 30%,rgba(130,154,149,.16) 30.2% 31%,transparent 31.2%),linear-gradient(20deg,transparent 0 55%,rgba(194,182,151,.09) 55.2% 56%,transparent 56.2%);}
+body.game-active .game-scene > * {position:relative;z-index:1;}
+body.game-active .game-scene-title {font-family:"Noto Serif KR",serif;font-size:clamp(30px,5vw,48px);letter-spacing:.08em;}
+body.game-active .game-character-card {display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,.8fr);align-items:center;gap:18px;}
+body.game-active .game-resource-grid {grid-template-columns:repeat(2,minmax(0,1fr));}
+body.game-active .game-info-card h4,body.game-active .game-shortcuts h4 {font-family:"Noto Serif KR",serif;color:#f0d6a8;}
+body.game-active .game-shortcut {min-height:44px;}
+@media(max-width:600px){
+ .title-screen-content {padding:30px 18px;border-radius:16px;}
+ .title-screen-copy {font-size:13px;}
+ .title-screen-bottom {left:14px;right:14px;bottom:12px;font-size:8px;}
+ body.game-active .game-character-card {grid-template-columns:1fr;}
+ .title-screen-actions button {min-height:50px;}
+}
