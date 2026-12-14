@@ -3654,6 +3654,95 @@ def run_npc_only_combat_turns(state: GameState, *, current_shijin: int) -> GameS
     return updated
 
 
+def complete_npc_quests_from_evidence(
+    state: GameState,
+    *,
+    current_shijin: int,
+    occurred_at: str,
+) -> GameState:
+    """Complete NPC quest participations only from actor-scoped canonical evidence.
+
+    This pass deliberately excludes player participations. Unsupported objective
+    shapes, missing evidence, expired deadlines, and ambiguous actor provenance
+    remain unchanged for explicit adjudication rather than being guessed.
+    """
+    if (
+        isinstance(current_shijin, bool)
+        or not isinstance(current_shijin, int)
+        or current_shijin != state.world_tick_shijin
+    ):
+        raise ValueError("NPC quest evidence evaluation must use the current world tick")
+
+    npc_ids = {npc.character_id for npc in state.npcs}
+    updated = state
+    for quest in sorted(state.quests, key=lambda item: item.quest_id):
+        if quest.status in {"완료", "실패", "취소"}:
+            continue
+        active_npcs = sorted(
+            (
+                item for item in updated.quest_participations
+                if item.quest_id == quest.quest_id
+                and item.character_id in npc_ids
+                and item.status in {"수락", "진행중"}
+            ),
+            key=lambda item: item.character_id,
+        )
+        for participation in active_npcs:
+            adjudication = evaluate_quest_objective(
+                updated, quest.quest_id, actor_id=participation.character_id,
+            )
+            if adjudication.get("status") != "충족":
+                continue
+            updated = update_quest_participation(
+                updated,
+                quest_id=quest.quest_id,
+                character_id=participation.character_id,
+                status="완료",
+                current_shijin=current_shijin,
+            )
+
+        participants = [
+            item for item in updated.quest_participations
+            if item.quest_id == quest.quest_id
+        ]
+        if (
+            not participants
+            or any(item.status in {"수락", "진행중"} for item in participants)
+            or not any(item.status == "완료" for item in participants)
+        ):
+            continue
+        current_quest = next(
+            item for item in updated.quests if item.quest_id == quest.quest_id
+        )
+        if current_quest.status in {"완료", "실패", "취소"}:
+            continue
+        if not isinstance(occurred_at, str) or not occurred_at.strip():
+            raise ValueError("NPC quest finalization requires a canonical timestamp")
+        completed_ids = sorted(
+            item.character_id for item in participants if item.status == "완료"
+        )
+        digest = hashlib.sha256(
+            f"{quest.quest_id}|{current_shijin}|{','.join(completed_ids)}".encode("utf-8")
+        ).hexdigest()[:24]
+        completion_event = EventRecord(
+            event_id=f"quest-completed:npc:auto:{digest}",
+            occurred_at=occurred_at,
+            cause="NPC 참여자의 정본 목표 증거 충족",
+            related_entities=[quest.quest_id, *completed_ids],
+            event_type="퀘스트 결과",
+            result="완료",
+            quest_id=quest.quest_id,
+        )
+        updated = finalize_quest(
+            updated,
+            quest_id=quest.quest_id,
+            outcome="완료",
+            event=completion_event,
+            current_shijin=current_shijin,
+        )
+    return updated
+
+
 def advance_world_time(
     state: GameState,
     *,
@@ -3729,6 +3818,9 @@ def advance_world_time(
             updated, current_shijin=tick, occurred_at=timestamp,
         )
         updated = run_npc_only_combat_turns(updated, current_shijin=tick)
+        updated = complete_npc_quests_from_evidence(
+            updated, current_shijin=tick, occurred_at=timestamp,
+        )
         # Deadline checks run after scheduled actions at this shijin so a
         # participant has the full final interval to complete their objective.
         from app.services.quests import expire_due_quest_participations
@@ -3753,6 +3845,7 @@ __all__ = [
     "run_npc_only_combat_turns",
     "generate_npc_hostility_encounters",
     "advance_world_time",
+    "complete_npc_quests_from_evidence",
     "create_npc_goal",
     "generate_npc_opportunity_goals",
     "generate_npc_information_goals",
