@@ -11,6 +11,7 @@ from app.domain.calendar import format_world_datetime
 from app.domain.models import EventRecord, GameState
 from app.services.character_development import apply_insight_xp, apply_meridian_dantian_xp
 from app.services.character_progression import apply_core_stat_xp, apply_martial_art_mastery_xp
+from app.services.npc_autonomy import _character_is_unable_to_act
 from app.services.session import GameSession
 
 
@@ -76,7 +77,7 @@ class PlayerTrainingActions:
                 raise ValueError("training cannot be performed during active combat")
             if any(item.status == "이동중" for item in state.player_travels):
                 raise ValueError("training cannot be performed while traveling")
-            if player.hp is not None and player.hp <= 0:
+            if _character_is_unable_to_act(state, player):
                 raise ValueError("an incapacitated player cannot train")
             if player.talent not in _TALENT_BASE_XP:
                 raise ValueError("known talent grade is required to calculate training progress")
