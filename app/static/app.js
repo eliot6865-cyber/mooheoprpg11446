@@ -1540,7 +1540,7 @@
       } else itemImageCache.set(key,photo);
       if (!container.isConnected) return;
       const image=document.createElement("img");
-      image.src=photo.src; image.alt=label; image.loading="lazy"; image.referrerPolicy="no-referrer";
+      image.src=photo.src; image.alt=label; image.loading=photo.bundled ? "eager" : "lazy"; image.referrerPolicy="no-referrer";
       image.onerror=()=>{ container.remove(); itemImageCache.delete(key); try { localStorage.removeItem(key); } catch {} };
       if (photo.bundled) {
         container.replaceChildren(image);
