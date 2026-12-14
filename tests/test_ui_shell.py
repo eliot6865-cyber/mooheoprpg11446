@@ -513,12 +513,10 @@ def test_all_approved_non_dashboard_panels_receive_distinct_immersive_presentati
 def test_npc_dialogue_can_target_only_a_known_nearby_npc_without_changing_engine_rules():
     script = client.get("/static/app.js").text
     stylesheet = client.get("/static/styles.css").text
-    assert 'npcTargetSelect.className = "gm-ai-npc-target"' in script
-    assert 'view.nearby_known_npcs' in script
-    assert '현재 대화 대상으로 지정된 인물은 주변 인물 명부에 확인된 ' in script
-    assert 'player_input: contextualPlayerInput' in script
-    assert 'npcTargetSelect.disabled = false' in script
-    assert 'body.game-active #gm-ai-bridge .gm-ai-npc-target' in stylesheet
+    assert "npcTargetSelect" not in script
+    assert "player_input: playerInput" in script
+    assert "NPC·아이템·무공·목적지는 이름과 의도만 자연스럽게 서술하세요." in script
+    assert "resolveActionReferences" in script
 
 
 def test_approved_panels_have_individual_read_model_layout_hooks():
