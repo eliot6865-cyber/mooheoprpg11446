@@ -114,3 +114,73 @@ test("concurrent player mutations and save writes are serialized", async () => {
   assert.ok(store.active, "The serialized mutations must leave an active save");
   engine.terminate();
 });
+
+
+test("failed manual save export restores the worker to the last persisted save", async () => {
+  const actions = [];
+  class TrackingWorker extends FakeWorker {
+    postMessage(message) {
+      actions.push(message.payload.action);
+      super.postMessage(message);
+    }
+  }
+  class FailingSaveStore extends FakeSaveStore {
+    failNextWrite = false;
+    async write(contents) {
+      if (this.failNextWrite) {
+        this.failNextWrite = false;
+        throw new Error("simulated IndexedDB quota failure");
+      }
+      await super.write(contents);
+    }
+  }
+
+  const store = new FailingSaveStore(null);
+  globalThis.Worker = TrackingWorker;
+  const { LocalGameEngine } = await import("../app/static/local-engine.mjs");
+  const engine = new LocalGameEngine({ saveStore: store });
+  await engine.initialize();
+  actions.length = 0;
+  store.failNextWrite = true;
+
+  await assert.rejects(engine.exportSave(), /Save export was not persisted locally: simulated IndexedDB quota failure/);
+
+  assert.deepEqual(actions, ["export_save", "import_save"]);
+  assert.ok(store.active, "The previously persisted save remains active");
+  engine.terminate();
+});
+
+test("state reads wait until an in-flight mutation has been persisted", async () => {
+  const actions = [];
+  class TrackingWorker extends FakeWorker {
+    postMessage(message) {
+      actions.push(message.payload.action);
+      super.postMessage(message);
+    }
+  }
+  class DelayedSaveStore extends FakeSaveStore {
+    writeStarted = false;
+    async write(contents) {
+      this.writeStarted = true;
+      await new Promise(resolve => setTimeout(resolve, 25));
+      this.active = contents;
+    }
+  }
+
+  const store = new DelayedSaveStore(null);
+  globalThis.Worker = TrackingWorker;
+  const { LocalGameEngine } = await import("../app/static/local-engine.mjs");
+  const engine = new LocalGameEngine({ saveStore: store });
+  await engine.initialize();
+  actions.length = 0;
+
+  const mutation = engine.runAction("record_mutation");
+  while (!store.writeStarted) await new Promise(resolve => setTimeout(resolve, 0));
+  const read = engine.readPlayerView();
+  await new Promise(resolve => setTimeout(resolve, 0));
+
+  assert.equal(actions.includes("read_player_view"), false, "A read must not observe an unpersisted intermediate state");
+  await Promise.all([mutation, read]);
+  assert.equal(actions.at(-1), "read_player_view");
+  engine.terminate();
+});
