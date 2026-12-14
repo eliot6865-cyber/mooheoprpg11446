@@ -1320,6 +1320,7 @@
       button.addEventListener("click", () => getPanelButton(index)?.click());
       shortcuts.append(button);
     }
+    playerDataContent.append(scene);
     const appendWorldCollection = (sectionTitle, kicker, entries, emptyText, panelIndex, getTitle, getDetail) => {
       const section = make("section", "game-world-section", "");
       const heading = make("div", "game-section-heading", "");
@@ -1363,7 +1364,7 @@
       quest => quest.objective || quest.client || quest.title || "의뢰",
       quest => [quest.grade ? "등급 " + quest.grade : "", quest.description, quest.reward_summary].filter(value => typeof value === "string" && value.trim()).join(" · ")
     );
-    playerDataContent.append(scene, hero, statsCard, summary, shortcuts);
+    playerDataContent.append(hero, statsCard, summary, shortcuts);
   }
 
   const fieldLabels = {
