@@ -72,6 +72,18 @@ test("invalid player requests do not silently fall back", async () => {
   assert.equal(client.counts().localCalls, 0);
 });
 
+test("HTTP cloud endpoints are allowed only on loopback for local browser smoke tests", async () => {
+  const localHttp = createClient({ endpoint: "http://127.0.0.1:4173" });
+  const localResult = await localHttp.api.turn(payload);
+  assert.equal(localResult.provider, "cloudflare");
+  assert.equal(localHttp.counts().remoteCalls, 1);
+
+  const remoteHttp = createClient({ endpoint: "http://gm.example.workers.dev" });
+  const remoteResult = await remoteHttp.api.turn(payload);
+  assert.equal(remoteResult.provider, "device");
+  assert.equal(remoteHttp.counts().remoteCalls, 0);
+});
+
 test("local inference is used directly when no cloud endpoint is configured", async () => {
   const client = createClient({ endpoint: "" });
   const result = await client.api.turn(payload);
