@@ -1804,8 +1804,7 @@ def generate_npc_message_goals(state: GameState, *, current_shijin: int) -> Game
     changed = False
     for message in sorted(state.npc_messages, key=lambda item: item.message_id):
         if (
-            message.sent or message.sent_at_shijin < current_shijin
-            or message.message_id in existing_messages
+            message.sent or message.message_id in existing_messages
         ):
             continue
         sender = next((item for item in state.npcs if item.character_id == message.sender_id), None)
