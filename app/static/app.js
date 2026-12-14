@@ -729,7 +729,11 @@
         if (typeof id !== "string" || !id.trim()) return null;
         return { id, names: nameKeys.map(key => item[key]).filter(value => typeof value === "string" && value.trim()) };
       }).filter(Boolean);
-      const npcs = makeEntries(view.nearby_known_npcs, "character_id", ["name", "alias", "display_name"]);
+      const activeEncounters = rows(view.combat_preparation?.active_encounters);
+      const npcs = [
+        ...makeEntries(view.nearby_known_npcs, "character_id", ["name", "alias", "display_name"]),
+        ...makeEntries(activeEncounters.flatMap(encounter => encounter.opponents || []), "character_id", ["name"])
+      ];
       const items = makeEntries(view.inventory?.held, "item_id", ["name", "display_name"]);
       const locations = makeEntries(view.travel_destinations, "location_id", ["location_name", "name", "label", "location_id"]);
       const quests = [
@@ -740,7 +744,7 @@
       const martialArts = makeEntries(view.character_sheet?.martial_arts, "martial_art_id", ["name", "title"]);
       const techniques = rows(view.character_sheet?.martial_arts).flatMap(art => makeEntries(art.techniques, "technique_id", ["name", "title"]));
       const injuries = makeEntries(view.character_sheet?.condition?.injuries, "injury_id", ["name", "body_part"]);
-      const encounters = makeEntries(view.combat_preparation?.active_encounters, "encounter_id", ["current_actor_name", "location_id"]);
+      const encounters = makeEntries(activeEncounters, "encounter_id", ["current_actor_name", "location_id"]);
       const conditions = makeEntries(view.character_sheet?.condition?.status_conditions, "condition_id", ["name", "title"]);
       const normalize = value => String(value || "").normalize("NFKC").toLocaleLowerCase("ko-KR").replace(/[\\s·ㆍ・,，]/g, "").replace(/(에게|한테|으로|에서|을|를|이|가|은|는)$/u, "");
       const resolve = (value, entries, label) => {
