@@ -3220,6 +3220,7 @@ def execute_npc_schedule(
         contribution_category_by_event_type = {
             "NPC 정보 전달 실행": "intelligence",
             "기연 발견": "investigation",
+            "기연 획득": "investigation",
             "NPC 거래 실행": "negotiation",
         }
         attributed_events = []
