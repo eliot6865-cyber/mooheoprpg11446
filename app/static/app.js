@@ -1521,7 +1521,7 @@
     container.textContent = "삽화 확인 중";
     container.classList.add("image-loading");
     try {
-      let photo = itemImageCache.get(key) || bundledItemIllustration(item) || readItemImage(item);
+      let photo = bundledItemIllustration(item) || itemImageCache.get(key) || readItemImage(item);
       if (!photo) {
         const type = String(item?.type || item?.category || item?.item_type || "");
         const queries = [...new Set([
