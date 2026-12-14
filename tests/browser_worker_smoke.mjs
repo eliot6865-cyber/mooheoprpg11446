@@ -331,6 +331,21 @@ try {
   assert.equal(result.status, "passed", result.error || "Browser Worker smoke failed");
   assert.deepEqual(pageErrors, [], "Browser page raised an uncaught error");
 
+  // Mock the approved cloud-first provider so the real UI test verifies
+  // automatic opening narration without depending on a deployed account endpoint.
+  await writeFile(path.resolve("dist/static/gm-ai-config.js"),
+    'window.WUXIA_GM_AI_ENDPOINT = "https://ai.example.test";\\n');
+  await browserContext.route("https://ai.example.test/api/gm/turn", async route => {
+    const payload = JSON.parse(route.request().postData() || "{}");
+    assert.equal(payload.mode, "turn", "Opening narration did not use the existing GM turn contract");
+    assert.match(payload.player_input || "", /첫 GM 서술/, "Opening narration request did not ask the GM to describe the scene");
+    assert.ok(payload.player_visible_state?.dashboard, "Opening narration did not receive the player-visible read model");
+    await route.fulfill({ json: {
+      kind: "dialogue",
+      narration: "해가 기울 무렵, 객잔 앞 주막길에는 길손들의 발걸음이 이어집니다.",
+      continuity_summary: "플레이어가 현재 장면에 막 들어섰다."
+    } });
+  });
   // Open the real game UI in the same browser context after closing the test page.
   await page.close();
   page = await browserContext.newPage();
@@ -381,6 +396,9 @@ try {
   assert.equal(uiRestored.playerName, result.playerName, "Real UI did not restore the local player");
   assert.equal(uiRestored.worldTick, result.worldTick, "Real UI changed the saved world tick during startup");
 
+  await page.locator("#gm-ai-bridge .preview-result").getByText(
+    "해가 기울 무렵, 객잔 앞 주막길에는 길손들의 발걸음이 이어집니다."
+  ).waitFor({ state: "visible", timeout: 10_000 });
   const dashboardView = await page.evaluate(async () => {
     const view = await window.localGameEngine.readPlayerView();
     const content = document.querySelector("#player-data-content");
