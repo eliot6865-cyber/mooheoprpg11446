@@ -525,5 +525,6 @@ def test_approved_panels_have_individual_read_model_layout_hooks():
     script = client.get("/static/app.js").text
     stylesheet = client.get("/static/styles.css").text
     assert 'playerDataContent.dataset.panelLayout = "panel-" + String(currentPanelIndex)' in script
-    for index in range(1, 28):
+    # The save archive (16) and help guide (28) use dedicated, non-read-model layouts.
+    for index in list(range(1, 16)) + list(range(17, 28)):
         assert f'data-panel-layout="panel-{index}"' in stylesheet
