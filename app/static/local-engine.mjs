@@ -88,7 +88,11 @@ export class LocalGameEngine {
   }
 
   enqueueMutation(operation) {
-    const queued = this.mutationQueue.then(operation, operation);
+    const run = () => {
+      if (this.closed) throw new Error("Local game engine is closed");
+      return operation();
+    };
+    const queued = this.mutationQueue.then(run, run);
     this.mutationQueue = queued.catch(() => {});
     return queued;
   }
