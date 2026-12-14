@@ -3,7 +3,7 @@ from decimal import Decimal
 
 import pytest
 
-from app.domain.models import CharacterRecord, GameState, RewardDefinitionRecord
+from app.domain.models import CharacterRecord, CombatEncounterRecord, GameState, InjuryRecord, RewardDefinitionRecord
 from app.domain.npc_models import OpportunityRecord, PlayerTravelRecord, TravelRouteRecord, TravelSegmentRecord
 from app.services.player_opportunity_actions import PlayerOpportunityActions
 from app.services.session import GameSession
@@ -143,4 +143,58 @@ def test_player_cannot_acquire_opportunity_while_traveling():
     before = session.snapshot()
     with pytest.raises(ValueError, match="traveling player cannot acquire"):
         actions.acquire("cache", expected_world_tick=0)
+    assert session.snapshot() == before
+
+
+def _mark_player_unable_to_act(session, *, fighting):
+    state = session.snapshot()
+    if fighting:
+        opponent = state.player.model_copy(update={
+            "character_id": "opponent",
+            "name": "상대",
+        })
+        encounter = CombatEncounterRecord(
+            encounter_id="active-encounter",
+            participant_ids=["player", "opponent"],
+            turn_order=["player", "opponent"],
+            ap_per_round={"player": 2, "opponent": 2},
+            ap_remaining={"player": 2, "opponent": 2},
+            current_actor_id="player",
+            location_id="here",
+            started_at_shijin=0,
+            status="진행중",
+        )
+        updated = {
+            **state.model_dump(),
+            "npcs": [opponent.model_dump()],
+            "combat_encounters": [encounter.model_dump()],
+        }
+    else:
+        injury = InjuryRecord(
+            injury_id="incapacitating-injury",
+            name="행동 불능 부상",
+            severity="중증",
+            incapacitated=True,
+        )
+        player = state.player.model_copy(update={"injuries": [injury]})
+        updated = {**state.model_dump(), "player": player.model_dump()}
+    session.apply(
+        lambda current: GameState.model_validate(updated),
+        expected_world_tick=0,
+    )
+
+
+@pytest.mark.parametrize("action_name", ["discover", "acquire"])
+@pytest.mark.parametrize("fighting", [False, True], ids=["incapacitated", "fighting"])
+def test_player_cannot_discover_or_acquire_opportunity_while_incapacitated_or_fighting(action_name, fighting):
+    session = opportunity_session()
+    actions = PlayerOpportunityActions(session)
+    if action_name == "acquire":
+        actions.discover("cache", expected_world_tick=0)
+    _mark_player_unable_to_act(session, fighting=fighting)
+    before = session.snapshot()
+
+    with pytest.raises(ValueError, match="incapacitated or fighting player cannot"):
+        getattr(actions, action_name)("cache", expected_world_tick=0)
+
     assert session.snapshot() == before
