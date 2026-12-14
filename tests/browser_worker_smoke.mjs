@@ -852,6 +852,21 @@ try {
       return {
         viewportWidth: window.innerWidth,
         documentWidth: document.documentElement.scrollWidth,
+        overflowElements: [...document.querySelectorAll("body *")].map(element => {
+          const rect = element.getBoundingClientRect();
+          const style = getComputedStyle(element);
+          return {
+            tag: element.tagName.toLowerCase(),
+            id: element.id || "",
+            className: typeof element.className === "string" ? element.className : "",
+            left: Math.round(rect.left * 10) / 10,
+            right: Math.round(rect.right * 10) / 10,
+            width: Math.round(rect.width * 10) / 10,
+            position: style.position,
+            whiteSpace: style.whiteSpace
+          };
+        }).filter(element => element.right > window.innerWidth + 1 || element.left < -1)
+          .sort((a, b) => b.right - a.right).slice(0, 20),
         workspaceColumns,
         workspaceDisplay: workspaceStyle.display,
         workspaceFlexDirection: workspaceStyle.flexDirection,
