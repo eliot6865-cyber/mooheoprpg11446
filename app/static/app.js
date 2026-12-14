@@ -2542,7 +2542,7 @@
     try {
       const result = await window.localGameEngine.runAction("accept_quest", { quest_id: questId, expected_world_tick: playerReadModel.dashboard.world_clock.tick });
       playerReadModel = result.player; renderPlayerPanel(currentPanelIndex);
-      questAcceptResult.textContent = "퀘스트 " + questId + " 수락 완료 · 이 기기에 자동 저장"; questAcceptForm.reset();
+      questAcceptResult.textContent = "선택한 의뢰 수락 완료 · 이 기기에 자동 저장"; questAcceptForm.reset();
     } catch (error) { questAcceptResult.textContent = "퀘스트 수락 실패: " + error.message; }
     finally { submit.disabled = false; }
   });
@@ -2554,7 +2554,7 @@
     try {
       const result = await window.localGameEngine.runAction("complete_quest", { quest_id: questId, expected_world_tick: playerReadModel.dashboard.world_clock.tick });
       playerReadModel = result.player; renderPlayerPanel(currentPanelIndex);
-      questCompleteResult.textContent = result.quest_status === "완료" ? "퀘스트 " + questId + " 완료 · 전체 참여자 종결 확인" : "퀘스트 " + questId + " 내 참여 완료 · 다른 참여자의 진행은 유지";
+      questCompleteResult.textContent = result.quest_status === "완료" ? "선택한 의뢰 완료 · 전체 참여자 종결 확인" : "선택한 의뢰의 내 참여 완료 · 다른 참여자의 진행은 유지";
       questCompleteForm.reset();
     } catch (error) { questCompleteResult.textContent = "완료 판정 보류: " + error.message; }
     finally { submit.disabled = false; }
@@ -2567,7 +2567,7 @@
     try {
       await window.localGameEngine.runAction("abandon_quest", { quest_id: questId, expected_world_tick: playerReadModel.dashboard.world_clock.tick });
       playerReadModel = await window.localGameEngine.readPlayerView(); renderPlayerPanel(currentPanelIndex);
-      questAbandonResult.textContent = "퀘스트 " + questId + " 포기 완료 · 선점 상태는 정본 규칙에 따라 해제"; questAbandonForm.reset();
+      questAbandonResult.textContent = "선택한 의뢰 포기 완료 · 선점 상태는 정본 규칙에 따라 해제"; questAbandonForm.reset();
     } catch (error) { questAbandonResult.textContent = "퀘스트 포기 실패: " + error.message; }
     finally { submit.disabled = false; }
   });
