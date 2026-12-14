@@ -1713,3 +1713,129 @@ body.game-active .main-content {height:100%;min-height:0;overflow-y:auto;overscr
   body.game-active .sidebar {position:absolute;inset:76px auto 0 0;width:min(88vw,360px);height:auto;max-height:calc(100% - 76px);z-index:120;overflow-y:auto;box-shadow:16px 0 40px rgba(0,0,0,.42);}
   body.game-active .main-content {width:100%;height:100%;overflow-y:auto;}
 }
+
+
+/* Mobile home is a focused play surface, not a vertically stacked dashboard.
+   Character details remain available through the existing 29-panel navigation. */
+@media (max-width: 900px) {
+  body.game-active.game-dashboard-active #main-content {
+    display:flex;
+    flex-direction:column;
+    height:100%;
+    min-height:0;
+    overflow:hidden;
+    padding:8px 10px max(8px, env(safe-area-inset-bottom));
+    gap:0;
+  }
+  body.game-active.game-dashboard-active .breadcrumb,
+  body.game-active.game-dashboard-active .panel-heading {
+    display:none;
+  }
+  body.game-active.game-dashboard-active #player-data-panel.game-dashboard-panel {
+    display:flex;
+    flex:1 1 auto;
+    flex-direction:column;
+    min-width:0;
+    min-height:0;
+    width:100%;
+    max-width:none;
+    margin:0;
+    padding:0;
+    overflow:hidden;
+    border:0;
+    background:transparent;
+    box-shadow:none;
+  }
+  body.game-active.game-dashboard-active #player-data-panel.game-dashboard-panel > h3,
+  body.game-active.game-dashboard-active #player-data-panel.game-dashboard-panel > p {
+    display:none;
+  }
+  body.game-active.game-dashboard-active #player-data-content.game-dashboard {
+    display:grid;
+    flex:1 1 auto;
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:minmax(128px, 0.34fr) minmax(0, 0.66fr);
+    grid-template-areas:"scene" "gm";
+    align-content:stretch;
+    align-items:stretch;
+    gap:8px;
+    min-width:0;
+    min-height:0;
+    width:100%;
+    overflow:hidden;
+  }
+  body.game-active.game-dashboard-active #player-data-content.game-dashboard > .game-character-card,
+  body.game-active.game-dashboard-active #player-data-content.game-dashboard > .game-ability-card,
+  body.game-active.game-dashboard-active #player-data-content.game-dashboard > .game-summary-grid {
+    display:none;
+  }
+  body.game-active.game-dashboard-active #player-data-content.game-dashboard > .game-scene {
+    min-height:0;
+    max-height:100%;
+    height:100%;
+    margin:0;
+    padding:12px 14px;
+    overflow:hidden;
+  }
+  body.game-active.game-dashboard-active .game-scene-topline {margin-bottom:12px;}
+  body.game-active.game-dashboard-active .game-scene-title {font-size:clamp(22px,6vw,29px);}
+  body.game-active.game-dashboard-active .game-scene-copy {margin-top:9px;font-size:12px;line-height:1.55;}
+  body.game-active.game-dashboard-active #player-data-content.game-dashboard > #gm-ai-bridge {
+    display:flex;
+    flex:1 1 auto;
+    flex-direction:column;
+    min-width:0;
+    min-height:0;
+    height:100%;
+    max-height:100%;
+    margin:0;
+    padding:10px;
+    overflow:hidden;
+  }
+  body.game-active.game-dashboard-active #gm-ai-bridge > h3,
+  body.game-active.game-dashboard-active #gm-ai-bridge .npc-dialogue-back,
+  body.game-active.game-dashboard-active #gm-ai-bridge .npc-dialogue-intro {
+    display:none;
+  }
+  body.game-active.game-dashboard-active #gm-ai-bridge .gm-ai-chat {
+    display:flex;
+    flex:1 1 auto;
+    flex-direction:column;
+    gap:7px;
+    min-height:0;
+    overflow:hidden;
+  }
+  body.game-active.game-dashboard-active #gm-ai-bridge .gm-ai-chat h4 {flex:0 0 auto;margin:0;}
+  body.game-active.game-dashboard-active #gm-ai-bridge .gm-ai-npc-target-hint {display:none;}
+  body.game-active.game-dashboard-active #gm-ai-bridge .gm-ai-chat .preview-result {
+    flex:1 1 auto;
+    min-height:64px;
+    max-height:none;
+    margin:0;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+  }
+  body.game-active.game-dashboard-active #gm-ai-bridge .gm-ai-chat textarea {
+    flex:0 0 auto;
+    min-height:64px;
+    max-height:88px;
+    resize:none;
+  }
+  body.game-active.game-dashboard-active #gm-ai-bridge .gm-ai-chat .preview-actions {
+    flex:0 0 auto;
+    display:flex;
+    flex-wrap:wrap;
+    gap:7px;
+  }
+  body.game-active.game-dashboard-active #gm-ai-bridge .gm-ai-chat .preview-submit {
+    min-height:40px;
+    width:auto;
+    padding:8px 12px;
+  }
+  body.game-active.game-dashboard-active #gm-ai-bridge .gm-ai-status {
+    flex:0 0 auto;
+    margin:0;
+    font-size:10px;
+    line-height:1.4;
+  }
+}
