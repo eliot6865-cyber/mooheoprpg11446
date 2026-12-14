@@ -296,12 +296,16 @@
   function populateCombatOptions() {
     const preparation = playerReadModel?.combat_preparation || {};
     const encounters = preparation.active_encounters || [];
-    const encounterLabel = item => "진행 중 전투 · " + (item.round_number || 1) + "회차" +
+    const encounterLabel = item => (item.location_id ? "현재 장소의 전투" : "진행 중 전투") +
+      " · " + (item.round_number || 1) + "회차" +
       (item.current_actor_name ? " · 현재 행동자 " + item.current_actor_name : "");
+    const encounterSelect = document.getElementById("combat-active-encounter");
+    fillNamedSelect(encounterSelect, encounters, item => item.encounter_id, encounterLabel, "진행 중인 전투 없음");
+    const selectedEncounter = encounters.find(item => item.encounter_id === encounterSelect?.value) || encounters[0];
     document.querySelectorAll("#combat-controls input[name='encounter_id']").forEach(input => {
-      input.value = encounters[0]?.encounter_id || "";
+      input.value = selectedEncounter?.encounter_id || "";
     });
-    const opponents = encounters.flatMap(item => item.opponents || []);
+    const opponents = selectedEncounter?.opponents || [];
     const targets = [...new Map(opponents.map(person => [person.character_id, person])).values()];
     fillNamedSelect(document.getElementById("combat-attack-target"), targets,
       item => item.character_id, item => item.name + (item.side ? " · " + item.side : ""),
@@ -376,6 +380,7 @@
   document.getElementById("training-target")?.addEventListener("change", populateTrainingOptions);
   document.querySelectorAll("#combat-controls .combat-martial-art").forEach(select =>
     select.addEventListener("change", () => populateCombatOptions()));
+  document.getElementById("combat-active-encounter")?.addEventListener("change", populateCombatOptions);
 
   function populateInformationShareOptions() {
     const select = document.getElementById("information-share-source");
@@ -2612,11 +2617,11 @@
     event.preventDefault(); if (!playerReadModel || !trainingForm.reportValidity()) return;
     const values = Object.fromEntries(new FormData(trainingForm).entries());
     const payload = { ...values, elapsed_shijin: Number(values.elapsed_shijin), expected_world_tick: playerReadModel.dashboard.world_clock.tick };
+    const resultNode = document.getElementById("training-action-result");
     if (values.training_type !== "technique") delete payload.technique_id;
     if (values.training_type === "technique" && !payload.technique_id) { resultNode.textContent = "수련할 초식을 선택하세요."; return; }
     if (!payload.technique_id) delete payload.technique_id;
-    const submit = trainingForm.querySelector("button[type='submit']");
-    const resultNode = document.getElementById("training-action-result"); submit.disabled = true;
+    const submit = trainingForm.querySelector("button[type='submit']"); submit.disabled = true;
     try {
       const result = await window.localGameEngine.runAction("train", payload);
       playerReadModel = result.player; resultNode.textContent = result.elapsed_shijin + "시진 수련을 마쳤습니다. XP와 판정 기록은 수련 사건에서 확인하세요.";
