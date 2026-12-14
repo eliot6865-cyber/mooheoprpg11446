@@ -40,7 +40,10 @@
   };
   showResumeIfAvailable();
   if (existing) new MutationObserver(showResumeIfAvailable).observe(existing,{attributes:true,attributeFilter:["hidden"]});
-  window.localEngineReady?.then(initialized => {
+  const engineReady = window.localEngineReady || new Promise(resolve => {
+    document.addEventListener("local-engine-ready", () => resolve(window.localEngineReady), { once:true });
+  });
+  engineReady.then(initialized => {
     enter.disabled = false;
     if (initialized?.snapshot?.player) {
       resume.hidden = false;
