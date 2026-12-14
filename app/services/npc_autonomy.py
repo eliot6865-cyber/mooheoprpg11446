@@ -3916,9 +3916,12 @@ def advance_world_time(
         updated = plan_npc_goal_schedules(updated, current_shijin=updated.world_tick_shijin)
         updated = advance_character_ages(updated, current_shijin=tick, occurred_at=timestamp)
         preconditions = world_preconditions_by_tick.get(tick, {})
+        npc_by_id = {npc.character_id: npc for npc in updated.npcs}
         needs_timestamp = any(
             item.status == "pending"
             and item.due_at_shijin <= tick
+            and item.npc_id in npc_by_id
+            and not _npc_is_unable_to_act(updated, npc_by_id[item.npc_id])
             and _schedule_precondition_is_met(updated, item, preconditions)
             for item in updated.npc_schedules
         )
