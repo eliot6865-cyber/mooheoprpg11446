@@ -473,17 +473,23 @@
     status.textContent = "현재 저장 상태: 자동 저장 사용 · 외부 검증 상태: 미검증";
     const exportButton = document.createElement("button");
     exportButton.type = "button"; exportButton.className = "preview-submit"; exportButton.textContent = "세이브 파일 내보내기";
-    exportButton.addEventListener("click", async () => {
-      exportButton.disabled = true; status.textContent = "세이브 파일을 구성하고 있습니다...";
-      try {
-        const contents = await window.localGameEngine.exportSave();
-        const blob = new Blob([contents], { type: "application/json" });
-        const url = URL.createObjectURL(blob);
-        const anchor = document.createElement("a"); anchor.href = url; anchor.download = "wuxia-rpg-save.json";
-        document.body.append(anchor); anchor.click(); anchor.remove(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-        status.textContent = "세이브 파일을 내보냈습니다. 파일의 검증 상태는 미검증이며, 체크섬은 손상 여부 확인용입니다.";
-      } catch (error) { status.textContent = "내보내기 실패: " + error.message; }
-      finally { exportButton.disabled = false; }
+    let activeSaveExportUrl = null;
+    try {
+      const contents = await window.localGameEngine.exportSave();
+      activeSaveExportUrl = URL.createObjectURL(new Blob([contents], { type: "application/json" }));
+    } catch (error) {
+      status.textContent = "세이브 파일 준비 실패: " + error.message;
+    }
+    exportButton.addEventListener("click", () => {
+      if (!activeSaveExportUrl) {
+        status.textContent = "세이브 파일을 준비하지 못했습니다. 저장 UI를 다시 열어 주세요.";
+        return;
+      }
+      const anchor = document.createElement("a");
+      anchor.href = activeSaveExportUrl;
+      anchor.download = "wuxia-rpg-save.json";
+      document.body.append(anchor); anchor.click(); anchor.remove();
+      status.textContent = "세이브 파일을 내보냈습니다. 파일의 검증 상태는 미검증이며, 체크섬은 손상 여부 확인용입니다.";
     });
     const importInput = document.createElement("input"); importInput.type = "file"; importInput.accept = "application/json,.json"; importInput.hidden = true;
     const importButton = document.createElement("button"); importButton.type = "button"; importButton.className = "preview-submit"; importButton.textContent = "세이브 파일 가져오기";
@@ -522,8 +528,10 @@
     archiveExportButton.textContent = "보관본 원본 내보내기";
     const archiveStatus = document.createElement("p");
     archiveStatus.className = "pending-footnote";
+    const archiveDataByKey = new Map();
     async function refreshArchiveOptions() {
       archiveSelect.replaceChildren();
+      archiveDataByKey.clear();
       const archives = await window.localGameEngine.saveStore.listArchives();
       if (!archives.length) {
         const option = document.createElement("option");
@@ -536,35 +544,33 @@
         return;
       }
       archiveSelect.disabled = false;
-      archiveExportButton.disabled = false;
       for (const archive of archives) {
+        const contents = await window.localGameEngine.saveStore.readArchive(archive.key);
+        if (typeof contents === "string" && contents) archiveDataByKey.set(archive.key, { contents, archive });
         const option = document.createElement("option");
         option.value = archive.key;
         const archivedAt = archive.archived_at ? new Date(archive.archived_at).toLocaleString("ko-KR") : "날짜 정보 없음";
         option.textContent = archivedAt + " · " + archive.size.toLocaleString("ko-KR") + "자";
         archiveSelect.append(option);
       }
+      archiveExportButton.disabled = !archiveDataByKey.has(archiveSelect.value);
       archiveStatus.textContent = archives.length + "개의 원본 보관본이 있습니다. 원본은 수정하지 않습니다.";
     }
-    archiveExportButton.addEventListener("click", async () => {
-      const key = archiveSelect.value;
-      if (!key) return;
-      archiveExportButton.disabled = true;
-      try {
-        const contents = await window.localGameEngine.saveStore.readArchive(key);
-        if (typeof contents !== "string" || !contents) throw new Error("선택한 보관본을 찾을 수 없습니다.");
-        const archive = (await window.localGameEngine.saveStore.listArchives()).find(item => item.key === key);
-        const stamp = (archive?.archived_at || "backup").replace(/[:.]/g, "-");
-        const blob = new Blob([contents], { type: "application/json" });
-        const url = URL.createObjectURL(blob);
-        const anchor = document.createElement("a");
-        anchor.href = url;
-        anchor.download = "wuxia-rpg-archived-save-" + stamp + ".json";
-        document.body.append(anchor); anchor.click(); anchor.remove(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-        archiveStatus.textContent = "보관된 세이브 원본을 그대로 내보냈습니다. 현재 정본과 호환되는지는 별도 검토가 필요합니다.";
-      } catch (error) {
-        archiveStatus.textContent = "보관본 내보내기 실패: " + error.message;
-      } finally { archiveExportButton.disabled = false; }
+    archiveSelect.addEventListener("change", () => {
+      archiveExportButton.disabled = !archiveDataByKey.has(archiveSelect.value);
+    });
+    archiveExportButton.addEventListener("click", () => {
+      const selected = archiveDataByKey.get(archiveSelect.value);
+      if (!selected) return;
+      const stamp = (selected.archive.archived_at || "backup").replace(/[:.]/g, "-");
+      const blob = new Blob([selected.contents], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "wuxia-rpg-archived-save-" + stamp + ".json";
+      document.body.append(anchor); anchor.click(); anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      archiveStatus.textContent = "보관된 세이브 원본을 그대로 내보냈습니다. 현재 정본과 호환되는지는 별도 검토가 필요합니다.";
     });
     try { await refreshArchiveOptions(); }
     catch (error) { archiveStatus.textContent = "보관 목록을 불러오지 못했습니다: " + error.message; }
@@ -1334,11 +1340,11 @@
       (Array.isArray(entries) ? entries : []).filter(entry => entry && typeof entry === "object" && !Array.isArray(entry)).slice(0, 4).forEach(entry => {
         const card = make("article", "game-world-card", "");
         const rawTitle = getTitle(entry);
-        const title = typeof rawTitle === "string" || typeof rawTitle === "number" ? rawTitle : sectionTitle;
+        const title = displayGameValue(typeof rawTitle === "string" || typeof rawTitle === "number" ? rawTitle : sectionTitle);
         card.append(make("strong", "game-world-card-title", title));
         const rawDetail = getDetail(entry);
-        const detail = typeof rawDetail === "string" || typeof rawDetail === "number" ? String(rawDetail) : "";
-        if (detail) card.append(make("p", "game-world-card-detail", detail));
+        const detail = typeof rawDetail === "string" || typeof rawDetail === "number" ? displayGameValue(String(rawDetail)) : "";
+        if (detail && detail !== title) card.append(make("p", "game-world-card-detail", detail));
         const open = make("button", "game-world-card-action", "기록 살펴보기");
         open.type = "button";
         open.addEventListener("click", () => getPanelButton(panelIndex)?.click());
@@ -1438,10 +1444,10 @@
             .filter(([k,v]) => !["name","title","label","display_name","id","uuid","item_id","owner_id","holder_id","created_at","updated_at","source","source_ref","source_path","provenance","created_by","schema_version"].includes(k)
               && !/(^|_)(id|uuid)$/.test(k)
               && !/^(granted_item_ids|record_id|source_id|schema_version|created_by)$/i.test(k)
-              && !(typeof v === "string" && /^(docs|app|tests|scripts)\//i.test(v)))
-            .forEach(([k,v])=>card.append(renderReadableValue(v,k,depth+1)));
+              && !(typeof v === "string" && ["docs/","app/","tests/","scripts/"].some(prefix => v.startsWith(prefix)))
+              && !(typeof v === "string" && candidate && displayGameValue(v) === displayGameValue(candidate))).forEach(([k,v])=>card.append(renderReadableValue(v,k,depth+1)));
         } else {
-          const p=document.createElement("p"); p.className="readable-value"; p.textContent=String(item); card.append(p);
+          const p=document.createElement("p"); p.className="readable-value"; p.textContent=displayGameValue(item); card.append(p);
         }
         list.append(card);
       });
@@ -1457,7 +1463,7 @@
         if (/(^|_)(id|uuid)$/.test(childKey)) field.classList.add("readable-id-field");
         const label=document.createElement("span");label.className="readable-label";label.textContent=humanizeField(childKey);field.append(label);
         if(childValue && typeof childValue==="object") field.append(renderReadableValue(childValue,childKey,depth+1));
-        else {const val=document.createElement("strong");val.className="readable-value";val.textContent=typeof childValue==="boolean"?(childValue?"예":"아니오"):String(childValue ?? "—");field.append(val);}
+        else {const val=document.createElement("strong");val.className="readable-value";val.textContent=typeof childValue==="boolean"?(childValue?"예":"아니오"):displayGameValue(childValue ?? "—");field.append(val);}
         grid.append(field);
       }
       wrap.append(grid); return wrap;
@@ -1507,12 +1513,21 @@
     else if (width < 400 || height < 400) score -= 40;
     return score;
   }
+  function bundledItemIllustration(item) {
+    const name = String(item?.name || item?.title || item?.display_name || item?.item_name || "");
+    if (!/목봉/.test(name)) return null;
+    const stylesheet = document.querySelector('link[rel="stylesheet"][href*="styles.css"]');
+    const base = stylesheet?.href || document.baseURI;
+    return { src: new URL("assets/items/low-grade-wooden-staff.webp", base).href, bundled: true, title: "목봉 삽화" };
+  }
   async function attachItemImage(container, item) {
     const identity = String(item?.item_id || item?.id || item?.uuid || item?.name || item?.title || "");
     const key = itemImagePrefix + encodeURIComponent(identity);
     const label = String(item?.name || item?.title || item?.display_name || "무협 물품");
+    container.textContent = "삽화 확인 중";
+    container.classList.add("image-loading");
     try {
-      let photo = itemImageCache.get(key) || readItemImage(item);
+      let photo = bundledItemIllustration(item) || itemImageCache.get(key) || readItemImage(item);
       if (!photo) {
         const type = String(item?.type || item?.category || item?.item_type || "");
         const queries = [...new Set([
@@ -1531,14 +1546,21 @@
       } else itemImageCache.set(key,photo);
       if (!container.isConnected) return;
       const image=document.createElement("img");
-      image.src=photo.src; image.alt=label; image.loading="lazy"; image.referrerPolicy="no-referrer";
+      image.src=photo.src; image.alt=label; image.loading=photo.bundled ? "eager" : "lazy"; image.referrerPolicy="no-referrer";
       image.onerror=()=>{ container.remove(); itemImageCache.delete(key); try { localStorage.removeItem(key); } catch {} };
-      const credit=document.createElement("a");
-      credit.href=photo.page; credit.target="_blank"; credit.rel="noopener noreferrer";
-      credit.textContent="그림 출처 · "+(photo.artist||"작가 정보")+(photo.provider?" · "+photo.provider:"")+(photo.title?" · "+photo.title:"");
-      const caption=document.createElement("small");caption.className="image-credit";
-      caption.append(credit);appendLicenseCredit(caption,photo);
-      container.replaceChildren(image,caption);
+      if (photo.bundled) {
+        container.replaceChildren(image);
+        container.classList.remove("image-loading");
+        container.classList.add("bundled-item-art");
+      } else {
+        const credit=document.createElement("a");
+        credit.href=photo.page; credit.target="_blank"; credit.rel="noopener noreferrer";
+        credit.textContent="그림 출처 · "+(photo.artist||"작가 정보")+(photo.provider?" · "+photo.provider:"")+(photo.title?" · "+photo.title:"");
+        const caption=document.createElement("small");caption.className="image-credit";
+        caption.append(credit);appendLicenseCredit(caption,photo);
+        container.replaceChildren(image,caption);
+        container.classList.remove("image-loading");
+      }
     } catch {
       // Do not substitute a decorative placeholder or an unrelated object image.
       if (container.isConnected) container.remove();
@@ -1820,6 +1842,10 @@
 
   function displayGameValue(value) {
     if (typeof value !== "string") return String(value);
+    value = value
+      .replace(/\s*\(\s*(?:의뢰|퀘스트|물품|인물)?\s*ID\s*:\s*[0-9a-f]{8}-[0-9a-f-]{27,}\s*\)/gi, "")
+      .replace(/\s*(?:의뢰|퀘스트|물품|인물)?\s*ID\s*:\s*[0-9a-f]{8}-[0-9a-f-]{27,}/gi, "")
+      .replace(/\s{2,}/g, " ").trim();
     const labels = {
       campaign_initialization: "캐릭터 생성 및 시작 물품 지급",
       system_created: "시스템 생성",
@@ -1990,7 +2016,7 @@
     populateCombatOptions();
     populateTrainingOptions();
     familyCreateControls.hidden = index !== 27;
-    combatControls.hidden = index !== 11;
+    combatControls.hidden = index !== 22;
     trainingControls.hidden = index !== 17 && index !== 3;
     playerDeathControls.hidden = true;
     helpPanelControls.hidden = index !== 28;
@@ -2526,7 +2552,7 @@
     try {
       const result = await window.localGameEngine.runAction("accept_quest", { quest_id: questId, expected_world_tick: playerReadModel.dashboard.world_clock.tick });
       playerReadModel = result.player; renderPlayerPanel(currentPanelIndex);
-      questAcceptResult.textContent = "퀘스트 " + questId + " 수락 완료 · 이 기기에 자동 저장"; questAcceptForm.reset();
+      questAcceptResult.textContent = "선택한 의뢰 수락 완료 · 이 기기에 자동 저장"; questAcceptForm.reset();
     } catch (error) { questAcceptResult.textContent = "퀘스트 수락 실패: " + error.message; }
     finally { submit.disabled = false; }
   });
@@ -2538,7 +2564,7 @@
     try {
       const result = await window.localGameEngine.runAction("complete_quest", { quest_id: questId, expected_world_tick: playerReadModel.dashboard.world_clock.tick });
       playerReadModel = result.player; renderPlayerPanel(currentPanelIndex);
-      questCompleteResult.textContent = result.quest_status === "완료" ? "퀘스트 " + questId + " 완료 · 전체 참여자 종결 확인" : "퀘스트 " + questId + " 내 참여 완료 · 다른 참여자의 진행은 유지";
+      questCompleteResult.textContent = result.quest_status === "완료" ? "선택한 의뢰 완료 · 전체 참여자 종결 확인" : "선택한 의뢰의 내 참여 완료 · 다른 참여자의 진행은 유지";
       questCompleteForm.reset();
     } catch (error) { questCompleteResult.textContent = "완료 판정 보류: " + error.message; }
     finally { submit.disabled = false; }
@@ -2551,7 +2577,7 @@
     try {
       await window.localGameEngine.runAction("abandon_quest", { quest_id: questId, expected_world_tick: playerReadModel.dashboard.world_clock.tick });
       playerReadModel = await window.localGameEngine.readPlayerView(); renderPlayerPanel(currentPanelIndex);
-      questAbandonResult.textContent = "퀘스트 " + questId + " 포기 완료 · 선점 상태는 정본 규칙에 따라 해제"; questAbandonForm.reset();
+      questAbandonResult.textContent = "선택한 의뢰 포기 완료 · 선점 상태는 정본 규칙에 따라 해제"; questAbandonForm.reset();
     } catch (error) { questAbandonResult.textContent = "퀘스트 포기 실패: " + error.message; }
     finally { submit.disabled = false; }
   });
@@ -2796,6 +2822,15 @@
       number.textContent = `PANEL ${String(index + 1).padStart(2, "0")} / ${panels.length}`;
       if (playerReadModel || index === 16 || index === 28) renderPlayerPanel(index);
       else playerDataPanel.hidden = true;
+      // Selecting a panel on a narrow screen must dismiss the fixed navigation drawer.
+      // Otherwise the drawer continues to cover the selected panel and intercepts clicks.
+      if (window.matchMedia("(max-width: 760px)").matches && gameSidebar && workspace && menuToggle) {
+        gameSidebar.hidden = true;
+        workspace.classList.add("menu-collapsed");
+        menuToggle.setAttribute("aria-expanded", "false");
+        menuToggle.setAttribute("aria-label", "게임 메뉴 열기");
+        menuToggle.textContent = "☰ 메뉴 열기";
+      }
     });
     section.append(button);
   });

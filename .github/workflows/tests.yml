@@ -7,6 +7,7 @@ on:
       - rebuild/canonical-specs-and-foundation
       - feat/immersive-gameplay-ui
       - feat/redesigned-wuxia-entry-and-gameplay
+      - fix/mobile-ui-and-readable-game-data
 
 permissions:
   contents: read
