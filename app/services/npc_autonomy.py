@@ -1181,6 +1181,11 @@ def _schedule_precondition_is_met(
         route = next((item for item in state.travel_routes if item.route_id == message.route_id), None)
         if route is None or _location_id(npc.location) != route.origin_location_id:
             return False
+        if any(
+            travel.npc_id == npc.character_id and travel.status == "이동중"
+            for travel in state.npc_travels
+        ):
+            return False
         known = {info.information_id: info for info in state.information}
         return all(
             info_id in known and npc.character_id in known[info_id].known_by
@@ -3219,6 +3224,11 @@ def execute_npc_schedule(
         if route is None or recipient is None:
             raise ValueError("scheduled message route or recipient is missing")
         if _location_id(npc.location) != route.origin_location_id:
+            return state
+        if any(
+            travel.npc_id == npc.character_id and travel.status == "이동중"
+            for travel in state.npc_travels
+        ):
             return state
         # The recipient need not be waiting at the destination when the message
         # is sent. Delivery is physical and remains pending until arrival and
