@@ -859,6 +859,7 @@ try {
     [18, ["#currency-gift-controls"]],
     [19, ["#player-travel-controls"]],
     [21, ["#player-recovery-controls"]],
+    [22, ["#combat-controls"]],
     [25, ["#player-opportunity-controls"]],
     [26, ["#information-share-controls"]],
     [27, ["#family-create-controls"]],
