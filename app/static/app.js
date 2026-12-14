@@ -196,15 +196,21 @@
   };
   function populateKnownNpcOptions() {
     const candidates = Array.isArray(playerReadModel?.nearby_known_npcs) ? playerReadModel.nearby_known_npcs : [];
-    for (const id of ["currency-gift-recipient", "inventory-transfer-recipient", "information-share-recipient"]) {
+    const selectors = [
+      "currency-gift-recipient", "inventory-transfer-recipient", "information-share-recipient",
+      "combat-start-target", "combat-attack-target", "combat-start-opponents"
+    ];
+    for (const id of selectors) {
       const select = document.getElementById(id);
       if (!select) continue;
-      const previous = select.value;
+      const previous = select.multiple ? [...select.selectedOptions].map(option => option.value) : [select.value];
       select.replaceChildren();
-      const placeholder = document.createElement("option");
-      placeholder.value = "";
-      placeholder.textContent = candidates.length ? "주변 인물 선택" : "현재 위치에서 선택 가능한 인물 없음";
-      select.append(placeholder);
+      if (!select.multiple) {
+        const placeholder = document.createElement("option");
+        placeholder.value = "";
+        placeholder.textContent = candidates.length ? "주변 인물 선택" : "현재 위치에서 선택 가능한 인물 없음";
+        select.append(placeholder);
+      }
       for (const person of candidates) {
         const value = person.character_id || person.npc_id || person.person_id;
         const name = person.name || person.person_name || person.display_name;
@@ -212,9 +218,10 @@
         const option = document.createElement("option");
         option.value = value;
         option.textContent = name + (person.alias ? " · " + person.alias : "");
+        option.selected = previous.includes(value);
         select.append(option);
       }
-      if ([...select.options].some(option => option.value === previous)) select.value = previous;
+      if (!select.multiple && previous[0] && [...select.options].some(option => option.value === previous[0])) select.value = previous[0];
       select.disabled = candidates.length === 0;
     }
   }
@@ -2422,7 +2429,7 @@
       const values = Object.fromEntries(new FormData(form).entries());
       const payload = { ...values, expected_world_tick: playerReadModel.dashboard.world_clock.tick };
       if (formId === "combat-start-form") {
-        const opponentIds = String(values.opponent_ids || "").split(",").map(value => value.trim()).filter(Boolean);
+        const opponentIds = [...document.getElementById("combat-start-opponents").selectedOptions].map(option => option.value);
         if (opponentIds.length) payload.opponent_ids = opponentIds; else delete payload.opponent_ids;
       }
       if (formId === "combat-response-form") {
