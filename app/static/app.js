@@ -2010,7 +2010,7 @@
     populateCombatOptions();
     populateTrainingOptions();
     familyCreateControls.hidden = index !== 27;
-    combatControls.hidden = index !== 11;
+    combatControls.hidden = index !== 22;
     trainingControls.hidden = index !== 17 && index !== 3;
     playerDeathControls.hidden = true;
     helpPanelControls.hidden = index !== 28;
