@@ -668,7 +668,19 @@ def test_information_plan_rejects_incapacitated_npc_sender():
     })
 
     with pytest.raises(ValueError, match="incapacitated or fighting"):
-        create_information_transmission_plan(state)
+        create_information_transmission_plan(
+            state,
+            plan_id="plan-incapacitated-sender",
+            transmission_id="trans-incapacitated-sender",
+            sender_id="npc-a",
+            recipient_id="player",
+            source_information_id=state.information[0].information_id,
+            mode="정확전달",
+            plan_event_id="event-plan-incapacitated-sender",
+            transmission_event_id="event-send-incapacitated-sender",
+            occurred_at="서기 900년 1월 1일 자시",
+            current_shijin=state.world_tick_shijin,
+        )
 
 
 def test_direct_information_transmission_rejects_player_sender_while_traveling():
