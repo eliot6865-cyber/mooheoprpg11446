@@ -37,8 +37,8 @@ def main() -> None:
     shutil.copytree(SOURCE, STATIC_OUTPUT)
 
     index = (SOURCE / "index.html").read_text(encoding="utf-8")
-    for asset in ("styles.css", "local-bootstrap.mjs", "gm-ai-config.js", "gm-ai-local.js", "gm-ai-client.js", "app.js", "character-setup.js"):
-        cache_version = "?v=20261214image2" if asset in {"local-bootstrap.mjs", "gm-ai-config.js", "gm-ai-local.js", "gm-ai-client.js", "styles.css", "app.js", "character-setup.js"} else ""
+    for asset in ("styles.css", "local-bootstrap.mjs", "gm-ai-config.js", "gm-ai-local.js", "gm-ai-client.js", "app.js", "character-setup.js", "wuxia-ui-shell.js"):
+        cache_version = "?v=20261214image2" if asset in {"local-bootstrap.mjs", "gm-ai-config.js", "gm-ai-local.js", "gm-ai-client.js", "styles.css", "app.js", "character-setup.js", "wuxia-ui-shell.js"} else ""
         index = replace_required(
             index,
             f'="/static/{asset}"',
