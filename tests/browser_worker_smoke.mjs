@@ -678,8 +678,8 @@ try {
   });
   await subpathPage.goto(`${baseUrl}/mooheoprpg11446/`, { waitUntil: "domcontentloaded" });
   await subpathPage.waitForFunction(() => Boolean(window.localEngineReady && window.localGameEngine));
-  await subpathPage.locator("#resume-existing-game").waitFor({ state: "visible", timeout: 60_000 });
-  await subpathPage.locator("#resume-existing-game").click();
+  await subpathPage.locator("#title-resume-save").waitFor({ state: "visible", timeout: 60_000 });
+  await subpathPage.locator("#title-resume-save").click();
   await subpathPage.waitForFunction(() => {
     const panel = document.querySelector("#player-data-panel");
     return panel && !panel.hidden;
