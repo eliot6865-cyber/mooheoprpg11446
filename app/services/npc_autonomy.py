@@ -2431,6 +2431,8 @@ def record_opportunity_discovery(
     _require_current_tick(state, current_shijin, "opportunity discovery")
     if any(travel.npc_id == character_id and travel.status == "이동중" for travel in state.npc_travels):
         raise ValueError("a moving NPC cannot discover an opportunity")
+    if any(travel.player_id == character_id and travel.status == "이동중" for travel in state.player_travels):
+        raise ValueError("a traveling player cannot discover an opportunity")
     opportunity = next((item for item in state.opportunities if item.opportunity_id == opportunity_id), None)
     if opportunity is None:
         raise ValueError("unknown opportunity")
@@ -2510,6 +2512,8 @@ def record_opportunity_acquisition(
     _require_current_tick(state, current_shijin, "opportunity acquisition")
     if any(travel.npc_id == character_id and travel.status == "이동중" for travel in state.npc_travels):
         raise ValueError("a moving NPC cannot acquire an opportunity")
+    if any(travel.player_id == character_id and travel.status == "이동중" for travel in state.player_travels):
+        raise ValueError("a traveling player cannot acquire an opportunity")
     opportunity = next((item for item in state.opportunities if item.opportunity_id == opportunity_id), None)
     if opportunity is None:
         raise ValueError("unknown opportunity")
