@@ -170,6 +170,44 @@ def test_training_requires_known_talent_and_cannot_run_during_combat():
 
 
 
+def test_training_rejects_active_combat_without_advancing_time():
+    from app.domain.models import CombatEncounterRecord
+
+    session = training_session()
+    state = session.snapshot()
+    opponent = CharacterRecord(
+        character_id="opponent", name="상대", realm="삼류", realm_stage="초입",
+        hp=100, max_hp=100, mp=100, max_mp=100,
+        core_stats={"STR": 40, "AGI": 40, "STA": 40, "DUR": 40, "SENSE": 40},
+        location="yard",
+    )
+    encounter = CombatEncounterRecord(
+        encounter_id="training-combat",
+        participant_ids=["player", "opponent"],
+        turn_order=["player", "opponent"],
+        ap_per_round={"player": 2, "opponent": 2},
+        ap_remaining={"player": 2, "opponent": 2},
+        current_actor_id="player",
+        location_id="yard",
+        started_at_shijin=0,
+        status="진행중",
+    )
+    active = GameState.model_validate({
+        **state.model_dump(),
+        "npcs": [opponent.model_dump()],
+        "combat_encounters": [encounter.model_dump()],
+    })
+    session = GameSession(active)
+    before = session.snapshot()
+
+    with pytest.raises(ValueError, match="training cannot be performed during active combat"):
+        PlayerTrainingActions(session).train(
+            "core_stat", "STR", elapsed_shijin=1, expected_world_tick=0,
+        )
+
+    assert session.snapshot() == before
+
+
 def test_training_api_calculates_xp_on_server_and_rejects_client_xp(monkeypatch):
     from fastapi.testclient import TestClient
     import app.main as main_module
