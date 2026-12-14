@@ -457,6 +457,10 @@ try {
   await page.locator("#menu-drawer-close").click();
   assert.equal(await page.locator("#game-sidebar").isVisible(), false, "Mobile drawer close control did not close the menu");
   await page.setViewportSize({ width: 1280, height: 900 });
+  // The drawer was deliberately closed above to verify the mobile close control.
+  // Reopen it before interacting with desktop navigation items.
+  if (await page.locator("#game-sidebar").isHidden()) await page.locator("#menu-toggle").click();
+  await page.locator("#game-sidebar").waitFor({state:"visible"});
 
   // Verify that menu labels always open their own canonical panels, regardless of grouped DOM order.
   await page.locator("#panel-navigation").getByRole("button", { name: "지도·이동", exact: true }).click();
