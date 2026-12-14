@@ -867,6 +867,24 @@ try {
           };
         }).filter(element => element.right > window.innerWidth + 1 || element.left < -1)
           .sort((a, b) => b.right - a.right).slice(0, 20),
+        scrollOverflowElements: [...document.querySelectorAll("html, body, body *")].map(element => {
+          const style = getComputedStyle(element);
+          const rect = element.getBoundingClientRect();
+          const before = getComputedStyle(element, "::before");
+          const after = getComputedStyle(element, "::after");
+          return {
+            tag: element.tagName.toLowerCase(),
+            id: element.id || "",
+            className: typeof element.className === "string" ? element.className : "",
+            clientWidth: element.clientWidth,
+            scrollWidth: element.scrollWidth,
+            left: Math.round(rect.left * 10) / 10,
+            right: Math.round(rect.right * 10) / 10,
+            before: before.content !== "none" && before.content !== "normal" ? { content: before.content, width: before.width, position: before.position } : null,
+            after: after.content !== "none" && after.content !== "normal" ? { content: after.content, width: after.width, position: after.position } : null
+          };
+        }).filter(element => element.scrollWidth > element.clientWidth + 1)
+          .sort((a, b) => b.scrollWidth - a.scrollWidth).slice(0, 30),
         workspaceColumns,
         workspaceDisplay: workspaceStyle.display,
         workspaceFlexDirection: workspaceStyle.flexDirection,
