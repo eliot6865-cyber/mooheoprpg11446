@@ -184,7 +184,9 @@
           </div>
           <pre id="campaign-create-result" class="preview-result" aria-live="polite">로그인 후 캐릭터를 생성할 수 있습니다.</pre>
         </div>
-        <div class="preview-card">
+        <details class="roll-preview-disclosure">
+          <summary>능력치 판정 상세 확인 · 직접 입력/재판정</summary>
+          <div class="preview-card">
           <h3>캐릭터 능력치 판정 미리보기</h3>
           <p>직접 굴린 결과를 입력하거나 브라우저 로컬 엔진의 보안 난수로 판정합니다. 재능·능력치·12개 무기 계통별 적성·음양은 각각 독립 D100, 체질 희귀도는 D1000입니다. 미리보기는 저장되지 않습니다.</p>
           <form id="character-roll-preview-form">
@@ -228,7 +230,8 @@
             <div class="preview-actions"><button type="button" id="random-character-roll" class="preview-submit">로컬 판정 굴리기</button><button type="submit" class="preview-submit">입력값 판정 미리보기</button></div>
           </form>
           <pre id="character-roll-preview-result" class="preview-result" aria-live="polite">결과가 여기에 표시됩니다. 미리보기는 저장되지 않습니다.</pre>
-        </div>
+          </div>
+        </details>
       </section>
 
       <section id="player-data-panel" class="preview-card" hidden aria-live="polite">
