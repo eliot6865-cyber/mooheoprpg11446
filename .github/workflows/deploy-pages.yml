@@ -4,13 +4,8 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - rebuild/canonical-specs-and-foundation
+      - main
     paths:
-      - "app/**"
-      - "scripts/build_browser_engine.py"
-      - "scripts/build_static_site.py"
-      - "docs/canon/**"
-      - "docs/APPROVED_RULES_ADDENDUM_2026-12-11.md"
       - ".github/workflows/deploy-pages.yml"
 
 permissions:
@@ -26,10 +21,10 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     steps:
-      - name: Check out approved beta branch
+      - name: Check out approved immersive UI branch
         uses: actions/checkout@v4
         with:
-          ref: rebuild/canonical-specs-and-foundation
+          ref: feat/immersive-gameplay-ui
 
       - name: Set up Python
         uses: actions/setup-python@v5
