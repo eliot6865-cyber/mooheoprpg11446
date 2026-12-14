@@ -336,13 +336,19 @@ try {
   await writeFile(path.resolve("dist/static/gm-ai-config.js"),
     'window.WUXIA_GM_AI_ENDPOINT = "https://ai.example.test";\n');
   await browserContext.route("https://ai.example.test/api/gm/turn", async route => {
+    const requestHeaders = route.request().headers();
     const corsHeaders = {
-      "access-control-allow-origin": "*",
+      "access-control-allow-origin": requestHeaders.origin || "*",
       "access-control-allow-methods": "POST, OPTIONS",
-      "access-control-allow-headers": "content-type"
+      "access-control-allow-headers": requestHeaders["access-control-request-headers"] || "content-type",
+      "access-control-max-age": "86400",
+      "vary": "Origin"
     };
+    if (requestHeaders["access-control-request-private-network"] === "true") {
+      corsHeaders["access-control-allow-private-network"] = "true";
+    }
     if (route.request().method() === "OPTIONS") {
-      await route.fulfill({ status: 204, headers: corsHeaders });
+      await route.fulfill({ status: 200, headers: corsHeaders, body: "" });
       return;
     }
     const payload = JSON.parse(route.request().postData() || "{}");
@@ -1024,7 +1030,7 @@ try {
   }
   const mobileLayout = mobileLayouts[1];
   assert.deepEqual(localApiRequests, [], "Local UI attempted to call a server API or account endpoint");
-  assert.deepEqual(pageErrors, [], "Real local UI raised an uncaught browser error");
+  assert.deepEqual(pageErrors, [], "Real local UI raised an uncaught browser error: " + JSON.stringify({ pageErrors, uiConsoleErrors, uiFailedRequests }));
 
   // Export the archived incompatible original through the real save panel before
   // exporting the active campaign for a separate-device restoration check.
