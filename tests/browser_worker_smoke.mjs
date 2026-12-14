@@ -875,7 +875,7 @@ try {
 
   // The canonical starting inventory contains the low-grade wooden staff.
   // Its bundled illustration must load locally rather than leave a large empty art frame.
-  await panelButtons.nth(5).click();
+  await page.locator('#panel-navigation .panel-link[data-panel-index="5"]').click();
   await page.waitForFunction(() => {
     const image = document.querySelector(".readable-item-art.bundled-item-art img");
     return image && image.complete && image.naturalWidth > 0
