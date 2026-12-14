@@ -270,6 +270,8 @@ class PlayerCombatActions:
                 raise ValueError("it is not the player's turn")
             if target_id not in encounter.participant_ids or target_id == player.character_id:
                 raise ValueError("target must be the other combat participant")
+            if _side_for(encounter, target_id) == _side_for(encounter, player.character_id):
+                raise ValueError("player may attack only an opposing combatant")
             target = next((npc for npc in state.npcs if npc.character_id == target_id), None)
             if target is None:
                 raise ValueError("player combat actions may target only an NPC")
