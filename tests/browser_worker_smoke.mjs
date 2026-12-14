@@ -468,7 +468,7 @@ try {
     mainHeight: document.querySelector("#main-content").getBoundingClientRect().height,
     mainScrollHeight: document.querySelector("#main-content").scrollHeight,
     mainClientHeight: document.querySelector("#main-content").clientHeight,
-    gmInputVisible: (() => { const rect = document.querySelector("#gm-ai-bridge textarea")?.getBoundingClientRect(); return Boolean(rect && rect.height > 0 && rect.top >= 0 && rect.bottom <= window.innerHeight); })(),
+    gmInputVisible: (() => { const rect = document.querySelector("#gm-ai-bridge .gm-ai-chat textarea")?.getBoundingClientRect(); return Boolean(rect && rect.height > 0 && rect.top >= 0 && rect.bottom <= window.innerHeight); })(),
     secondaryCardsHidden: [".game-character-card", ".game-ability-card", ".game-summary-grid"].every(selector => getComputedStyle(document.querySelector("#player-data-content " + selector)).display === "none")
   }));
   assert.ok(viewportLayout.documentHeight <= viewportLayout.viewportHeight + 1,
