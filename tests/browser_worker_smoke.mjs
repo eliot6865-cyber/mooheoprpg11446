@@ -880,6 +880,23 @@ try {
             scrollWidth: element.scrollWidth,
             left: Math.round(rect.left * 10) / 10,
             right: Math.round(rect.right * 10) / 10,
+            gridTemplateColumns: style.gridTemplateColumns,
+            minWidth: style.minWidth,
+            whiteSpace: style.whiteSpace,
+            children: ["FORM", "LABEL"].includes(element.tagName) ? [...element.children].map(child => {
+              const childStyle = getComputedStyle(child);
+              const childRect = child.getBoundingClientRect();
+              return {
+                tag: child.tagName.toLowerCase(),
+                id: child.id || "",
+                width: Math.round(childRect.width * 10) / 10,
+                clientWidth: child.clientWidth,
+                scrollWidth: child.scrollWidth,
+                minWidth: childStyle.minWidth,
+                whiteSpace: childStyle.whiteSpace,
+                text: (child.tagName === "SELECT" ? [...child.options].map(option => option.textContent).join(" | ") : child.textContent).slice(0, 240)
+              };
+            }) : [],
             before: before.content !== "none" && before.content !== "normal" ? { content: before.content, width: before.width, position: before.position } : null,
             after: after.content !== "none" && after.content !== "normal" ? { content: after.content, width: after.width, position: after.position } : null
           };
