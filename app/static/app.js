@@ -480,7 +480,7 @@
         const blob = new Blob([contents], { type: "application/json" });
         const url = URL.createObjectURL(blob);
         const anchor = document.createElement("a"); anchor.href = url; anchor.download = "wuxia-rpg-save.json";
-        document.body.append(anchor); anchor.click(); anchor.remove(); URL.revokeObjectURL(url);
+        document.body.append(anchor); anchor.click(); anchor.remove(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
         status.textContent = "세이브 파일을 내보냈습니다. 파일의 검증 상태는 미검증이며, 체크섬은 손상 여부 확인용입니다.";
       } catch (error) { status.textContent = "내보내기 실패: " + error.message; }
       finally { exportButton.disabled = false; }
@@ -560,7 +560,7 @@
         const anchor = document.createElement("a");
         anchor.href = url;
         anchor.download = "wuxia-rpg-archived-save-" + stamp + ".json";
-        document.body.append(anchor); anchor.click(); anchor.remove(); URL.revokeObjectURL(url);
+        document.body.append(anchor); anchor.click(); anchor.remove(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
         archiveStatus.textContent = "보관된 세이브 원본을 그대로 내보냈습니다. 현재 정본과 호환되는지는 별도 검토가 필요합니다.";
       } catch (error) {
         archiveStatus.textContent = "보관본 내보내기 실패: " + error.message;
