@@ -1695,3 +1695,4 @@ body.game-active .menu-drawer-close {display:none;}
   body.game-active #player-data-content.game-dashboard > .game-ability-card,
   body.game-active #player-data-content.game-dashboard > .game-summary-grid {padding:14px;}
 }
+.menu-drawer-close[hidden] {display:none !important;}
