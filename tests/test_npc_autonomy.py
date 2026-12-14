@@ -2110,12 +2110,14 @@ def test_npc_exclusive_quest_schedule_waits_for_reopening_window():
         npc_schedules=[schedule],
     )
     tick1 = advance_world_time_on_canonical_calendar(
-        state, elapsed_shijin=1, world_preconditions_by_tick={},
+        state, elapsed_shijin=1,
+        world_preconditions_by_tick={1: {"quest_open": True}},
     )
     assert tick1.npc_schedules[0].status == "pending"
     assert len(tick1.quest_participations) == 1
     tick2 = advance_world_time_on_canonical_calendar(
-        tick1, elapsed_shijin=1, world_preconditions_by_tick={},
+        tick1, elapsed_shijin=1,
+        world_preconditions_by_tick={2: {"quest_open": True}},
     )
     assert tick2.npc_schedules[0].status == "executed"
     assert {p.character_id for p in tick2.quest_participations} == {"npc-a", "npc-b"}
