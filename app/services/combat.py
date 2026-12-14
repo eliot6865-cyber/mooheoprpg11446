@@ -711,6 +711,7 @@ def resolve_attack_action(
     defense_martial_art_id: str | None = None,
     defense_technique_id: str | None = None,
     forced_next_actor_id: str | None = None,
+    attacker_action_already_committed: bool = False,
 ) -> GameState:
     if isinstance(current_shijin, bool) or not isinstance(current_shijin, int) or current_shijin != state.world_tick_shijin:
         raise ValueError("combat action time must match the current world clock")
@@ -731,7 +732,7 @@ def resolve_attack_action(
         raise ValueError("combat participants must have known HP")
     if attacker.hp <= 0 or target.hp <= 0:
         raise ValueError("a character with zero HP cannot take a combat action")
-    if _has_incapacitating_injury(attacker):
+    if _has_incapacitating_injury(attacker) and not attacker_action_already_committed:
         raise ValueError("a character with an incapacitating injury cannot take a combat action")
     martial_art = next((art for art in attacker.martial_arts if art.martial_art_id == martial_art_id), None)
     if martial_art is None:
