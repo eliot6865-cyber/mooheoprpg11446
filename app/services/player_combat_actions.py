@@ -1185,6 +1185,7 @@ class PlayerCombatActions:
                 defense_succeeded=defense_succeeded,
                 defense_martial_art_id=defense_art_id,
                 defense_technique_id=defense_technique_id,
+                attacker_action_already_committed=True,
             )
             resolved = _record_npc_combat_growth(
                 resolved, actor_id=pending.actor_id, encounter_id=encounter_id,
