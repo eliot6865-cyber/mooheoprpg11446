@@ -623,6 +623,27 @@ def test_information_record_rejects_duplicate_knowledge_holders():
         )
 
 
+@pytest.mark.parametrize("incapacitated_id", ["npc-a", "npc-b"])
+def test_direct_information_transmission_rejects_incapacitated_sender_or_recipient(incapacitated_id):
+    state = information_state()
+    injured = next(npc for npc in state.npcs if npc.character_id == incapacitated_id)
+    injured = injured.model_copy(update={"injuries": [{
+        "injury_id": f"{incapacitated_id}-incapacitating",
+        "name": "행동 불능 부상",
+        "severity": "중증",
+        "body_part": "왼다리",
+        "incapacitated": True,
+        "status": "진행중",
+    }]})
+    state = GameState.model_validate({
+        **state.model_dump(),
+        "npcs": [injured.model_dump() if npc.character_id == incapacitated_id else npc.model_dump() for npc in state.npcs],
+    })
+
+    with pytest.raises(ValueError, match="incapacitated or fighting"):
+        transmit(state)
+
+
 def test_direct_information_transmission_rejects_player_sender_while_traveling():
     from decimal import Decimal
 
