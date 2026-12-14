@@ -1590,6 +1590,7 @@
   function renderReadablePanel(value, rootKey = "") {
     playerDataContent.replaceChildren();
     playerDataContent.classList.add("readable-panel");
+    playerDataContent.dataset.panelLayout = "panel-" + String(currentPanelIndex);
     // Preserve the semantic collection name at the root. Without this key,
     // character_codex is rendered as an anonymous array and portrait lookup is skipped.
     playerDataContent.append(renderReadableValue(value, rootKey));
