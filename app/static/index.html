@@ -298,28 +298,28 @@
             <button type="submit" class="preview-submit">공격 실행</button>
           </form>
           <form id="combat-defense-form">
-            <label>전투 ID <input name="encounter_id" type="text" maxlength="128" required></label>
+            <input name="encounter_id" type="hidden">
             <label>방어 무공 <select name="martial_art_id" class="combat-martial-art" required><option value="">무공 선택</option></select></label>
             <label>능동 방어 초식 <select name="technique_id" class="combat-technique" required><option value="">무공을 먼저 선택하세요</option></select></label>
             <button type="submit" class="preview-submit">능동 방어 발동</button>
           </form>
           <form id="combat-passive-defense-form">
-            <label>전투 ID <input name="encounter_id" type="text" maxlength="128" required></label>
+            <input name="encounter_id" type="hidden">
             <label>호신공·수동 방어 무공 <select name="martial_art_id" class="combat-martial-art" required><option value="">무공 선택</option></select></label>
             <label>호신공·수동 방어 초식 <select name="technique_id" class="combat-technique" required><option value="">무공을 먼저 선택하세요</option></select></label>
             <button type="submit" class="preview-submit">수동 방어 발동</button>
           </form>
           <form id="combat-npc-turn-form">
-            <label>전투 ID <input name="encounter_id" type="text" maxlength="128" required></label>
+            <input name="encounter_id" type="hidden">
             <button type="submit" class="preview-submit">NPC 턴 진행</button>
           </form>
           <form id="combat-retreat-form">
-            <label>전투 ID <input name="encounter_id" type="text" maxlength="128" required></label>
+            <input name="encounter_id" type="hidden">
             <label>후퇴 목적지 <select name="destination_location_id" class="combat-retreat-destination" required><option value="">목적지 선택</option></select></label>
             <button type="submit" class="preview-submit">후퇴 시도 (AP 1)</button>
           </form>
           <form id="combat-response-form">
-            <label>전투 ID <input name="encounter_id" type="text" maxlength="128" required></label>
+            <input name="encounter_id" type="hidden">
             <label>방어 선택
               <select name="response" required>
                 <option value="evade">회피 시도 (AP 1)</option>
@@ -343,7 +343,7 @@
             <button type="submit" class="preview-submit">피격 응답 확정</button>
           </form>
           <form id="combat-status-recovery-form">
-            <label>전투 ID <input name="encounter_id" type="text" maxlength="128" required></label>
+            <input name="encounter_id" type="hidden">
             <label>회복할 상태 <select name="condition_id" class="combat-status-condition" required><option value="">상태 선택</option></select></label>
             <button type="submit" class="preview-submit">상태 회복 시도 (AP 1)</button>
           </form>
