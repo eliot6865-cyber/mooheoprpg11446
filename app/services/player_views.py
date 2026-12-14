@@ -137,7 +137,8 @@ def get_player_economy(state: GameState) -> dict[str, Any]:
 
 
 def get_player_quest_board(state: GameState) -> list[dict[str, Any]]:
-    """Expose only publicly announced, still-open quests without reward or NPC secrets."""
+    """Expose only still-open quests the player has personally learned about or accepted."""
+    player_id = _require_player(state)
     def serialize(value: Any) -> Any:
         if hasattr(value, "model_dump"):
             return value.model_dump(mode="json")
@@ -147,13 +148,17 @@ def get_player_quest_board(state: GameState) -> list[dict[str, Any]]:
             return {key: serialize(item) for key, item in value.items()}
         return value
 
-    public_quest_ids = {
+    known_quest_ids = {
         info.subject_id for info in state.information
-        if info.visibility == "공개"
+        if info.visibility == "공개" and player_id in info.known_by
+    }
+    accepted_quest_ids = {
+        item.quest_id for item in state.quest_participations
+        if item.character_id == player_id
     }
     result = []
     for quest in sorted(state.quests, key=lambda item: item.quest_id):
-        if quest.quest_id not in public_quest_ids or quest.status in {"완료", "실패", "취소"}:
+        if (quest.quest_id not in known_quest_ids and quest.quest_id not in accepted_quest_ids) or quest.status in {"완료", "실패", "취소"}:
             continue
         participations = [
             item for item in state.quest_participations
@@ -161,7 +166,7 @@ def get_player_quest_board(state: GameState) -> list[dict[str, Any]]:
         ]
         notices = [
             info.summary for info in state.information
-            if info.subject_id == quest.quest_id and info.visibility == "공개"
+            if info.subject_id == quest.quest_id and info.visibility == "공개" and player_id in info.known_by
         ]
         result.append({
             "quest_id": quest.quest_id,
@@ -361,11 +366,11 @@ def get_player_family_history(state: GameState) -> list[dict[str, Any]]:
 
 
 def get_player_public_rumors(state: GameState) -> list[dict[str, Any]]:
-    """Return only explicitly public information for the world-status panel."""
-    _require_player(state)
+    """Return public rumors only after the player has actually learned them."""
+    player_id = _require_player(state)
     result = []
     for item in state.information:
-        if item.visibility != "공개":
+        if item.visibility != "공개" or player_id not in item.known_by:
             continue
         projected = _json(item)
         projected.pop("known_by", None)
@@ -374,11 +379,11 @@ def get_player_public_rumors(state: GameState) -> list[dict[str, Any]]:
 
 
 def get_player_known_information(state: GameState) -> list[dict[str, Any]]:
-    """Return public information and private information explicitly known by the player."""
+    """Return only information explicitly known by the player, regardless of its visibility."""
     player_id = _require_player(state)
     result = []
     for item in state.information:
-        if item.visibility != "공개" and player_id not in item.known_by:
+        if player_id not in item.known_by:
             continue
         projected = _json(item)
         # Knowing a fact does not reveal every other character who holds it.
@@ -399,7 +404,7 @@ def get_player_opportunity_journal(state: GameState) -> list[dict[str, Any]]:
     player_id = _require_player(state)
     known_information: dict[str, list[dict[str, Any]]] = {}
     for information in state.information:
-        if information.visibility != "공개" and player_id not in information.known_by:
+        if player_id not in information.known_by:
             continue
         projected = _json(information)
         projected.pop("known_by", None)
