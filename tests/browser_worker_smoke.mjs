@@ -336,19 +336,18 @@ try {
   await writeFile(path.resolve("dist/static/gm-ai-config.js"),
     'window.WUXIA_GM_AI_ENDPOINT = "https://ai.example.test";\n');
   await browserContext.route("https://ai.example.test/api/gm/turn", async route => {
-    const requestHeaders = route.request().headers();
     const corsHeaders = {
-      "access-control-allow-origin": requestHeaders.origin || "*",
+      // The mock is credential-free, so a wildcard origin is valid and avoids
+      // WebKit-specific failures when the intercepted preflight omits Origin.
+      "access-control-allow-origin": "*",
       "access-control-allow-methods": "POST, OPTIONS",
-      "access-control-allow-headers": requestHeaders["access-control-request-headers"] || "content-type",
+      "access-control-allow-headers": "content-type",
+      "access-control-allow-private-network": "true",
       "access-control-max-age": "86400",
-      "vary": "Origin"
+      "access-control-expose-headers": "*"
     };
-    if (requestHeaders["access-control-request-private-network"] === "true") {
-      corsHeaders["access-control-allow-private-network"] = "true";
-    }
     if (route.request().method() === "OPTIONS") {
-      await route.fulfill({ status: 200, headers: corsHeaders, body: "" });
+      await route.fulfill({ status: 204, headers: corsHeaders, body: "" });
       return;
     }
     const payload = JSON.parse(route.request().postData() || "{}");
