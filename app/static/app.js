@@ -513,49 +513,9 @@
     aiPanel.setAttribute("aria-label", "자유 서술 및 NPC 대화 AI GM");
     const aiHeading = document.createElement("h4");
     aiHeading.textContent = "자유 서술 · NPC 대화";
-    const npcTargetSelect = document.createElement("select");
-    npcTargetSelect.className = "gm-ai-npc-target";
-    npcTargetSelect.setAttribute("aria-label", "현재 위치에서 대화할 NPC 지정");
-    const npcDefaultOption = document.createElement("option");
-    npcDefaultOption.value = "";
-    npcDefaultOption.textContent = "대화 상대 자동 판단";
-    npcTargetSelect.append(npcDefaultOption);
-    let nearbyNpcOptions = [];
-    async function refreshNearbyNpcOptions() {
-      try {
-        const view = await window.localGameEngine.readPlayerView();
-        const candidates = Array.isArray(view.nearby_known_npcs) ? view.nearby_known_npcs : [];
-        const previous = npcTargetSelect.value;
-        nearbyNpcOptions = candidates.map(person => {
-          const id = person?.npc_id || person?.character_id || person?.person_id || person?.id;
-          const name = person?.name || person?.person_name || person?.display_name || person?.title;
-          return typeof id === "string" && id.trim() && typeof name === "string" && name.trim()
-            ? { id: id.trim(), name: name.trim(), person }
-            : null;
-        }).filter(Boolean);
-        npcTargetSelect.replaceChildren(npcDefaultOption);
-        for (const candidate of nearbyNpcOptions) {
-          const option = document.createElement("option");
-          option.value = candidate.id;
-          option.textContent = candidate.name;
-          npcTargetSelect.append(option);
-        }
-        npcTargetSelect.value = nearbyNpcOptions.some(item => item.id === previous) ? previous : "";
-        if (!nearbyNpcOptions.length) {
-          npcDefaultOption.textContent = "현재 위치에서 지정 가능한 인물 없음 · 자유 서술 가능";
-          npcTargetSelect.value = "";
-        } else {
-          npcDefaultOption.textContent = "대화 상대 자동 판단";
-        }
-        npcTargetSelect.disabled = false;
-      } catch {
-        nearbyNpcOptions = [];
-        npcTargetSelect.replaceChildren(npcDefaultOption);
-        npcDefaultOption.textContent = "주변 인물 정보를 불러오지 못함 · 자유 서술 가능";
-        npcTargetSelect.disabled = false;
-      }
-    }
-    npcTargetSelect.addEventListener("focus", () => { void refreshNearbyNpcOptions(); });
+    const npcTargetHint = document.createElement("p");
+    npcTargetHint.className = "gm-ai-npc-target-hint";
+    npcTargetHint.textContent = "NPC·아이템·무공·목적지는 이름과 의도만 자연스럽게 서술하세요. 내부 식별자는 현재 공개된 게임 기록에서 자동으로 연결합니다.";
     const aiTranscript = document.createElement("div");
     aiTranscript.className = "preview-result";
     aiTranscript.setAttribute("role", "log");
@@ -607,10 +567,7 @@
       aiStatus.textContent = "이전에 제안된 행동이 실행 대기 중입니다.";
     }
     aiControls.append(aiSendButton, aiExecuteButton, aiCancelButton);
-    const npcTargetHint = document.createElement("p");
-    npcTargetHint.className = "gm-ai-npc-target-hint";
-    npcTargetHint.textContent = "주변 인물 명부에 확인된 NPC만 지정할 수 있습니다. 지정하지 않아도 자유 서술로 진행할 수 있습니다.";
-    aiPanel.append(aiHeading, npcTargetSelect, npcTargetHint, aiTranscript, aiInput, aiControls, aiStatus);
+    aiPanel.append(aiHeading, npcTargetHint, aiTranscript, aiInput, aiControls, aiStatus);
 
     const aiHistory = gmAiSession.history;
     function renderAiLine(speaker, content) {
@@ -656,27 +613,34 @@
       const compact = {
         dashboard: compactPublicValue(view.dashboard),
         character_sheet: compactPublicValue(view.character_sheet),
-        nearby_known_npcs: compactPublicValue((view.nearby_known_npcs || []).slice(0, 5)),
+        nearby_known_npcs: compactPublicValue((view.nearby_known_npcs || []).slice(0, 8)),
+        inventory: {
+          held: compactPublicValue((view.inventory?.held || []).slice(0, 8)),
+          owned_elsewhere: compactPublicValue((view.inventory?.owned_elsewhere || []).slice(0, 4))
+        },
+        travel_destinations: compactPublicValue((view.travel_destinations || []).slice(0, 12)),
+        direct_travel_destinations: compactPublicValue((view.direct_travel_destinations || []).slice(0, 8)),
+        martial_arts: compactPublicValue((view.character_sheet?.martial_arts || []).slice(0, 8)),
+        injuries: compactPublicValue((view.character_sheet?.condition?.injuries || []).slice(0, 8)),
+        status_conditions: compactPublicValue((view.character_sheet?.condition?.status_conditions || []).slice(0, 8)),
         relationships: compactPublicValue((view.relationships || []).slice(0, 4)),
-        quest_journal: compactPublicValue((view.quest_journal || []).slice(-3)),
-        quest_board: compactPublicValue((view.quest_board || []).slice(0, 3)),
-        known_information: compactPublicValue((view.known_information || []).slice(-4)),
+        quest_journal: compactPublicValue((view.quest_journal || []).slice(-5)),
+        quest_board: compactPublicValue((view.quest_board || []).slice(0, 5)),
+        known_information: compactPublicValue((view.known_information || []).slice(-6)),
         public_rumors: compactPublicValue((view.public_rumors || []).slice(-3)),
-        opportunity_journal: compactPublicValue((view.opportunity_journal || []).slice(0, 2)),
+        opportunity_journal: compactPublicValue((view.opportunity_journal || []).slice(0, 4)),
         faction_codex: compactPublicValue((view.faction_codex || []).slice(0, 2)),
         player_schedule: compactPublicValue(view.player_schedule),
         player_travel: compactPublicValue((view.player_travel || []).slice(-1)),
         combat_preparation: compactPublicValue(view.combat_preparation)
       };
       const trimOrder = [
-        ["known_information", 2],
-        ["public_rumors", 1],
-        ["quest_journal", 1],
-        ["quest_board", 1],
-        ["relationships", 2],
-        ["nearby_known_npcs", 2],
-        ["faction_codex", 1],
-        ["opportunity_journal", 1]
+        ["public_rumors", 1], ["known_information", 2], ["relationships", 2],
+        ["quest_journal", 2], ["quest_board", 2], ["faction_codex", 1],
+        ["opportunity_journal", 1], ["travel_destinations", 4],
+        ["direct_travel_destinations", 3], ["martial_arts", 3],
+        ["injuries", 3], ["status_conditions", 3], ["inventory", 3],
+        ["nearby_known_npcs", 3]
       ];
       const size = () => JSON.stringify(compact).length;
       for (const [key, keep] of trimOrder) {
@@ -689,6 +653,9 @@
         delete compact.player_schedule;
         delete compact.player_travel;
         delete compact.combat_preparation;
+        delete compact.travel_destinations;
+        delete compact.direct_travel_destinations;
+        delete compact.status_conditions;
       }
       // A final fallback preserves the current status and character essentials.
       if (size() > 8_000) {
@@ -732,15 +699,9 @@
       aiInput.value = "";
       try {
         playerReadModel = await window.localGameEngine.readPlayerView();
-        await refreshNearbyNpcOptions();
-        const selectedNpc = nearbyNpcOptions.find(person => person.id === npcTargetSelect.value);
-        const contextualPlayerInput = selectedNpc
-          ? "현재 대화 대상으로 지정된 인물은 주변 인물 명부에 확인된 " + selectedNpc.name
-            + " (인물 ID: " + selectedNpc.id + ")이다. 이 인물의 공개된 정보와 현재 위치 정보만 근거로 대화를 진행하라.\n플레이어의 말과 행동: " + playerInput
-          : playerInput;
         const response = await window.WuxiaGmAI.turn({
           mode: "turn",
-          player_input: contextualPlayerInput,
+          player_input: playerInput,
           continuity_summary: gmAiSession.summary,
           conversation_history: priorAiHistory,
           player_visible_state: buildAiPublicState(playerReadModel),
