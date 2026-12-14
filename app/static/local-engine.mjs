@@ -61,6 +61,7 @@ export class LocalGameEngine {
       rules_hash: result.rules_hash,
     };
     await this.saveStore.open();
+    if (this.closed) throw new Error("Local game engine is closed");
     const storedSave = resumeExisting ? await this.saveStore.load() : null;
     if (storedSave) {
       try {
