@@ -14,8 +14,9 @@ export class LocalSaveStore {
     if (!globalThis.indexedDB) {
       return Promise.reject(new Error("IndexedDB is unavailable in this browser"));
     }
-    this.databasePromise = new Promise((resolve, reject) => {
+    const opening = new Promise((resolve, reject) => {
       const request = indexedDB.open(this.databaseName, DATABASE_VERSION);
+      let settled = false;
       request.onupgradeneeded = () => {
         const database = request.result;
         if (!database.objectStoreNames.contains(OBJECT_STORE)) {
@@ -24,12 +25,30 @@ export class LocalSaveStore {
       };
       request.onsuccess = () => {
         const database = request.result;
+        if (settled) {
+          database.close();
+          return;
+        }
+        settled = true;
         database.onversionchange = () => database.close();
         resolve(database);
       };
-      request.onerror = () => reject(request.error || new Error("Could not open local save database"));
-      request.onblocked = () => reject(new Error("Local save database upgrade is blocked by another tab"));
+      request.onerror = () => {
+        if (settled) return;
+        settled = true;
+        reject(request.error || new Error("Could not open local save database"));
+      };
+      request.onblocked = () => {
+        if (settled) return;
+        settled = true;
+        reject(new Error("Local save database upgrade is blocked by another tab"));
+      };
     });
+    const sharedOpening = opening.catch(error => {
+      if (this.databasePromise === sharedOpening) this.databasePromise = null;
+      throw error;
+    });
+    this.databasePromise = sharedOpening;
     return this.databasePromise;
   }
 
