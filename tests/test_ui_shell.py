@@ -358,7 +358,8 @@ def test_combat_start_ui_accepts_multiple_opponent_ids():
     script = client.get("/static/app.js")
     assert 'name="opponent_ids"' in page.text
     assert 'formId === "combat-start-form"' in script.text
-    assert '.split(",").map(value => value.trim()).filter(Boolean)' in script.text
+    assert 'document.getElementById("combat-start-opponents").selectedOptions' in script.text
+    assert 'payload.opponent_ids = opponentIds' in script.text
 
 
 def test_inventory_panel_gifts_only_currently_owned_and_held_item_stacks():
@@ -382,7 +383,9 @@ def test_travel_panel_offers_direct_route_choices_without_fabricating_map_coordi
     assert 'id="player-travel-destination"' in page.text
     assert "direct_travel_destinations" in script.text
     assert "populatePlayerTravelDestinationOptions" in script.text
-    assert "로컬 정본 엔진이 최단 경로와 소지 중량을 검증합니다." in script.text
+    assert "로컬 정본 엔진이 경로와 소지 중량을 기준으로 이동 시간·위치를 계산합니다." in page.text
+    assert 'submitPlayerTravel("travel_start"' in script.text
+    assert "expected_world_tick: playerReadModel.dashboard.world_clock.tick" in script.text
 
 
 def test_first_launch_can_restore_external_save_without_creating_a_new_character():
@@ -445,3 +448,126 @@ def test_recovery_panel_selects_only_known_meditation_methods():
     assert "populatePlayerRecoveryMeditationMethods" in script.text
     assert 'meditation_method_id: activity === "meditation" ? meditationMethodId : null' in script.text
     assert 'meditation_method_id=request.get("meditation_method_id")' in worker.text
+
+
+def test_free_narrative_gm_is_available_on_the_primary_gameplay_dashboard():
+    script = client.get("/static/app.js").text
+    stylesheet = client.get("/static/styles.css").text
+    assert 'bridge.id = "gm-ai-bridge"' in script
+    assert 'bridge.className = "preview-card gm-ai-bridge"' in script
+    assert 'aiPanel.className = "preview-card gm-ai-chat"' in script
+    assert "renderGameDashboard();" in script
+    assert 'const gmBridge = helpPanelLinks.querySelector("#gm-ai-bridge")' in script
+    assert "if (gmBridge) playerDataContent.append(gmBridge)" in script
+    assert "body.game-active #gm-ai-bridge" in stylesheet
+    assert "body.game-active #gm-ai-bridge .gm-ai-chat textarea" in stylesheet
+
+
+def test_immersive_gameplay_styles_keep_small_screen_layouts():
+    stylesheet = client.get("/static/styles.css").text
+    assert "body.game-active #player-data-content.game-dashboard" in stylesheet
+    assert "@media(max-width:600px)" in stylesheet
+    assert "body.game-active .game-summary-grid {grid-template-columns:repeat(2,minmax(0,1fr));}" in stylesheet
+    assert "prefers-reduced-motion:reduce" in stylesheet
+
+
+def test_gameplay_scene_uses_existing_wuxia_landscape_artwork():
+    stylesheet = client.get("/static/styles.css").text
+    artwork = client.get("/static/brand/wind-cloud-river-mountains.svg")
+    assert artwork.status_code == 200
+    assert 'url("/static/brand/wind-cloud-river-mountains.svg")' in stylesheet
+    assert "background-size:cover" in stylesheet
+
+
+
+def test_npc_dialogue_has_a_dedicated_reversible_screen_using_existing_gm_pipeline():
+    script = client.get("/static/app.js").text
+    stylesheet = client.get("/static/styles.css").text
+    assert 'dialogueBackButton.className = "npc-dialogue-back"' in script
+    assert 'dialogueTitle.textContent = "인물과 마주하다"' in script
+    assert 'document.body.classList.add("npc-dialogue-mode")' in script
+    assert 'document.body.classList.remove("npc-dialogue-mode")' in script
+    assert 'body.game-active.npc-dialogue-mode #player-data-content > :not(#gm-ai-bridge)' in stylesheet
+    assert 'body.game-active.npc-dialogue-mode #gm-ai-bridge .gm-ai-chat textarea' in stylesheet
+    assert 'window.WuxiaGmAI.turn({' in script
+    assert 'window.localGameEngine.runAction(command.action' in script
+
+
+
+def test_all_approved_non_dashboard_panels_receive_distinct_immersive_presentations():
+    script = client.get("/static/app.js").text
+    stylesheet = client.get("/static/styles.css").text
+    for index in range(1, 16):
+        assert f'{index}: [' in script
+    for index in range(16, 29):
+        assert f'{index}: [' in script
+    assert 'function applyPanelScene(index)' in script
+    assert 'playerDataPanel.dataset.sceneIndex = String(index)' in script
+    assert 'applyPanelScene(index);' in script
+    assert 'applyPanelScene(16);' in script
+    assert 'applyPanelScene(28);' in script
+    assert 'body.game-active #player-data-panel.immersive-detail-panel' in stylesheet
+    assert 'data-scene-index="11"' in stylesheet
+    assert 'data-scene-index="18"' in stylesheet
+    assert 'data-scene-index="22"' in stylesheet
+    assert 'const sceneBody = target.querySelector(":scope > .panel-scene-content")' in script
+
+
+def test_npc_dialogue_can_target_only_a_known_nearby_npc_without_changing_engine_rules():
+    script = client.get("/static/app.js").text
+    stylesheet = client.get("/static/styles.css").text
+    assert "npcTargetSelect" not in script
+    assert "player_input: playerInput" in script
+    assert "NPC·아이템·무공·목적지는 이름과 의도만 자연스럽게 서술하세요." in script
+    assert "resolveActionReferences" in script
+
+
+def test_approved_panels_have_individual_read_model_layout_hooks():
+    script = client.get("/static/app.js").text
+    stylesheet = client.get("/static/styles.css").text
+    assert 'playerDataContent.dataset.panelLayout = "panel-" + String(currentPanelIndex)' in script
+    # The save archive (16) and help guide (28) use dedicated, non-read-model layouts.
+    for index in list(range(1, 16)) + list(range(17, 28)):
+        assert f'data-panel-layout="panel-{index}"' in stylesheet
+
+
+def test_player_facing_entity_references_use_names_and_hide_internal_ids():
+    page = client.get("/ui")
+    script = client.get("/static/app.js")
+    assert page.status_code == 200
+    assert '<select id="currency-gift-recipient" name="recipient_id"' in page.text
+    assert '<select id="inventory-transfer-recipient" name="recipient_id"' in page.text
+    assert '<select id="information-share-recipient" name="recipient_id"' in page.text
+    assert '<select id="player-travel-destination" name="destination_location_id"' in page.text
+    assert "NPC·아이템·무공·목적지는 이름과 의도만 자연스럽게 서술하세요." in script.text
+    assert "resolveActionReferences" in script.text
+    assert "npcTargetSelect" not in script.text
+    assert "inventory: {" in script.text
+
+
+def test_player_actions_never_require_manual_internal_entity_ids():
+    page = client.get("/ui")
+    assert page.status_code == 200
+    import re
+    visible_id_inputs = re.findall(
+        r'<input(?=[^>]*name="[^"]*_id")(?=[^>]*type="(?!hidden)[^"]+")',
+        page.text,
+    )
+    assert visible_id_inputs == []
+    for control_id in (
+        "combat-active-encounter",
+        "combat-attack-target",
+        "training-target",
+        "training-technique",
+        "quest-accept-id",
+        "quest-complete-id",
+        "quest-abandon-id",
+        "quest-claim-id",
+        "player-opportunity-id",
+    ):
+        assert f'id="{control_id}"' in page.text
+    script = client.get("/static/app.js").text
+    assert "populateCombatOptions" in script
+    assert "populateTrainingOptions" in script
+    assert "populateQuestAndOpportunityOptions" in script
+    assert "input[name='encounter_id']" in script

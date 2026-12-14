@@ -194,6 +194,196 @@
     26: ["known_information", "플레이어가 확인한 정보와 전달 가능한 정보"],
     27: ["chronicle", "종합 사건 연대기"]
   };
+  function populateKnownNpcOptions() {
+    const candidates = Array.isArray(playerReadModel?.nearby_known_npcs) ? playerReadModel.nearby_known_npcs : [];
+    const selectors = [
+      "currency-gift-recipient", "inventory-transfer-recipient", "information-share-recipient",
+      "combat-start-target", "combat-attack-target", "combat-start-opponents"
+    ];
+    for (const id of selectors) {
+      const select = document.getElementById(id);
+      if (!select) continue;
+      const previous = select.multiple ? [...select.selectedOptions].map(option => option.value) : [select.value];
+      select.replaceChildren();
+      if (!select.multiple) {
+        const placeholder = document.createElement("option");
+        placeholder.value = "";
+        placeholder.textContent = candidates.length ? "주변 인물 선택" : "현재 위치에서 선택 가능한 인물 없음";
+        select.append(placeholder);
+      }
+      for (const person of candidates) {
+        const value = person.character_id || person.npc_id || person.person_id;
+        const name = person.name || person.person_name || person.display_name;
+        if (typeof value !== "string" || !value.trim() || typeof name !== "string" || !name.trim()) continue;
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = name + (person.alias ? " · " + person.alias : "");
+        option.selected = previous.includes(value);
+        select.append(option);
+      }
+      if (!select.multiple && previous[0] && [...select.options].some(option => option.value === previous[0])) select.value = previous[0];
+      select.disabled = candidates.length === 0;
+    }
+  }
+
+  function nearbyNpcName(characterId) {
+    const person = (playerReadModel?.nearby_known_npcs || []).find(item =>
+      (item.character_id || item.npc_id || item.person_id) === characterId
+    );
+    return person?.name || person?.person_name || "주변 인물";
+  }
+
+  function fillNamedSelect(select, entries, getId, getLabel, placeholder, optional = false) {
+    if (!select) return;
+    const previous = select.value;
+    select.replaceChildren();
+    const first = document.createElement("option");
+    first.value = "";
+    first.textContent = placeholder;
+    select.append(first);
+    for (const entry of entries) {
+      const id = getId(entry);
+      if (typeof id !== "string" || !id.trim()) continue;
+      const option = document.createElement("option");
+      option.value = id;
+      option.textContent = getLabel(entry);
+      select.append(option);
+    }
+    const previousExists = [...select.options].some(option => option.value === previous && previous !== "");
+    if (previousExists) select.value = previous;
+    else if (!optional && entries.length) select.value = getId(entries[0]);
+    select.disabled = !entries.length;
+    if (optional) {
+      first.textContent = "선택 안 함";
+      select.disabled = false;
+    }
+  }
+
+  function getQuestChoices(activeOnly = false) {
+    const journal = (playerReadModel?.quest_journal || []).map(row => ({
+      quest: row.quest || {},
+      participation: row.participation || {}
+    }));
+    return journal.filter(row => !activeOnly || ["수락", "진행중"].includes(row.participation.status));
+  }
+
+  function populateQuestAndOpportunityOptions() {
+    const board = playerReadModel?.quest_board || [];
+    const active = getQuestChoices(true);
+    const completed = getQuestChoices(false).filter(row =>
+      row.quest.status === "완료" && row.participation.status === "완료"
+    );
+    const questLabel = q => [q.objective || q.client || "의뢰", q.grade ? "등급 " + q.grade : ""].filter(Boolean).join(" · ");
+    fillNamedSelect(document.getElementById("quest-accept-id"), board,
+      q => q.quest_id, questLabel, "공개 의뢰 선택");
+    fillNamedSelect(document.getElementById("quest-complete-id"), active,
+      row => row.quest.quest_id, row => questLabel(row.quest), "진행 중인 의뢰 선택");
+    fillNamedSelect(document.getElementById("quest-abandon-id"), active,
+      row => row.quest.quest_id, row => questLabel(row.quest), "진행 중인 의뢰 선택");
+    fillNamedSelect(document.getElementById("quest-claim-id"), completed,
+      row => row.quest.quest_id, row => questLabel(row.quest), "보상 수령 가능한 완료 의뢰 선택");
+    const optionalQuestOptions = [document.getElementById("player-opportunity-quest"), document.getElementById("player-travel-quest")];
+    optionalQuestOptions.forEach(select => fillNamedSelect(select, active,
+      row => row.quest.quest_id, row => questLabel(row.quest), "연결하지 않음", true));
+    const opportunities = playerReadModel?.opportunity_journal || [];
+    fillNamedSelect(document.getElementById("player-opportunity-id"), opportunities,
+      item => item.opportunity_id,
+      item => {
+        const info = (item.known_information || []).map(x => x.summary).filter(Boolean)[0];
+        return info || ("확인한 기연 · " + (item.knowledge_status || "정보 보유"));
+      },
+      "확인한 기연 선택");
+  }
+
+  function populateCombatOptions() {
+    const preparation = playerReadModel?.combat_preparation || {};
+    const encounters = preparation.active_encounters || [];
+    const encounterLabel = item => (item.location_id ? "현재 장소의 전투" : "진행 중 전투") +
+      " · " + (item.round_number || 1) + "회차" +
+      (item.current_actor_name ? " · 현재 행동자 " + item.current_actor_name : "");
+    const encounterSelect = document.getElementById("combat-active-encounter");
+    fillNamedSelect(encounterSelect, encounters, item => item.encounter_id, encounterLabel, "진행 중인 전투 없음");
+    const selectedEncounter = encounters.find(item => item.encounter_id === encounterSelect?.value) || encounters[0];
+    document.querySelectorAll("#combat-controls input[name='encounter_id']").forEach(input => {
+      input.value = selectedEncounter?.encounter_id || "";
+    });
+    const opponents = selectedEncounter?.opponents || [];
+    const targets = [...new Map(opponents.map(person => [person.character_id, person])).values()];
+    fillNamedSelect(document.getElementById("combat-attack-target"), targets,
+      item => item.character_id, item => item.name + (item.side ? " · " + item.side : ""),
+      "전투 상대 선택");
+    const arts = playerReadModel?.character_sheet?.martial_arts || [];
+    document.querySelectorAll("#combat-controls .combat-martial-art").forEach(select => {
+      fillNamedSelect(select, arts, art => art.martial_art_id,
+        art => art.name || "보유 무공", "무공 선택", !select.required);
+    });
+    document.querySelectorAll("#combat-controls .combat-technique").forEach(select => {
+      const artField = select.name === "counter_technique_id" ? "counter_martial_art_id" : "martial_art_id";
+      const artSelect = select.closest("form")?.querySelector("[name='" + artField + "']");
+      const art = arts.find(item => item.martial_art_id === artSelect?.value);
+      const techniques = art?.techniques || [];
+      fillNamedSelect(select, techniques, item => item.technique_id,
+        item => item.name || "초식", "초식 선택", !select.required);
+      if (select.required) select.disabled = !techniques.length;
+    });
+    const statuses = preparation.player?.status_conditions || playerReadModel?.character_sheet?.condition?.status_conditions || [];
+    fillNamedSelect(document.querySelector("#combat-status-recovery-form .combat-status-condition"), statuses,
+      item => item.condition_id || item.status_condition_id,
+      item => item.name || item.label || item.condition || "상태 이상",
+      "회복할 상태 선택");
+    const destinations = playerReadModel?.direct_travel_destinations || [];
+    document.querySelectorAll(".combat-retreat-destination").forEach(select =>
+      fillNamedSelect(select, destinations,
+        item => item.location_id,
+        (item, index) => item.location_name || item.name || item.label || ("이동 가능한 목적지 " + (destinations.indexOf(item) + 1)),
+        "후퇴 목적지 선택"));
+    const hasEncounter = encounters.length > 0;
+    document.querySelectorAll("#combat-controls form").forEach(form => {
+      const button = form.querySelector("button[type='submit']");
+      if (button) button.disabled = !hasEncounter;
+    });
+    const startButton = document.querySelector("#combat-start-form button[type='submit']");
+    if (startButton) startButton.disabled = !(playerReadModel?.nearby_known_npcs || []).length;
+  }
+
+  function populateTrainingOptions() {
+    const type = document.querySelector("#training-form [name='training_type']")?.value || "core_stat";
+    const target = document.getElementById("training-target");
+    const techniqueLabel = document.getElementById("training-technique-label");
+    const technique = document.getElementById("training-technique");
+    const sheet = playerReadModel?.character_sheet || {};
+    const arts = sheet.martial_arts || [];
+    let entries = [];
+    let id = item => item.value;
+    let label = item => item.label;
+    if (type === "core_stat") {
+      const stats = sheet.growth?.core_stats || playerReadModel?.dashboard?.character?.core_stats || {};
+      const names = { STR: "근력", AGI: "민첩", STA: "체력", DUR: "내구", SENSE: "감각" };
+      entries = Object.keys(stats).map(key => ({ value: key, label: names[key] || key }));
+    } else if (type === "martial_art" || type === "technique") {
+      entries = arts.map(art => ({ value: art.martial_art_id, label: art.name || "보유 무공" }));
+    } else if (type === "insight") {
+      const insights = sheet.growth?.insights || playerReadModel?.dashboard?.character?.insights || {};
+      entries = Object.keys(insights).map(key => ({ value: key, label: key }));
+    } else {
+      entries = [{ value: type, label: type === "meridian" ? "경맥" : "단전" }];
+    }
+    fillNamedSelect(target, entries, id, label, "수련 대상 선택");
+    if (techniqueLabel) techniqueLabel.hidden = type !== "technique";
+    if (technique) {
+      const selectedArt = arts.find(art => art.martial_art_id === target?.value);
+      fillNamedSelect(technique, selectedArt?.techniques || [],
+        item => item.technique_id, item => item.name || "초식", "수련할 초식 선택");
+      technique.disabled = type !== "technique" || !(selectedArt?.techniques || []).length;
+    }
+  }
+
+  document.querySelector("#training-form [name='training_type']")?.addEventListener("change", populateTrainingOptions);
+  document.getElementById("training-target")?.addEventListener("change", populateTrainingOptions);
+  document.querySelectorAll("#combat-controls .combat-martial-art").forEach(select =>
+    select.addEventListener("change", () => populateCombatOptions()));
+  document.getElementById("combat-active-encounter")?.addEventListener("change", populateCombatOptions);
+
   function populateInformationShareOptions() {
     const select = document.getElementById("information-share-source");
     const previous = select.value;
@@ -201,7 +391,7 @@
     for (const info of (playerReadModel?.known_information || [])) {
       const option = document.createElement("option");
       option.value = info.information_id;
-      option.textContent = `${info.summary || info.information_id} · ${info.information_id}`;
+      option.textContent = info.summary || info.subject_name || "확인한 정보";
       select.append(option);
     }
     if ([...select.options].some(option => option.value === previous)) select.value = previous;
@@ -250,34 +440,27 @@
   }
 
   function populatePlayerTravelDestinationOptions() {
-    if (!playerTravelDestinationList || !playerReadModel) return;
-    playerTravelDestinationList.replaceChildren();
+    if (!playerTravelDestination || !playerReadModel) return;
+    playerTravelDestinationList?.replaceChildren();
     const destinations = playerReadModel.direct_travel_destinations || [];
     const isTraveling = (playerReadModel.player_travel || []).some(item => item.status === "이동중");
-    if (!destinations.length) {
-      const empty = document.createElement("p");
-      empty.textContent = "현재 위치에서 직접 연결된 목적지가 없습니다. 다른 알려진 목적지 ID를 입력하면 로컬 엔진이 전체 경로망에서 확인합니다.";
-      playerTravelDestinationList.append(empty);
-      return;
-    }
+    const previous = playerTravelDestination.value;
+    playerTravelDestination.replaceChildren();
+    const placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = destinations.length ? "목적지를 선택하세요" : "현재 이동 가능한 목적지 없음";
+    playerTravelDestination.append(placeholder);
     for (const destination of destinations) {
-      const row = document.createElement("div");
-      row.className = "travel-destination-option";
-      const label = document.createElement("span");
-      label.textContent = `${destination.location_id} · 직접 연결 경로 ${destination.route_count}개`;
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "preview-submit";
-      button.textContent = "목적지 입력";
-      button.disabled = isTraveling;
-      button.addEventListener("click", () => {
-        playerTravelDestination.value = destination.location_id;
-        playerTravelDestination.focus();
-        playerTravelResult.textContent = `목적지 ${destination.location_id} 선택됨 · 이동 시작을 누르면 로컬 정본 엔진이 최단 경로와 소지 중량을 검증합니다.`;
-      });
-      row.append(label, button);
-      playerTravelDestinationList.append(row);
+      const option = document.createElement("option");
+      option.value = destination.location_id;
+      option.textContent = destination.location_name || destination.name || destination.label || destination.location_id;
+      playerTravelDestination.append(option);
     }
+    if ([...playerTravelDestination.options].some(option => option.value === previous)) playerTravelDestination.value = previous;
+    playerTravelDestination.disabled = isTraveling || destinations.length === 0;
+    const note = document.createElement("p");
+    note.textContent = destinations.length ? "목적지는 이름으로 선택합니다. 이동 경로와 소요 시간은 정본 엔진이 판정합니다." : "현재 위치에서 바로 연결된 목적지가 없습니다.";
+    playerTravelDestinationList?.append(note);
   }
 
   let savePanelRequest = 0;
@@ -388,6 +571,7 @@
     archiveSection.append(archiveHeading, archiveDescription, archiveSelect, archiveExportButton, archiveStatus);
     if (requestId !== savePanelRequest || currentPanelIndex !== 16) return;
     playerDataContent.append(status, exportButton, importButton, importInput, archiveSection);
+    applyPanelScene(16);
   }
   function renderHelpPanel() {
     const shortcuts = [
@@ -414,8 +598,28 @@
     }
 
     const bridge = document.createElement("section");
-    bridge.className = "preview-card";
+    bridge.id = "gm-ai-bridge";
+    bridge.className = "preview-card gm-ai-bridge";
     bridge.setAttribute("aria-label", "AI GM 자동 서술");
+    const dialogueBackButton = document.createElement("button");
+    dialogueBackButton.type = "button";
+    dialogueBackButton.className = "npc-dialogue-back";
+    dialogueBackButton.textContent = "← 플레이 화면으로 돌아가기";
+    dialogueBackButton.addEventListener("click", () => {
+      document.body.classList.remove("npc-dialogue-mode");
+      const homeButton = document.querySelector('.panel-link[data-panel-index="0"]');
+      if (homeButton) homeButton.click();
+    });
+    const dialogueIntro = document.createElement("div");
+    dialogueIntro.className = "npc-dialogue-intro";
+    const dialogueKicker = document.createElement("p");
+    dialogueKicker.className = "npc-dialogue-kicker";
+    dialogueKicker.textContent = "FACE TO FACE · JIANGHU";
+    const dialogueTitle = document.createElement("h2");
+    dialogueTitle.textContent = "인물과 마주하다";
+    const dialogueDescription = document.createElement("p");
+    dialogueDescription.textContent = "상대에게 직접 말을 건네고, 행동과 말투를 자유롭게 서술해 대화를 이어갑니다.";
+    dialogueIntro.append(dialogueKicker, dialogueTitle, dialogueDescription);
     const heading = document.createElement("h3");
     heading.textContent = "AI GM 자동 서술";
     const commandArea = document.createElement("textarea");
@@ -488,10 +692,13 @@
       }
     }
     const aiPanel = document.createElement("section");
-    aiPanel.className = "preview-card";
+    aiPanel.className = "preview-card gm-ai-chat";
     aiPanel.setAttribute("aria-label", "자유 서술 및 NPC 대화 AI GM");
     const aiHeading = document.createElement("h4");
     aiHeading.textContent = "자유 서술 · NPC 대화";
+    const npcTargetHint = document.createElement("p");
+    npcTargetHint.className = "gm-ai-npc-target-hint";
+    npcTargetHint.textContent = "NPC·아이템·무공·목적지는 이름과 의도만 자연스럽게 서술하세요. 내부 식별자는 현재 공개된 게임 기록에서 자동으로 연결합니다.";
     const aiTranscript = document.createElement("div");
     aiTranscript.className = "preview-result";
     aiTranscript.setAttribute("role", "log");
@@ -543,7 +750,7 @@
       aiStatus.textContent = "이전에 제안된 행동이 실행 대기 중입니다.";
     }
     aiControls.append(aiSendButton, aiExecuteButton, aiCancelButton);
-    aiPanel.append(aiHeading, aiTranscript, aiInput, aiControls, aiStatus);
+    aiPanel.append(aiHeading, npcTargetHint, aiTranscript, aiInput, aiControls, aiStatus);
 
     const aiHistory = gmAiSession.history;
     function renderAiLine(speaker, content) {
@@ -589,27 +796,34 @@
       const compact = {
         dashboard: compactPublicValue(view.dashboard),
         character_sheet: compactPublicValue(view.character_sheet),
-        nearby_known_npcs: compactPublicValue((view.nearby_known_npcs || []).slice(0, 5)),
+        nearby_known_npcs: compactPublicValue((view.nearby_known_npcs || []).slice(0, 8)),
+        inventory: {
+          held: compactPublicValue((view.inventory?.held || []).slice(0, 8)),
+          owned_elsewhere: compactPublicValue((view.inventory?.owned_elsewhere || []).slice(0, 4))
+        },
+        travel_destinations: compactPublicValue((view.travel_destinations || []).slice(0, 12)),
+        direct_travel_destinations: compactPublicValue((view.direct_travel_destinations || []).slice(0, 8)),
+        martial_arts: compactPublicValue((view.character_sheet?.martial_arts || []).slice(0, 8)),
+        injuries: compactPublicValue((view.character_sheet?.condition?.injuries || []).slice(0, 8)),
+        status_conditions: compactPublicValue((view.character_sheet?.condition?.status_conditions || []).slice(0, 8)),
         relationships: compactPublicValue((view.relationships || []).slice(0, 4)),
-        quest_journal: compactPublicValue((view.quest_journal || []).slice(-3)),
-        quest_board: compactPublicValue((view.quest_board || []).slice(0, 3)),
-        known_information: compactPublicValue((view.known_information || []).slice(-4)),
+        quest_journal: compactPublicValue((view.quest_journal || []).slice(-5)),
+        quest_board: compactPublicValue((view.quest_board || []).slice(0, 5)),
+        known_information: compactPublicValue((view.known_information || []).slice(-6)),
         public_rumors: compactPublicValue((view.public_rumors || []).slice(-3)),
-        opportunity_journal: compactPublicValue((view.opportunity_journal || []).slice(0, 2)),
+        opportunity_journal: compactPublicValue((view.opportunity_journal || []).slice(0, 4)),
         faction_codex: compactPublicValue((view.faction_codex || []).slice(0, 2)),
         player_schedule: compactPublicValue(view.player_schedule),
         player_travel: compactPublicValue((view.player_travel || []).slice(-1)),
         combat_preparation: compactPublicValue(view.combat_preparation)
       };
       const trimOrder = [
-        ["known_information", 2],
-        ["public_rumors", 1],
-        ["quest_journal", 1],
-        ["quest_board", 1],
-        ["relationships", 2],
-        ["nearby_known_npcs", 2],
-        ["faction_codex", 1],
-        ["opportunity_journal", 1]
+        ["public_rumors", 1], ["known_information", 2], ["relationships", 2],
+        ["quest_journal", 2], ["quest_board", 2], ["faction_codex", 1],
+        ["opportunity_journal", 1], ["travel_destinations", 4],
+        ["direct_travel_destinations", 3], ["martial_arts", 3],
+        ["injuries", 3], ["status_conditions", 3], ["inventory", 3],
+        ["nearby_known_npcs", 3]
       ];
       const size = () => JSON.stringify(compact).length;
       for (const [key, keep] of trimOrder) {
@@ -622,6 +836,9 @@
         delete compact.player_schedule;
         delete compact.player_travel;
         delete compact.combat_preparation;
+        delete compact.travel_destinations;
+        delete compact.direct_travel_destinations;
+        delete compact.status_conditions;
       }
       // A final fallback preserves the current status and character essentials.
       if (size() > 8_000) {
@@ -653,6 +870,68 @@
         rules_hash: metadata.rules_hash,
         expected_world_tick: view.dashboard.world_clock.tick
       };
+    }
+    function resolveActionReferences(command, view) {
+      const payload = command?.payload;
+      if (!payload || typeof payload !== "object") return command;
+      const rows = value => Array.isArray(value) ? value : [];
+      const makeEntries = (items, idKey, nameKeys) => rows(items).map(item => {
+        const id = item && item[idKey];
+        if (typeof id !== "string" || !id.trim()) return null;
+        return { id, names: nameKeys.map(key => item[key]).filter(value => typeof value === "string" && value.trim()) };
+      }).filter(Boolean);
+      const activeEncounters = rows(view.combat_preparation?.active_encounters);
+      const npcs = [
+        ...makeEntries(view.nearby_known_npcs, "character_id", ["name", "alias", "display_name"]),
+        ...makeEntries(activeEncounters.flatMap(encounter => encounter.opponents || []), "character_id", ["name"])
+      ];
+      const items = makeEntries(view.inventory?.held, "item_id", ["name", "display_name"]);
+      const locations = makeEntries(view.travel_destinations, "location_id", ["location_name", "name", "label", "location_id"]);
+      const quests = [
+        ...makeEntries(view.quest_board, "quest_id", ["objective", "client", "name", "title"]),
+        ...makeEntries((view.quest_journal || []).map(item => item.quest || {}), "quest_id", ["objective", "client", "name", "title"])
+      ];
+      const information = makeEntries(view.known_information, "information_id", ["summary", "title", "name"]);
+      const martialArts = makeEntries(view.character_sheet?.martial_arts, "martial_art_id", ["name", "title"]);
+      const techniques = rows(view.character_sheet?.martial_arts).flatMap(art => makeEntries(art.techniques, "technique_id", ["name", "title"]));
+      const injuries = makeEntries(view.character_sheet?.condition?.injuries, "injury_id", ["name", "body_part"]);
+      const encounters = makeEntries(activeEncounters, "encounter_id", ["current_actor_name", "location_id"]);
+      const conditions = makeEntries(view.character_sheet?.condition?.status_conditions, "condition_id", ["name", "title"]);
+      const normalize = value => String(value || "").normalize("NFKC").toLocaleLowerCase("ko-KR").replace(/[\\s·ㆍ・,，]/g, "").replace(/(에게|한테|으로|에서|을|를|이|가|은|는)$/u, "");
+      const resolve = (value, entries, label) => {
+        if (typeof value !== "string" || !value.trim() || entries.some(entry => entry.id === value)) return value;
+        const key = normalize(value);
+        const matches = [...new Map(entries.filter(entry => entry.names.some(name => normalize(name) === key)).map(entry => [entry.id, entry])).values()];
+        if (matches.length > 1) throw new Error("‘" + value + "’에 해당하는 " + label + "이(가) 여러 개입니다. 이름이나 특징을 더 구체적으로 말씀해 주세요.");
+        return matches.length === 1 ? matches[0].id : value;
+      };
+      const referenceFields = {
+        combat_start: { target_id: [npcs, "상대 인물"], opponent_ids: [npcs, "상대 인물"] },
+        combat_attack: { target_id: [npcs, "상대 인물"], encounter_id: [encounters, "전투"], martial_art_id: [martialArts, "무공"], technique_id: [techniques, "초식"] },
+        combat_activate_defense: { encounter_id: [encounters, "전투"], martial_art_id: [martialArts, "무공"], technique_id: [techniques, "초식"] },
+        combat_activate_passive_defense: { encounter_id: [encounters, "전투"], martial_art_id: [martialArts, "무공"], technique_id: [techniques, "초식"] },
+        combat_npc_turn: { encounter_id: [encounters, "전투"] },
+        combat_retreat: { encounter_id: [encounters, "전투"], destination_location_id: [locations, "목적지"] },
+        combat_respond: { encounter_id: [encounters, "전투"], martial_art_id: [martialArts, "무공"], technique_id: [techniques, "초식"], counter_martial_art_id: [martialArts, "무공"], counter_technique_id: [techniques, "초식"] },
+        combat_recover_status: { encounter_id: [encounters, "전투"], condition_id: [conditions, "상태"] },
+        injury_record_condition: { injury_id: [injuries, "부상"] },
+        injury_use_item: { injury_id: [injuries, "부상"], item_id: [items, "물품"] },
+        injury_begin_treatment: { injury_id: [injuries, "부상"] },
+        injury_complete_treatment: { injury_id: [injuries, "부상"] },
+        share_information: { recipient_id: [npcs, "인물"], source_information_id: [information, "정보"] },
+        gift_currency: { recipient_id: [npcs, "인물"] },
+        transfer_item: { recipient_id: [npcs, "인물"], item_id: [items, "물품"] },
+        travel_start: { destination_location_id: [locations, "목적지"] },
+        accept_quest: { quest_id: [quests, "의뢰"] },
+        abandon_quest: { quest_id: [quests, "의뢰"] },
+        complete_quest: { quest_id: [quests, "의뢰"] },
+        claim_quest_item_reward: { quest_id: [quests, "의뢰"] }
+      };
+      for (const [field, [entries, label]] of Object.entries(referenceFields[command.action] || {})) {
+        if (Array.isArray(payload[field])) payload[field] = payload[field].map(value => resolve(value, entries, label));
+        else if (Object.prototype.hasOwnProperty.call(payload, field)) payload[field] = resolve(payload[field], entries, label);
+      }
+      return command;
     }
     aiSendButton.addEventListener("click", async () => {
       const playerInput = aiInput.value.trim();
@@ -689,6 +968,7 @@
             payload: response.command.payload,
             gm_narration: response.command.gm_narration || response.narration
           };
+          resolveActionReferences(command, playerReadModel);
           validatePayload(command.action, command.payload);
           commandArea.value = JSON.stringify(command, null, 2);
           pendingAiTurn = { playerInput };
@@ -830,7 +1110,7 @@
         executeButton.disabled = false;
       }
     });
-    bridge.append(heading, aiPanel, commandArea, executeButton, resultArea);
+    bridge.append(dialogueBackButton, dialogueIntro, heading, aiPanel, commandArea, executeButton, resultArea);
     helpPanelLinks.append(bridge);
   }
 
@@ -858,11 +1138,11 @@
     injuryBeginTarget.replaceChildren(makeOption("", "진행 중인 부상 선택"));
     injuryCompleteTarget.replaceChildren(makeOption("", "치료 중인 부상 선택"));
     treating.forEach((injury) => {
-      const label = `${injury.name || injury.injury_id} · ${injury.severity || "심각도 미상"}`;
+      const label = `${injury.name || "부상 기록"} · ${injury.severity || "심각도 미상"}`;
       injuryCompleteTarget.append(makeOption(injury.injury_id, label));
     });
     active.forEach((injury) => {
-      const label = `${injury.name || injury.injury_id} · ${injury.severity || "심각도 미상"}`;
+      const label = `${injury.name || "부상 기록"} · ${injury.severity || "심각도 미상"}`;
       injuryTreatmentTarget.append(makeOption(injury.injury_id, label));
       injuryItemTarget.append(makeOption(injury.injury_id, label));
       const satisfied = new Set(injury.satisfied_treatment_conditions || []);
@@ -1483,7 +1763,8 @@
       if (photo.artist) caption.append(document.createTextNode(" · "+photo.artist));
       appendLicenseCredit(caption,photo);
       figure.append(img,caption);
-      target.prepend(figure);
+      const sceneBody = target.querySelector(":scope > .panel-scene-content");
+      (sceneBody || target).prepend(figure);
     } catch (error) {
       if (requestId !== sceneImageRequest) return;
       // Keep the player scene free of technical image-search notices.
@@ -1516,9 +1797,79 @@
   function renderReadablePanel(value, rootKey = "") {
     playerDataContent.replaceChildren();
     playerDataContent.classList.add("readable-panel");
+    playerDataContent.dataset.panelLayout = "panel-" + String(currentPanelIndex);
     // Preserve the semantic collection name at the root. Without this key,
     // character_codex is rendered as an anonymous array and portrait lookup is skipped.
     playerDataContent.append(renderReadableValue(value, rootKey));
+  }
+
+  // Presentation metadata only: existing read-model data and action handlers remain unchanged.
+  const panelScenes = {
+    1: ["CHARACTER · STATUS", "능력의 흐름", "주인공의 실제 능력치와 성장 수치를 살펴봅니다."],
+    2: ["CHARACTER · CONDITION", "몸에 새겨진 흔적", "확인된 부상과 신체 상태, 회복 기록을 살펴봅니다."],
+    3: ["MARTIAL ARTS · MANUAL", "무공 비급", "현재 보유한 심법과 무공, 초식 및 숙련 정보를 살펴봅니다."],
+    4: ["EQUIPMENT · ARMORY", "병장과 장비", "실제로 소유하거나 보유 중인 장비와 취득 이력을 살펴봅니다."],
+    5: ["INVENTORY · BELONGINGS", "행낭과 소지품", "현재 보유 물품과 수량, 무게 및 사용 조건을 살펴봅니다."],
+    6: ["JIANGHU · PEOPLE", "강호 인물록", "확인된 인물과 공개된 신상 정보만 열람합니다."],
+    7: ["MARTIAL ARTS · CODEX", "무공 도감", "직접 확인한 무공의 종류와 초식, 습득 정보를 살펴봅니다."],
+    8: ["EQUIPMENT · CODEX", "기물 도감", "확인된 장비의 외형과 재료, 성능 및 획득 경위를 살펴봅니다."],
+    9: ["JIANGHU · REGIONS", "산하 지리지", "방문하거나 확인한 지역의 지리와 공개 정보를 살펴봅니다."],
+    10: ["JIANGHU · TIES", "은원과 인연", "플레이어가 실제로 맺은 은혜와 약속, 빚과 원한을 살펴봅니다."],
+    11: ["COMBAT · CHRONICLE", "실전 기록", "참여한 전투의 행동과 판정, 피해 및 결과를 살펴봅니다."],
+    12: ["JIANGHU · FACTIONS", "문파와 세력", "공개된 세력의 근거지와 구성, 역할 정보를 살펴봅니다."],
+    13: ["JIANGHU · MISSIONS", "의뢰와 임무", "공개 의뢰와 현재 참여 중인 임무 및 결과를 살펴봅니다."],
+    14: ["WORLD · RUMORS", "강호 동향", "현재 시각과 공개 소문, 확인된 세계 사건을 살펴봅니다."],
+    15: ["FACE TO FACE · MESSAGES", "대화와 교류", "실제로 주고받았거나 전달받은 인물 간 대화·연락 기록을 살펴봅니다."],
+    16: ["SAVE · ARCHIVE", "여정의 기록과 보존", "현재 기기의 저장본과 보관 원본을 확인하고 내보내거나 가져옵니다."],
+    17: ["CULTIVATION · GROWTH", "수련과 돌파", "경지와 체질, 능력치 경험치 및 무공 수련 기록을 살펴봅니다."],
+    18: ["MARKET · EXCHANGE", "강호의 장터", "실제 보유 화폐와 거래 기록, 확인 가능한 상점 정보를 살펴봅니다."],
+    19: ["JOURNEY · ROUTES", "산천과 여로", "현재 위치와 확인된 목적지, 경로 및 이동 기록을 살펴봅니다."],
+    20: ["REPUTATION · RENOWN", "명성과 악명", "실제로 발생한 명성·평판·범죄·현상금 기록을 살펴봅니다."],
+    21: ["LIFE · DAILY RHYTHM", "시각과 일상", "주인공의 일정과 현재 세계 시각, 생활 기록을 살펴봅니다."],
+    22: ["COMBAT · TACTICS", "대치와 전술", "진행 중인 전투와 확인된 상대 정보, 현재 행동 가능 상태를 살펴봅니다."],
+    23: ["CRAFT · RESEARCH", "제작과 연구", "직접 수행하거나 목격한 제작·연구의 과정과 결과를 살펴봅니다."],
+    24: ["SENSE · OBSERVATION", "관찰과 감정", "확인·추정·미확인으로 구분된 관찰 정보와 신뢰도를 살펴봅니다."],
+    25: ["FATE · DISCOVERY", "기연과 비밀의 단서", "발견한 기연과 직접 확인한 단서 및 위험 기록을 살펴봅니다."],
+    26: ["LETTERS · CORRESPONDENCE", "서신과 전갈", "실제로 발신하거나 전달받은 서신과 확인한 정보만 살펴봅니다."],
+    27: ["CHRONICLE · LEGACY", "강호의 발자취", "플레이어와 관련된 사건 연대기 및 가족·가문 기록을 살펴봅니다."],
+    28: ["JOURNAL · FIELD GUIDE", "강호 안내서", "각 분야의 기록 화면으로 이동하는 안내를 제공합니다."]
+  };
+  function applyPanelScene(index) {
+    const scene = panelScenes[index];
+    if (!scene) return;
+    playerDataPanel.dataset.sceneIndex = String(index);
+    playerDataPanel.classList.add("immersive-detail-panel");
+    const body = document.createElement("div");
+    body.className = "panel-scene-content";
+    while (playerDataContent.firstChild) body.append(playerDataContent.firstChild);
+    const header = document.createElement("header");
+    header.className = "panel-scene-header";
+    const kicker = document.createElement("p");
+    kicker.className = "panel-scene-kicker";
+    kicker.textContent = scene[0];
+    const title = document.createElement("h3");
+    title.className = "panel-scene-title";
+    title.textContent = scene[1];
+    const description = document.createElement("p");
+    description.className = "panel-scene-description";
+    description.textContent = scene[2];
+    const meta = document.createElement("div");
+    meta.className = "panel-scene-meta";
+    const location = playerReadModel?.character_sheet?.identity?.location;
+    const locationLabel = typeof location === "string" ? location : location?.label || location?.location_name || location?.location_id;
+    const clock = playerReadModel?.dashboard?.world_clock?.datetime;
+    [locationLabel, clock].filter(value => typeof value === "string" && value.trim()).forEach(value => {
+      const chip = document.createElement("span");
+      chip.textContent = value;
+      meta.append(chip);
+    });
+    const back = document.createElement("button");
+    back.type = "button";
+    back.className = "panel-scene-back";
+    back.textContent = "← 강호의 여정";
+    back.addEventListener("click", () => getPanelButton(0)?.click());
+    header.append(kicker, title, description, meta, back);
+    playerDataContent.replaceChildren(header, body);
   }
 
   function populatePlayerRecoveryMeditationMethods() {
@@ -1550,6 +1901,8 @@
   function renderPlayerPanel(index) {
     if (!playerReadModel && index !== 16 && index !== 28) return;
     playerDataPanel.dataset.panelIndex = String(index);
+    playerDataPanel.classList.remove("immersive-detail-panel");
+    delete playerDataPanel.dataset.sceneIndex;
     playerDataPanel.classList.toggle("game-dashboard-panel", index === 0);
     playerDataContent.classList.toggle("game-dashboard", index === 0);
     void renderContextImage(index);
@@ -1585,6 +1938,10 @@
     currencyGiftControls.hidden = index !== 18;
     inventoryTransferControls.hidden = index !== 5;
     if (index === 5) populateInventoryTransferOptions();
+    populateKnownNpcOptions();
+    populateQuestAndOpportunityOptions();
+    populateCombatOptions();
+    populateTrainingOptions();
     familyCreateControls.hidden = index !== 27;
     combatControls.hidden = index !== 11;
     trainingControls.hidden = index !== 17 && index !== 3;
@@ -1614,6 +1971,11 @@
       playerDataTitle.textContent = "현재 상황";
       playerDataPanel.hidden = false;
       renderGameDashboard();
+      // Keep the approved free-narrative AI GM in the primary play surface.
+      // The same existing bridge is reused; no new action or game rule is introduced.
+      renderHelpPanel();
+      const gmBridge = helpPanelLinks.querySelector("#gm-ai-bridge");
+      if (gmBridge) playerDataContent.append(gmBridge);
       return;
     }
     if (index === 28) {
@@ -1622,6 +1984,7 @@
       playerDataContent.textContent = "도움말은 화면 탐색만 수행하며 세계 시계, AP/MP, 화폐 및 아이템을 변경하지 않습니다.";
       playerDataPanel.hidden = false;
       renderHelpPanel();
+      applyPanelScene(28);
       return;
     }
     if (index === 16) {
@@ -1701,6 +2064,7 @@
           ? "플레이어 관련 사건 및 가족·가문 기록"
           : description;
       renderReadablePanel(displayedValue ?? null, index === 6 ? "character_codex" : "");
+      applyPanelScene(index);
     }
     playerDataPanel.hidden = false;
     if (playerRecoveryResult && playerRecoveryStatusText) playerRecoveryResult.textContent = playerRecoveryStatusText;
@@ -2048,7 +2412,7 @@
 
   currencyGiftForm.addEventListener("submit", async (event) => {
     event.preventDefault(); if (!currencyGiftForm.reportValidity() || !playerReadModel) return;
-    const recipientId = document.getElementById("currency-gift-recipient").value.trim();
+    const recipientId = document.getElementById("currency-gift-recipient").value;
     const amountWen = Number(document.getElementById("currency-gift-amount").value);
     const submit = currencyGiftForm.querySelector("button[type='submit']"); submit.disabled = true;
     try {
@@ -2063,13 +2427,13 @@
   inventoryTransferForm.addEventListener("submit", async (event) => {
     event.preventDefault(); if (!inventoryTransferForm.reportValidity() || !playerReadModel) return;
     const itemId = inventoryTransferItem.value;
-    const recipientId = document.getElementById("inventory-transfer-recipient").value.trim();
+    const recipientId = document.getElementById("inventory-transfer-recipient").value;
     if (!itemId) { inventoryTransferResult.textContent = "증여 가능한 물품이 없습니다."; return; }
     const submit = inventoryTransferForm.querySelector("button[type='submit']"); submit.disabled = true;
     try {
       const result = await window.localGameEngine.runAction("transfer_item", { item_id: itemId, recipient_id: recipientId, expected_world_tick: playerReadModel.dashboard.world_clock.tick });
       playerReadModel = result.player; renderPlayerPanel(currentPanelIndex);
-      inventoryTransferResult.textContent = result.item.name + " " + result.item.quantity + "개 전체 증여 완료 · 받는 인물 " + recipientId;
+      inventoryTransferResult.textContent = result.item.name + " " + result.item.quantity + "개 전체 증여 완료 · 받는 인물 " + nearbyNpcName(recipientId);
       inventoryTransferForm.reset(); populateInventoryTransferOptions();
     } catch (error) { inventoryTransferResult.textContent = "물품 증여 실패: " + error.message; }
     finally { submit.disabled = false; }
@@ -2077,7 +2441,7 @@
 
   informationShareForm.addEventListener("submit", async (event) => {
     event.preventDefault(); if (!informationShareForm.reportValidity() || !playerReadModel) return;
-    const recipientId = document.getElementById("information-share-recipient").value.trim();
+    const recipientId = document.getElementById("information-share-recipient").value;
     const sourceInformationId = document.getElementById("information-share-source").value;
     if (!sourceInformationId) { informationShareResult.textContent = "전달할 확인 정보가 없습니다."; return; }
     const submit = informationShareForm.querySelector("button[type='submit']"); submit.disabled = true;
@@ -2223,7 +2587,7 @@
       const values = Object.fromEntries(new FormData(form).entries());
       const payload = { ...values, expected_world_tick: playerReadModel.dashboard.world_clock.tick };
       if (formId === "combat-start-form") {
-        const opponentIds = String(values.opponent_ids || "").split(",").map(value => value.trim()).filter(Boolean);
+        const opponentIds = [...document.getElementById("combat-start-opponents").selectedOptions].map(option => option.value);
         if (opponentIds.length) payload.opponent_ids = opponentIds; else delete payload.opponent_ids;
       }
       if (formId === "combat-response-form") {
@@ -2255,9 +2619,11 @@
     event.preventDefault(); if (!playerReadModel || !trainingForm.reportValidity()) return;
     const values = Object.fromEntries(new FormData(trainingForm).entries());
     const payload = { ...values, elapsed_shijin: Number(values.elapsed_shijin), expected_world_tick: playerReadModel.dashboard.world_clock.tick };
+    const resultNode = document.getElementById("training-action-result");
+    if (values.training_type !== "technique") delete payload.technique_id;
+    if (values.training_type === "technique" && !payload.technique_id) { resultNode.textContent = "수련할 초식을 선택하세요."; return; }
     if (!payload.technique_id) delete payload.technique_id;
-    const submit = trainingForm.querySelector("button[type='submit']");
-    const resultNode = document.getElementById("training-action-result"); submit.disabled = true;
+    const submit = trainingForm.querySelector("button[type='submit']"); submit.disabled = true;
     try {
       const result = await window.localGameEngine.runAction("train", payload);
       playerReadModel = result.player; resultNode.textContent = result.elapsed_shijin + "시진 수련을 마쳤습니다. XP와 판정 기록은 수련 사건에서 확인하세요.";
@@ -2370,8 +2736,9 @@
   description.textContent = panels[0][1];
   if (aiGmShortcut) {
     aiGmShortcut.addEventListener("click", () => {
-      const helpButton = nav.querySelector('.panel-link[data-panel-index="28"]');
-      if (helpButton) helpButton.click();
+      const homeButton = nav.querySelector('.panel-link[data-panel-index="0"]');
+      if (homeButton) homeButton.click();
+      document.body.classList.add("npc-dialogue-mode");
       if (gameSidebar && workspace && menuToggle) {
         gameSidebar.hidden = true;
         workspace.classList.add("menu-collapsed");
@@ -2550,7 +2917,7 @@
     for (const input of campaignCreateForm.querySelectorAll("input")) input.disabled = true;
     backgroundSelect.disabled = true;
     characterDraftControls.hidden = false;
-    characterDraftStatus.textContent = `재굴림 ${characterCreationDraft.rerolled_fields.length}/2회 사용 · ${characterCreationDraft.background_id}`;
+    characterDraftStatus.textContent = `재굴림 ${characterCreationDraft.rerolled_fields.length}/2회 사용 · ${backgroundSelect.selectedOptions[0]?.textContent || "선택한 배경"}`;
     characterRerollButton.disabled = characterCreationDraft.rerolled_fields.length >= 2;
     characterRerollField.querySelectorAll("option").forEach(option => {
       option.disabled = characterCreationDraft.rerolled_fields.includes(option.value);

@@ -284,42 +284,43 @@
         </section>
         <section id="combat-controls" class="preview-card" hidden>
           <h4>전투 행동 및 다수 상대 시작</h4>
-          <p>공격·선공·회피 판정은 브라우저 로컬 엔진에서 처리합니다. 추가 상대는 같은 장소에서 확인된 적 NPC ID만 입력하세요.</p>
+          <label>진행 중인 전투 <select id="combat-active-encounter"><option value="">진행 중인 전투 없음</option></select></label>
+          <p>상대는 현재 주변 인물 명단에서 이름으로 선택합니다. 전투 판정은 브라우저 로컬 엔진에서 처리합니다.</p>
           <form id="combat-start-form">
-            <label>주요 상대 NPC ID <input name="target_id" type="text" maxlength="128" required></label>
-            <label>추가 상대 NPC ID (쉼표 구분, 선택) <input name="opponent_ids" type="text" maxlength="2000" placeholder="npc-id-2, npc-id-3"></label>
+            <label>주요 상대 <select id="combat-start-target" name="target_id" required><option value="">주변 인물 선택</option></select></label>
+            <label>추가 상대 (선택, 여러 명 가능) <select id="combat-start-opponents" name="opponent_ids" multiple></select></label>
             <button type="submit" class="preview-submit">전투 시작</button>
           </form>
           <form id="combat-attack-form">
-            <label>전투 ID <input name="encounter_id" type="text" maxlength="128" required></label>
-            <label>상대 NPC ID <input name="target_id" type="text" maxlength="128" required></label>
-            <label>무공 ID <input name="martial_art_id" type="text" maxlength="128" required></label>
-            <label>공격 초식 ID <input name="technique_id" type="text" maxlength="128" required></label>
+            <input name="encounter_id" type="hidden">
+            <label>공격 대상 <select id="combat-attack-target" name="target_id" required><option value="">전투 상대 선택</option></select></label>
+            <label>사용할 무공 <select name="martial_art_id" class="combat-martial-art" required><option value="">무공 선택</option></select></label>
+            <label>공격 초식 <select name="technique_id" class="combat-technique" required><option value="">무공을 먼저 선택하세요</option></select></label>
             <button type="submit" class="preview-submit">공격 실행</button>
           </form>
           <form id="combat-defense-form">
-            <label>전투 ID <input name="encounter_id" type="text" maxlength="128" required></label>
-            <label>방어 무공 ID <input name="martial_art_id" type="text" maxlength="128" required></label>
-            <label>능동 방어 초식 ID <input name="technique_id" type="text" maxlength="128" required></label>
+            <input name="encounter_id" type="hidden">
+            <label>방어 무공 <select name="martial_art_id" class="combat-martial-art" required><option value="">무공 선택</option></select></label>
+            <label>능동 방어 초식 <select name="technique_id" class="combat-technique" required><option value="">무공을 먼저 선택하세요</option></select></label>
             <button type="submit" class="preview-submit">능동 방어 발동</button>
           </form>
           <form id="combat-passive-defense-form">
-            <label>전투 ID <input name="encounter_id" type="text" maxlength="128" required></label>
-            <label>호신공·수동 방어 무공 ID <input name="martial_art_id" type="text" maxlength="128" required></label>
-            <label>호신공·수동 방어 초식 ID <input name="technique_id" type="text" maxlength="128" required></label>
+            <input name="encounter_id" type="hidden">
+            <label>호신공·수동 방어 무공 <select name="martial_art_id" class="combat-martial-art" required><option value="">무공 선택</option></select></label>
+            <label>호신공·수동 방어 초식 <select name="technique_id" class="combat-technique" required><option value="">무공을 먼저 선택하세요</option></select></label>
             <button type="submit" class="preview-submit">수동 방어 발동</button>
           </form>
           <form id="combat-npc-turn-form">
-            <label>전투 ID <input name="encounter_id" type="text" maxlength="128" required></label>
+            <input name="encounter_id" type="hidden">
             <button type="submit" class="preview-submit">NPC 턴 진행</button>
           </form>
           <form id="combat-retreat-form">
-            <label>전투 ID <input name="encounter_id" type="text" maxlength="128" required></label>
-            <label>후퇴 목적지 장소 ID <input name="destination_location_id" type="text" maxlength="128" required></label>
+            <input name="encounter_id" type="hidden">
+            <label>후퇴 목적지 <select name="destination_location_id" class="combat-retreat-destination" required><option value="">목적지 선택</option></select></label>
             <button type="submit" class="preview-submit">후퇴 시도 (AP 1)</button>
           </form>
           <form id="combat-response-form">
-            <label>전투 ID <input name="encounter_id" type="text" maxlength="128" required></label>
+            <input name="encounter_id" type="hidden">
             <label>방어 선택
               <select name="response" required>
                 <option value="evade">회피 시도 (AP 1)</option>
@@ -328,23 +329,23 @@
                 <option value="parry">흘리기 무공 사용 (AP 1 + MP)</option>
               </select>
             </label>
-            <label>막기·흘리기 무공 ID (해당 응답 선택 시)
-              <input name="martial_art_id" type="text" maxlength="128">
+            <label>막기·흘리기 무공 (해당 응답 선택 시)
+              <select name="martial_art_id" class="combat-martial-art"><option value="">선택 안 함</option></select>
             </label>
-            <label>막기·흘리기 초식 ID (해당 응답 선택 시)
-              <input name="technique_id" type="text" maxlength="128">
+            <label>막기·흘리기 초식 (해당 응답 선택 시)
+              <select name="technique_id" class="combat-technique"><option value="">선택 안 함</option></select>
             </label>
-            <label>특수 반격 무공 ID (막기·흘리기 성공 후 선택)
-              <input name="counter_martial_art_id" type="text" maxlength="128">
+            <label>특수 반격 무공 (막기·흘리기 성공 후 선택)
+              <select name="counter_martial_art_id" class="combat-martial-art"><option value="">선택 안 함</option></select>
             </label>
-            <label>특수 반격 초식 ID (막기·흘리기 성공 후 선택)
-              <input name="counter_technique_id" type="text" maxlength="128">
+            <label>특수 반격 초식 (막기·흘리기 성공 후 선택)
+              <select name="counter_technique_id" class="combat-technique"><option value="">선택 안 함</option></select>
             </label>
             <button type="submit" class="preview-submit">피격 응답 확정</button>
           </form>
           <form id="combat-status-recovery-form">
-            <label>전투 ID <input name="encounter_id" type="text" maxlength="128" required></label>
-            <label>회복할 상태 ID <input name="condition_id" type="text" maxlength="128" required></label>
+            <input name="encounter_id" type="hidden">
+            <label>회복할 상태 <select name="condition_id" class="combat-status-condition" required><option value="">상태 선택</option></select></label>
             <button type="submit" class="preview-submit">상태 회복 시도 (AP 1)</button>
           </form>
           <p id="combat-action-result" class="pending-footnote" role="status">현재 전투 상태를 확인한 뒤 행동을 선택하세요.</p>
@@ -363,8 +364,8 @@
                 <option value="dantian">단전</option>
               </select>
             </label>
-            <label>대상 ID <input name="target_id" type="text" maxlength="128" required></label>
-            <label>초식 ID (개별 초식 수련 시) <input name="technique_id" type="text" maxlength="128"></label>
+            <label>수련 대상 <select name="target_id" id="training-target" required><option value="">수련 종류를 먼저 선택하세요</option></select></label>
+            <label id="training-technique-label" hidden>수련할 초식 <select name="technique_id" id="training-technique"><option value="">무공을 먼저 선택하세요</option></select></label>
             <label>수련 시간 (시진) <input name="elapsed_shijin" type="number" min="1" max="12" value="1" required></label>
             <button type="submit" class="preview-submit">수련 실행</button>
           </form>
@@ -383,7 +384,7 @@
           <h4>화폐 증여</h4>
           <p>플레이어가 보유한 화폐 중 지정한 금액을 알려진 인물에게 증여합니다. 거래·대여·보상은 이 입력으로 실행하지 않습니다.</p>
           <form id="currency-gift-form">
-            <label>받는 인물 ID <input id="currency-gift-recipient" name="recipient_id" type="text" minlength="1" maxlength="128" required></label>
+            <label>받는 인물 <select id="currency-gift-recipient" name="recipient_id" required><option value="">주변 인물 선택</option></select></label>
             <label>증여 금액 (문) <input id="currency-gift-amount" name="amount_wen" type="number" min="1" step="1" required></label>
             <button type="submit" class="preview-submit">화폐 증여</button>
           </form>
@@ -394,16 +395,16 @@
           <p>현재 주인공이 소유하고 직접 보유하며 같은 장소에 있는 물품의 전체 수량만 다른 NPC에게 증여합니다. 분할·원격 이전·타인 소유 물품 이전은 지원하지 않습니다.</p>
           <form id="inventory-transfer-form">
             <label>증여할 물품 <select id="inventory-transfer-item" name="item_id" required></select></label>
-            <label>받는 NPC ID <input id="inventory-transfer-recipient" name="recipient_id" type="text" minlength="1" maxlength="128" required></label>
+            <label>받는 인물 <select id="inventory-transfer-recipient" name="recipient_id" required><option value="">주변 인물 선택</option></select></label>
             <button type="submit" class="preview-submit">물품 전체 수량 증여</button>
           </form>
           <p id="inventory-transfer-result" class="pending-footnote" role="status">로컬 정본 엔진에서 소유권·보유권·현재 위치를 확인합니다.</p>
         </div>
         <div id="quest-claim-controls" class="preview-card" hidden>
           <h4>퀘스트 보상 수령</h4>
-          <p>이미 정본 판정으로 완료된 퀘스트만 가능합니다. 보상 종류·수량·물품 ID·수령 위치는 로컬 정본 엔진이 기록과 현재 상태에서 결정합니다.</p>
+          <p>이미 정본 판정으로 완료된 퀘스트만 가능합니다. 보상 종류·수량·물품 정보·수령 위치는 로컬 정본 엔진이 기록과 현재 상태에서 결정합니다.</p>
           <form id="quest-claim-form">
-            <label>완료된 퀘스트 ID <input id="quest-claim-id" name="quest_id" type="text" minlength="1" maxlength="128" required></label>
+            <label>완료된 의뢰 <select id="quest-claim-id" name="quest_id" required><option value="">완료된 의뢰 선택</option></select></label>
             <button type="submit" class="preview-submit">정본 물품 보상 수령</button>
           </form>
           <p id="quest-claim-result" class="pending-footnote" role="status">미완료 퀘스트나 미등록 보상은 수령할 수 없습니다.</p>
@@ -412,7 +413,7 @@
           <h4>알고 있는 정보 전달</h4>
           <p>현재 위치가 같은 인물에게 이미 알고 있는 사실을 정확히 전달합니다. 소문·왜곡·유출과 상대의 믿음 여부는 이 행동에서 임의로 판정하지 않습니다.</p>
           <form id="information-share-form">
-            <label>상대 인물 ID <input id="information-share-recipient" name="recipient_id" type="text" minlength="1" maxlength="128" required></label>
+            <label>정보를 전할 인물 <select id="information-share-recipient" name="recipient_id" required><option value="">주변 인물 선택</option></select></label>
             <label>전달할 확인 정보 <select id="information-share-source" name="source_information_id" required></select></label>
             <button type="submit" class="preview-submit">정확하게 전달</button>
           </form>
@@ -420,9 +421,9 @@
         </div>
         <div id="quest-accept-controls" class="preview-card" hidden>
           <h4>퀘스트 수락</h4>
-          <p>NPC나 사건에서 제시된 퀘스트 ID를 입력합니다. 수락 자격과 선점 상태는 로컬 세션·세계 시계 기준으로 검증합니다.</p>
+          <p>공개된 의뢰를 이름으로 선택합니다. 수락 자격과 선점 상태는 로컬 세션·세계 시계 기준으로 검증합니다.</p>
           <form id="quest-accept-form">
-            <label>퀘스트 ID <input id="quest-accept-id" name="quest_id" type="text" minlength="1" maxlength="128" required></label>
+            <label>수락할 의뢰 <select id="quest-accept-id" name="quest_id" required><option value="">공개 의뢰 선택</option></select></label>
             <button type="submit" class="preview-submit">퀘스트 수락</button>
           </form>
           <p id="quest-accept-result" class="pending-footnote" role="status">퀘스트 수락은 참여 기록만 생성하며 완료·기여도·보상은 임의로 처리하지 않습니다.</p>
@@ -431,7 +432,7 @@
           <h4>퀘스트 목표 증거 판정</h4>
           <p>플레이어 본인의 확인된 행동 사건만으로 구조화된 목표를 판정합니다. 증거가 부족하거나 조건을 해석할 수 없으면 완료되지 않습니다.</p>
           <form id="quest-complete-form">
-            <label>판정할 퀘스트 ID <input id="quest-complete-id" name="quest_id" type="text" minlength="1" maxlength="128" required></label>
+            <label>판정할 의뢰 <select id="quest-complete-id" name="quest_id" required><option value="">진행 중인 의뢰 선택</option></select></label>
             <button type="submit" class="preview-submit">증거 확인 후 참여 완료</button>
           </form>
           <p id="quest-complete-result" class="pending-footnote" role="status">참여자 완료와 퀘스트 최종화는 구분되며, 다른 참여자가 진행 중이면 퀘스트는 계속 진행됩니다.</p>
@@ -439,7 +440,7 @@
         <div id="quest-abandon-controls" class="preview-card" hidden>
           <h4>퀘스트 포기</h4>
           <form id="quest-abandon-form">
-            <label>포기할 퀘스트 ID <input id="quest-abandon-id" name="quest_id" type="text" minlength="1" maxlength="128" required></label>
+            <label>포기할 의뢰 <select id="quest-abandon-id" name="quest_id" required><option value="">진행 중인 의뢰 선택</option></select></label>
             <button type="submit" class="preview-submit">퀘스트 포기</button>
           </form>
           <p id="quest-abandon-result" class="pending-footnote" role="status">포기는 플레이어의 자발적 선택으로 기록되며, 완료 판정이나 보상은 발생하지 않습니다.</p>
@@ -453,8 +454,8 @@
           <h4>기연 현장 발견</h4>
           <p>해당 기연의 실제 위치에 도착해 있고 공개 가능 시기 안일 때만 발견 사실이 기록됩니다. 보상·내용은 발견만으로 공개되거나 자동 획득되지 않습니다.</p>
           <form id="player-opportunity-form">
-            <label>기연 ID <input id="player-opportunity-id" name="opportunity_id" type="text" minlength="1" maxlength="128" required></label>
-            <label>연결할 퀘스트 ID (선택) <input id="player-opportunity-quest" name="quest_id" type="text" minlength="1" maxlength="128"></label>
+            <label>확인한 기연 <select id="player-opportunity-id" name="opportunity_id" required><option value="">알고 있는 기연 선택</option></select></label>
+            <label>연결할 의뢰 (선택) <select id="player-opportunity-quest" name="quest_id"><option value="">연결하지 않음</option></select></label>
             <button type="submit" name="opportunity_action" value="discover" class="preview-submit">현장 발견</button>
             <button type="submit" name="opportunity_action" value="acquire" class="preview-submit">발견한 기연 획득</button>
           </form>
@@ -464,14 +465,14 @@
           <h4>경로 이동</h4>
           <p>목적지만 선택하면 로컬 정본 엔진이 경로와 소지 중량을 기준으로 이동 시간·위치를 계산합니다. 이동 중 세계 시계가 진행되면 실제 위치가 갱신됩니다.</p>
           <form id="player-travel-form">
-            <label>목적지 ID <input id="player-travel-destination" name="destination_location_id" type="text" minlength="1" maxlength="128" required></label>
-            <label>연결할 퀘스트 ID (선택) <input id="player-travel-quest" name="quest_id" type="text" minlength="1" maxlength="128"></label>
+            <label>목적지 <select id="player-travel-destination" name="destination_location_id" required><option value="">목적지를 선택하세요</option></select></label>
+            <label>연결할 의뢰 (선택) <select id="player-travel-quest" name="quest_id"><option value="">연결하지 않음</option></select></label>
             <button type="submit" class="preview-submit">이동 시작</button>
           </form>
           <div id="player-travel-destination-options" class="pending-footnote">
             <strong>현재 위치에서 직접 연결된 목적지</strong>
             <div id="player-travel-destination-list" aria-live="polite"></div>
-            <p>목록은 직접 연결 경로만 보여줍니다. 다른 알려진 목적지는 목적지 ID를 직접 입력하면 로컬 엔진이 전체 경로망에서 경로를 확인합니다.</p>
+            <p>목적지는 이름으로 선택합니다. 경로와 소요 시간은 정본 엔진이 판정합니다.</p>
           </div>
           <button type="button" id="player-travel-stop" class="preview-submit">현재 위치에서 이동 중단</button>
           <p id="player-travel-result" class="pending-footnote" role="status">이동 가능한 목적지는 지역 도감과 정본 경로 자료를 기준으로 확인하세요.</p>

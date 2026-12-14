@@ -441,7 +441,7 @@ try {
     };
   });
   assert.ok(travelChoice.destination, "The starting location has no canonical directly connected travel destination");
-  await page.locator("#player-travel-destination").fill(travelChoice.destination);
+  await page.locator("#player-travel-destination").selectOption(travelChoice.destination);
   await page.locator("#player-travel-form").getByRole("button", { name: "이동 시작" }).click();
   await page.waitForFunction(() => {
     const result = document.querySelector("#player-travel-result")?.textContent || "";
@@ -477,7 +477,7 @@ try {
   await page.locator("#panel-navigation").getByRole("button", { name: "지도·이동", exact: true }).click();
   await page.waitForFunction(() => document.querySelector("#panel-title")?.textContent === "지도·이동");
   const secondTravelTick = await page.evaluate(async () => (await window.localGameEngine.snapshot()).state.world_tick_shijin);
-  await page.locator("#player-travel-destination").fill(travelChoice.destination);
+  await page.locator("#player-travel-destination").selectOption(travelChoice.destination);
   await page.locator("#player-travel-form").getByRole("button", { name: "이동 시작" }).click();
   await page.waitForFunction(() => {
     const result = document.querySelector("#player-travel-result")?.textContent || "";
@@ -852,6 +852,79 @@ try {
       return {
         viewportWidth: window.innerWidth,
         documentWidth: document.documentElement.scrollWidth,
+        rootMetrics: {
+          htmlClientWidth: document.documentElement.clientWidth,
+          htmlScrollWidth: document.documentElement.scrollWidth,
+          bodyClientWidth: document.body.clientWidth,
+          bodyScrollWidth: document.body.scrollWidth,
+          activePanel: document.querySelector("#player-data-content")?.dataset.panelLayout || null
+        },
+        wideScrollContainers: [...document.querySelectorAll("html, body, body *")].map(element => ({
+          tag: element.tagName.toLowerCase(), id: element.id || "",
+          className: typeof element.className === "string" ? element.className : "",
+          clientWidth: element.clientWidth, scrollWidth: element.scrollWidth,
+          overflowX: getComputedStyle(element).overflowX
+        })).filter(element => element.scrollWidth > element.clientWidth + 1).slice(0, 30),
+        pseudoElements: [...document.querySelectorAll("body *")].flatMap(element =>
+          ["::before", "::after"].map(pseudo => {
+            const style = getComputedStyle(element, pseudo);
+            const rect = element.getBoundingClientRect();
+            return { owner: element.id || element.className || element.tagName.toLowerCase(),
+              pseudo, content: style.content, position: style.position, width: style.width,
+              left: style.left, right: style.right, transform: style.transform,
+              ownerLeft: Math.round(rect.left * 10) / 10, ownerRight: Math.round(rect.right * 10) / 10 };
+          }).filter(item => item.content !== "none" && item.content !== "normal")
+        ).slice(0, 50),
+        overflowElements: [...document.querySelectorAll("body *")].map(element => {
+          const rect = element.getBoundingClientRect();
+          const style = getComputedStyle(element);
+          return {
+            tag: element.tagName.toLowerCase(),
+            id: element.id || "",
+            className: typeof element.className === "string" ? element.className : "",
+            left: Math.round(rect.left * 10) / 10,
+            right: Math.round(rect.right * 10) / 10,
+            width: Math.round(rect.width * 10) / 10,
+            position: style.position,
+            whiteSpace: style.whiteSpace
+          };
+        }).filter(element => element.right > window.innerWidth + 1 || element.left < -1)
+          .sort((a, b) => b.right - a.right).slice(0, 20),
+        scrollOverflowElements: [...document.querySelectorAll("html, body, body *")].map(element => {
+          const style = getComputedStyle(element);
+          const rect = element.getBoundingClientRect();
+          const before = getComputedStyle(element, "::before");
+          const after = getComputedStyle(element, "::after");
+          return {
+            tag: element.tagName.toLowerCase(),
+            id: element.id || "",
+            className: typeof element.className === "string" ? element.className : "",
+            clientWidth: element.clientWidth,
+            scrollWidth: element.scrollWidth,
+            left: Math.round(rect.left * 10) / 10,
+            right: Math.round(rect.right * 10) / 10,
+            gridTemplateColumns: style.gridTemplateColumns,
+            minWidth: style.minWidth,
+            whiteSpace: style.whiteSpace,
+            children: ["FORM", "LABEL"].includes(element.tagName) ? [...element.children].map(child => {
+              const childStyle = getComputedStyle(child);
+              const childRect = child.getBoundingClientRect();
+              return {
+                tag: child.tagName.toLowerCase(),
+                id: child.id || "",
+                width: Math.round(childRect.width * 10) / 10,
+                clientWidth: child.clientWidth,
+                scrollWidth: child.scrollWidth,
+                minWidth: childStyle.minWidth,
+                whiteSpace: childStyle.whiteSpace,
+                text: (child.tagName === "SELECT" ? [...child.options].map(option => option.textContent).join(" | ") : child.textContent).slice(0, 240)
+              };
+            }) : [],
+            before: before.content !== "none" && before.content !== "normal" ? { content: before.content, width: before.width, position: before.position } : null,
+            after: after.content !== "none" && after.content !== "normal" ? { content: after.content, width: after.width, position: after.position } : null
+          };
+        }).filter(element => element.scrollWidth > element.clientWidth + 1)
+          .sort((a, b) => b.scrollWidth - a.scrollWidth).slice(0, 30),
         workspaceColumns,
         workspaceDisplay: workspaceStyle.display,
         workspaceFlexDirection: workspaceStyle.flexDirection,
@@ -865,7 +938,7 @@ try {
     assert.equal(layout.groupColumns, 2, `Each mobile navigation group should use two item columns at ${width}px`);
     assert.ok(layout.mainContentWidth >= layout.viewportWidth - 2,
       `Mobile game content did not use the viewport width at ${width}px`);
-    assert.ok(layout.documentWidth <= layout.viewportWidth + 1, `Mobile layout has horizontal overflow at ${width}px`);
+    assert.ok(layout.documentWidth <= layout.viewportWidth + 1, `Mobile layout has horizontal overflow at ${width}px: ${JSON.stringify(layout)}`);
     mobileLayouts.push(layout);
   }
   const mobileLayout = mobileLayouts[1];
