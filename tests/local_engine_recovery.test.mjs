@@ -218,3 +218,38 @@ test("worker crashes and unreadable messages reject pending requests and close t
   await assert.rejects(unreadable, /unreadable message/);
   assert.equal(secondEngine.closed, true);
 });
+
+test("queued operations do not reopen storage after the engine is terminated", async () => {
+  class BlockingLoadStore extends FakeSaveStore {
+    loadCalls = 0;
+    blockNextLoad = false;
+    releaseLoad = null;
+    async load() {
+      this.loadCalls += 1;
+      if (this.blockNextLoad) {
+        this.blockNextLoad = false;
+        await new Promise(resolve => { this.releaseLoad = resolve; });
+      }
+      return this.active;
+    }
+  }
+
+  const store = new BlockingLoadStore(null);
+  globalThis.Worker = FakeWorker;
+  const { LocalGameEngine } = await import("../app/static/local-engine.mjs");
+  const engine = new LocalGameEngine({ saveStore: store });
+  await engine.initialize();
+
+  store.loadCalls = 0;
+  store.blockNextLoad = true;
+  const inFlight = engine.runAction("record_mutation", { marker: "in-flight" });
+  while (!store.releaseLoad) await new Promise(resolve => setTimeout(resolve, 0));
+  const queued = engine.runAction("record_mutation", { marker: "queued" });
+
+  engine.terminate();
+  store.releaseLoad();
+
+  await assert.rejects(inFlight, /Local game engine is closed/);
+  await assert.rejects(queued, /Local game engine is closed/);
+  assert.equal(store.loadCalls, 1, "Queued work must stop before touching the closed save store");
+});
