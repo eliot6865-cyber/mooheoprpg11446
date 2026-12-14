@@ -480,7 +480,7 @@
         const blob = new Blob([contents], { type: "application/json" });
         const url = URL.createObjectURL(blob);
         const anchor = document.createElement("a"); anchor.href = url; anchor.download = "wuxia-rpg-save.json";
-        document.body.append(anchor); anchor.click(); anchor.remove(); URL.revokeObjectURL(url);
+        document.body.append(anchor); anchor.click(); anchor.remove(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
         status.textContent = "세이브 파일을 내보냈습니다. 파일의 검증 상태는 미검증이며, 체크섬은 손상 여부 확인용입니다.";
       } catch (error) { status.textContent = "내보내기 실패: " + error.message; }
       finally { exportButton.disabled = false; }
@@ -560,7 +560,7 @@
         const anchor = document.createElement("a");
         anchor.href = url;
         anchor.download = "wuxia-rpg-archived-save-" + stamp + ".json";
-        document.body.append(anchor); anchor.click(); anchor.remove(); URL.revokeObjectURL(url);
+        document.body.append(anchor); anchor.click(); anchor.remove(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
         archiveStatus.textContent = "보관된 세이브 원본을 그대로 내보냈습니다. 현재 정본과 호환되는지는 별도 검토가 필요합니다.";
       } catch (error) {
         archiveStatus.textContent = "보관본 내보내기 실패: " + error.message;
@@ -1320,7 +1320,54 @@
       button.addEventListener("click", () => getPanelButton(index)?.click());
       shortcuts.append(button);
     }
-    playerDataContent.append(scene, hero, statsCard, summary, shortcuts);
+    playerDataContent.append(scene);
+    const appendWorldCollection = (sectionTitle, kicker, entries, emptyText, panelIndex, getTitle, getDetail) => {
+      const section = make("section", "game-world-section", "");
+      const heading = make("div", "game-section-heading", "");
+      heading.append(make("span", "game-section-kicker", kicker));
+      heading.append(make("h4", "", sectionTitle));
+      section.append(heading);
+      const list = make("div", "game-world-card-grid", "");
+      if (!Array.isArray(entries) || !entries.length) {
+        list.append(make("p", "game-world-empty", emptyText));
+      }
+      (Array.isArray(entries) ? entries : []).filter(entry => entry && typeof entry === "object" && !Array.isArray(entry)).slice(0, 4).forEach(entry => {
+        const card = make("article", "game-world-card", "");
+        const rawTitle = getTitle(entry);
+        const title = typeof rawTitle === "string" || typeof rawTitle === "number" ? rawTitle : sectionTitle;
+        card.append(make("strong", "game-world-card-title", title));
+        const rawDetail = getDetail(entry);
+        const detail = typeof rawDetail === "string" || typeof rawDetail === "number" ? String(rawDetail) : "";
+        if (detail) card.append(make("p", "game-world-card-detail", detail));
+        const open = make("button", "game-world-card-action", "기록 살펴보기");
+        open.type = "button";
+        open.addEventListener("click", () => getPanelButton(panelIndex)?.click());
+        card.append(open);
+        list.append(card);
+      });
+      section.append(list);
+      playerDataContent.append(section);
+    };
+    const knownPeople = playerReadModel?.nearby_known_npcs || [];
+    appendWorldCollection(
+      "이곳에서 마주칠 수 있는 인물", "PEOPLE NEARBY", knownPeople,
+      "현재 위치에서 확인된 인물이 없습니다.", 6,
+      person => person.name || person.person_name || person.display_name || "이름이 알려지지 않은 인물",
+      person => [person.alias, person.role || person.occupation, typeof person.faction === "string" ? person.faction : person.faction?.name].filter(value => typeof value === "string" && value.trim()).join(" · ")
+    );
+    appendWorldCollection(
+      "강호에 떠도는 소문", "RUMORS & NEWS", playerReadModel?.public_rumors || [],
+      "현재 확인된 공개 소문이 없습니다.", 14,
+      rumor => rumor.title || rumor.subject || rumor.summary || "전해지는 소문",
+      rumor => rumor.summary || rumor.description || rumor.source || ""
+    );
+    appendWorldCollection(
+      "공개된 의뢰", "QUEST BOARD", playerReadModel?.quest_board || [],
+      "현재 공개된 의뢰가 없습니다.", 13,
+      quest => quest.objective || quest.client || quest.title || "의뢰",
+      quest => [quest.grade ? "등급 " + quest.grade : "", quest.description, quest.reward_summary].filter(value => typeof value === "string" && value.trim()).join(" · ")
+    );
+    playerDataContent.append(hero, statsCard, summary, shortcuts);
   }
 
   const fieldLabels = {
@@ -2121,12 +2168,42 @@
       "초식 피해·AP/MP 비용·체질/음양 효과는 임의로 부여하지 않음"
     ].join("\n");
   }
+  let campaignArchiveExportPayload = null;
+  let campaignArchiveExportRequest = 0;
+  async function prepareCampaignArchiveExport() {
+    const requestId = ++campaignArchiveExportRequest;
+    const key = campaignSaveArchiveSelect.value;
+    campaignArchiveExportPayload = null;
+    if (!key) {
+      campaignSaveArchiveExportButton.disabled = true;
+      return;
+    }
+    campaignSaveArchiveExportButton.disabled = true;
+    try {
+      const contents = await window.localGameEngine.saveStore.readArchive(key);
+      const archive = (await window.localGameEngine.saveStore.listArchives()).find(item => item.key === key);
+      if (requestId !== campaignArchiveExportRequest || campaignSaveArchiveSelect.value !== key) return;
+      if (typeof contents !== "string" || !contents) throw new Error("선택한 보관본을 찾을 수 없습니다.");
+      const stamp = (archive?.archived_at || "backup").replace(/[:.]/g, "-");
+      campaignArchiveExportPayload = { key, contents, stamp };
+      campaignSaveArchiveResult.textContent = "선택한 보관본을 내보낼 준비가 되었습니다.";
+    } catch (error) {
+      if (requestId === campaignArchiveExportRequest) {
+        campaignSaveArchiveResult.textContent = "보관본 준비 실패: " + error.message;
+      }
+    } finally {
+      if (requestId === campaignArchiveExportRequest) campaignSaveArchiveExportButton.disabled = !campaignArchiveExportPayload;
+    }
+  }
+  campaignSaveArchiveSelect.addEventListener("change", prepareCampaignArchiveExport);
   async function refreshCampaignSaveArchives() {
     try {
       const archives = await window.localGameEngine.saveStore.listArchives();
       campaignSaveArchiveSelect.replaceChildren();
+      campaignArchiveExportPayload = null;
       if (!archives.length) {
         campaignSaveArchiveControls.hidden = true;
+        campaignSaveArchiveExportButton.disabled = true;
         return;
       }
       for (const archive of archives) {
@@ -2138,6 +2215,7 @@
       }
       campaignSaveArchiveControls.hidden = false;
       campaignSaveArchiveResult.textContent = archives.length + "개의 원본 보관본이 이 기기에 있습니다. 원본은 변경하지 않습니다.";
+      await prepareCampaignArchiveExport();
     } catch (error) {
       campaignSaveArchiveControls.hidden = false;
       campaignSaveArchiveResult.textContent = "보관 목록을 불러오지 못했습니다: " + error.message;
@@ -2298,31 +2376,19 @@
       campaignSaveImportFile.value = "";
     }
   });
-  campaignSaveArchiveExportButton.addEventListener("click", async () => {
-    const key = campaignSaveArchiveSelect.value;
-    if (!key) return;
-    campaignSaveArchiveExportButton.disabled = true;
-    campaignSaveArchiveResult.textContent = "보관된 원본 세이브를 읽고 있습니다...";
-    try {
-      const contents = await window.localGameEngine.saveStore.readArchive(key);
-      if (typeof contents !== "string" || !contents) throw new Error("선택한 보관본을 찾을 수 없습니다.");
-      const archive = (await window.localGameEngine.saveStore.listArchives()).find(item => item.key === key);
-      const stamp = (archive?.archived_at || "backup").replace(/[:.]/g, "-");
-      const blob = new Blob([contents], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = "wuxia-rpg-archived-save-" + stamp + ".json";
-      document.body.append(anchor);
-      anchor.click();
-      anchor.remove();
-      URL.revokeObjectURL(url);
-      campaignSaveArchiveResult.textContent = "보관된 세이브 원본을 그대로 내보냈습니다. 정본 버전이 달라 현재 게임에 바로 복원되지는 않습니다.";
-    } catch (error) {
-      campaignSaveArchiveResult.textContent = "보관본 내보내기 실패: " + error.message;
-    } finally {
-      campaignSaveArchiveExportButton.disabled = false;
-    }
+  campaignSaveArchiveExportButton.addEventListener("click", () => {
+    const payload = campaignArchiveExportPayload;
+    if (!payload || payload.key !== campaignSaveArchiveSelect.value) return;
+    const blob = new Blob([payload.contents], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "wuxia-rpg-archived-save-" + payload.stamp + ".json";
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    campaignSaveArchiveResult.textContent = "보관된 세이브 원본을 그대로 내보냈습니다. 정본 버전이 달라 현재 게임에 바로 복원되지는 않습니다.";
   });
 
   campaignCreateForm.addEventListener("submit", async (event) => {

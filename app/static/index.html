@@ -16,6 +16,7 @@
   <script src="/static/gm-ai-client.js" defer></script>
   <script src="/static/app.js" defer></script>
   <script src="/static/character-setup.js" defer></script>
+  <script src="/static/wuxia-ui-shell.js" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -42,6 +43,24 @@
   </header>
 
   <a class="skip-link" href="#main-content">본문으로 건너뛰기</a>
+
+  <section id="wuxia-title-screen" class="wuxia-title-screen" aria-labelledby="wuxia-title">
+    <div class="title-screen-landscape" aria-hidden="true"></div>
+    <div class="title-screen-content">
+      <p class="title-screen-kicker">AN OPEN WORLD WUXIA RPG</p>
+      <p class="title-screen-seal" lang="zh-Hant">風雲江湖</p>
+      <h1 id="wuxia-title">풍운강호 <span>·</span> 장강후랑</h1>
+      <p class="title-screen-subtitle">천하의 흐름은 멈추지 않는다</p>
+      <p class="title-screen-copy">사람과 세력, 인연과 원한이 살아 움직이는 강호.<br>당신의 선택과 발걸음으로 새로운 역사를 써 내려가십시오.</p>
+      <div class="title-screen-actions">
+        <button type="button" id="title-enter-world" class="title-primary-action">강호에 발을 들이다</button>
+        <button type="button" id="title-load-save" class="title-secondary-action">세이브 파일 불러오기</button>
+        <button type="button" id="title-resume-save" class="title-secondary-action" hidden>저장된 강호 이어하기</button>
+      </div>
+      <p class="title-screen-footnote">개인 기기에 저장 · 무료 로컬 플레이</p>
+    </div>
+    <div class="title-screen-bottom"><span>風雲江湖 · 長江後浪</span><span>YOUR STORY BEGINS</span></div>
+  </section>
 
   <div class="workspace">
     <aside id="game-sidebar" class="sidebar" aria-label="게임 메뉴" hidden>
@@ -165,7 +184,9 @@
           </div>
           <pre id="campaign-create-result" class="preview-result" aria-live="polite">로그인 후 캐릭터를 생성할 수 있습니다.</pre>
         </div>
-        <div class="preview-card">
+        <details class="roll-preview-disclosure">
+          <summary>능력치 판정 상세 확인 · 직접 입력/재판정</summary>
+          <div class="preview-card">
           <h3>캐릭터 능력치 판정 미리보기</h3>
           <p>직접 굴린 결과를 입력하거나 브라우저 로컬 엔진의 보안 난수로 판정합니다. 재능·능력치·12개 무기 계통별 적성·음양은 각각 독립 D100, 체질 희귀도는 D1000입니다. 미리보기는 저장되지 않습니다.</p>
           <form id="character-roll-preview-form">
@@ -209,7 +230,8 @@
             <div class="preview-actions"><button type="button" id="random-character-roll" class="preview-submit">로컬 판정 굴리기</button><button type="submit" class="preview-submit">입력값 판정 미리보기</button></div>
           </form>
           <pre id="character-roll-preview-result" class="preview-result" aria-live="polite">결과가 여기에 표시됩니다. 미리보기는 저장되지 않습니다.</pre>
-        </div>
+          </div>
+        </details>
       </section>
 
       <section id="player-data-panel" class="preview-card" hidden aria-live="polite">

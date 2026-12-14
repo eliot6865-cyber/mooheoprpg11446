@@ -346,8 +346,8 @@ try {
   try {
     await page.waitForFunction(() => Boolean(window.localEngineReady && window.localGameEngine), null, { timeout: 60_000 });
     // The product deliberately asks before resuming a saved character; simulate that player choice.
-    await page.locator("#resume-existing-game").waitFor({ state: "visible", timeout: 60_000 });
-    await page.locator("#resume-existing-game").click();
+    await page.locator("#title-resume-save").waitFor({ state: "visible", timeout: 60_000 });
+    await page.locator("#title-resume-save").click();
     await page.waitForFunction(() => {
       const panel = document.querySelector("#player-data-panel");
       return panel && !panel.hidden && document.querySelectorAll("#panel-navigation .panel-link").length === 29;
@@ -678,8 +678,8 @@ try {
   });
   await subpathPage.goto(`${baseUrl}/mooheoprpg11446/`, { waitUntil: "domcontentloaded" });
   await subpathPage.waitForFunction(() => Boolean(window.localEngineReady && window.localGameEngine));
-  await subpathPage.locator("#resume-existing-game").waitFor({ state: "visible", timeout: 60_000 });
-  await subpathPage.locator("#resume-existing-game").click();
+  await subpathPage.locator("#title-resume-save").waitFor({ state: "visible", timeout: 60_000 });
+  await subpathPage.locator("#title-resume-save").click();
   await subpathPage.waitForFunction(() => {
     const panel = document.querySelector("#player-data-panel");
     return panel && !panel.hidden;
@@ -746,6 +746,8 @@ try {
     "The first-entry screen overflows horizontally on mobile");
   assert.equal(entryMobileLayout.heroColumns, 1, "The first-entry hero should stack on mobile");
   await freshPage.setViewportSize({ width: 1280, height: 900 });
+  await freshPage.locator("#title-enter-world").click();
+  await freshPage.locator("#wuxia-title-screen").waitFor({ state: "hidden", timeout: 10_000 });
   await freshPage.locator("#campaign-create-form input[name='name']").fill("명시적 생성 검증인");
   await freshPage.locator("#campaign-create-form input[name='age']").fill("20");
   await freshPage.locator("#campaign-create-form input[name='gender']").fill("남성");
@@ -807,8 +809,8 @@ try {
   });
   await page.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => Boolean(window.localEngineReady && window.localGameEngine));
-  await page.locator("#resume-existing-game").waitFor({ state: "visible", timeout: 60_000 });
-  await page.locator("#resume-existing-game").click();
+  await page.locator("#title-resume-save").waitFor({ state: "visible", timeout: 60_000 });
+  await page.locator("#title-resume-save").click();
   await page.waitForFunction(() => {
     const panel = document.querySelector("#player-data-panel");
     return Boolean(window.localEngineError) || (panel && !panel.hidden);
@@ -968,7 +970,7 @@ try {
     page.getByRole("button", { name: "세이브 파일 내보내기" }).click()
   ]);
   const exportedSaveText = await readFile(await download.path(), "utf8");
-  const transferContext = await browser.newContext();
+  const transferContext = await browser.newContext({ acceptDownloads: true });
   // Keep the isolated save-transfer profile offline and deterministic too.
   await transferContext.route("https://api.openverse.org/v1/images/**", async route => {
     const requestUrl = new URL(route.request().url());
@@ -1004,9 +1006,11 @@ try {
   });
   await transferPage.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded" });
   await transferPage.waitForFunction(() => Boolean(window.localEngineReady && window.localGameEngine));
+  await transferPage.locator("#title-enter-world").waitFor({ state: "visible" });
+  await transferPage.locator("#title-enter-world").click();
   await transferPage.waitForFunction(() => {
     const card = document.querySelector("#campaign-create-card");
-    return card && !card.hidden;
+    return card && !card.hidden && document.querySelector("#wuxia-title-screen")?.hidden;
   }, null, { timeout: 60_000 });
   await transferPage.locator("#campaign-save-import-file").setInputFiles({
     name: "wuxia-rpg-older-save.json",
@@ -1018,10 +1022,19 @@ try {
   null, { timeout: 30_000 });
   assert.equal(await transferPage.locator("#campaign-save-archive-controls").isVisible(), true,
     "First-launch screen did not expose the preserved incompatible save");
-  const [campaignArchiveDownload] = await Promise.all([
-    transferPage.waitForEvent("download"),
-    transferPage.getByRole("button", { name: "보관본 원본 내보내기" }).click()
-  ]);
+  const campaignArchiveDownloadPromise = transferPage.waitForEvent("download", { timeout: 5_000 }).catch(() => null);
+  await transferPage.getByRole("button", { name: "보관본 원본 내보내기" }).click();
+  const campaignArchiveDownload = await campaignArchiveDownloadPromise;
+  if (!campaignArchiveDownload) {
+    const diagnostics = await transferPage.evaluate(() => ({
+      archiveResult: document.querySelector("#campaign-save-archive-result")?.textContent || "",
+      selectedKey: document.querySelector("#campaign-save-archive-select")?.value || "",
+      optionCount: document.querySelector("#campaign-save-archive-select")?.options.length || 0,
+      buttonDisabled: document.querySelector("#campaign-save-archive-export-button")?.disabled,
+      buttonText: document.querySelector("#campaign-save-archive-export-button")?.textContent || "",
+    }));
+    throw new Error("Campaign archived-save download did not start: " + JSON.stringify(diagnostics));
+  }
   assert.match(campaignArchiveDownload.suggestedFilename(), /^wuxia-rpg-archived-save-/);
   assert.equal(await readFile(await campaignArchiveDownload.path(), "utf8"), archivedSaveText,
     "First-launch screen did not export the incompatible original byte-for-byte");
