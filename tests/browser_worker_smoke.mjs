@@ -465,11 +465,18 @@ try {
     documentHeight: document.documentElement.scrollHeight,
     viewportHeight: window.innerHeight,
     bodyOverflow: getComputedStyle(document.body).overflow,
-    mainHeight: document.querySelector("#main-content").getBoundingClientRect().height
+    mainHeight: document.querySelector("#main-content").getBoundingClientRect().height,
+    mainScrollHeight: document.querySelector("#main-content").scrollHeight,
+    mainClientHeight: document.querySelector("#main-content").clientHeight,
+    gmInputVisible: (() => { const rect = document.querySelector("#gm-ai-bridge textarea")?.getBoundingClientRect(); return Boolean(rect && rect.height > 0 && rect.top >= 0 && rect.bottom <= window.innerHeight); })(),
+    secondaryCardsHidden: [".game-character-card", ".game-ability-card", ".game-summary-grid"].every(selector => getComputedStyle(document.querySelector("#player-data-content " + selector)).display === "none")
   }));
   assert.ok(viewportLayout.documentHeight <= viewportLayout.viewportHeight + 1,
     "The mobile game shell must stay within the device viewport instead of creating an endless page scroll");
   assert.equal(viewportLayout.bodyOverflow, "hidden", "The mobile game shell must contain scrolling inside the play surface");
+  assert.ok(viewportLayout.mainScrollHeight <= viewportLayout.mainClientHeight + 1, "The mobile home gameplay screen must fit the viewport without scrolling the whole page content");
+  assert.equal(viewportLayout.gmInputVisible, true, "The free-form GM input must remain visible within the mobile viewport");
+  assert.equal(viewportLayout.secondaryCardsHidden, true, "Secondary character/status cards must stay in their existing detail panels on mobile home.");
   if (await page.locator("#menu-toggle").getAttribute("aria-expanded") === "true") await page.locator("#menu-toggle").click();
   const mainTopBeforeMenu = await page.locator("#main-content").evaluate(element => element.getBoundingClientRect().top);
   await page.locator("#menu-toggle").click();
