@@ -474,3 +474,17 @@ def test_gameplay_scene_uses_existing_wuxia_landscape_artwork():
     assert artwork.status_code == 200
     assert 'url("/static/brand/wind-cloud-river-mountains.svg")' in stylesheet
     assert "background-size:cover" in stylesheet
+
+
+
+def test_npc_dialogue_has_a_dedicated_reversible_screen_using_existing_gm_pipeline():
+    script = client.get("/static/app.js").text
+    stylesheet = client.get("/static/styles.css").text
+    assert 'dialogueBackButton.className = "npc-dialogue-back"' in script
+    assert 'dialogueTitle.textContent = "인물과 마주하다"' in script
+    assert 'document.body.classList.add("npc-dialogue-mode")' in script
+    assert 'document.body.classList.remove("npc-dialogue-mode")' in script
+    assert 'body.game-active.npc-dialogue-mode #player-data-content > :not(#gm-ai-bridge)' in stylesheet
+    assert 'body.game-active.npc-dialogue-mode #gm-ai-bridge .gm-ai-chat textarea' in stylesheet
+    assert 'window.WuxiaGmAI.turn({' in script
+    assert 'window.localGameEngine.runAction(command.action' in script

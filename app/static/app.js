@@ -417,6 +417,25 @@
     bridge.id = "gm-ai-bridge";
     bridge.className = "preview-card gm-ai-bridge";
     bridge.setAttribute("aria-label", "AI GM 자동 서술");
+    const dialogueBackButton = document.createElement("button");
+    dialogueBackButton.type = "button";
+    dialogueBackButton.className = "npc-dialogue-back";
+    dialogueBackButton.textContent = "← 플레이 화면으로 돌아가기";
+    dialogueBackButton.addEventListener("click", () => {
+      document.body.classList.remove("npc-dialogue-mode");
+      const homeButton = document.querySelector('.panel-link[data-panel-index="0"]');
+      if (homeButton) homeButton.click();
+    });
+    const dialogueIntro = document.createElement("div");
+    dialogueIntro.className = "npc-dialogue-intro";
+    const dialogueKicker = document.createElement("p");
+    dialogueKicker.className = "npc-dialogue-kicker";
+    dialogueKicker.textContent = "FACE TO FACE · JIANGHU";
+    const dialogueTitle = document.createElement("h2");
+    dialogueTitle.textContent = "인물과 마주하다";
+    const dialogueDescription = document.createElement("p");
+    dialogueDescription.textContent = "상대에게 직접 말을 건네고, 행동과 말투를 자유롭게 서술해 대화를 이어갑니다.";
+    dialogueIntro.append(dialogueKicker, dialogueTitle, dialogueDescription);
     const heading = document.createElement("h3");
     heading.textContent = "AI GM 자동 서술";
     const commandArea = document.createElement("textarea");
@@ -831,7 +850,7 @@
         executeButton.disabled = false;
       }
     });
-    bridge.append(heading, aiPanel, commandArea, executeButton, resultArea);
+    bridge.append(dialogueBackButton, dialogueIntro, heading, aiPanel, commandArea, executeButton, resultArea);
     helpPanelLinks.append(bridge);
   }
 
@@ -2376,8 +2395,9 @@
   description.textContent = panels[0][1];
   if (aiGmShortcut) {
     aiGmShortcut.addEventListener("click", () => {
-      const helpButton = nav.querySelector('.panel-link[data-panel-index="28"]');
-      if (helpButton) helpButton.click();
+      const homeButton = nav.querySelector('.panel-link[data-panel-index="0"]');
+      if (homeButton) homeButton.click();
+      document.body.classList.add("npc-dialogue-mode");
       if (gameSidebar && workspace && menuToggle) {
         gameSidebar.hidden = true;
         workspace.classList.add("menu-collapsed");

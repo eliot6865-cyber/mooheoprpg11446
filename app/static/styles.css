@@ -1320,3 +1320,69 @@ body.game-active .web-character-art img {max-height:380px;object-fit:cover;objec
     scroll-behavior:auto!important;transition:none!important;animation:none!important;
   }
 }
+
+
+/* Dedicated NPC conversation mode reuses the existing free-narrative GM pipeline. */
+body.game-active.npc-dialogue-mode .breadcrumb,
+body.game-active.npc-dialogue-mode .panel-heading {display:none;}
+body.game-active.npc-dialogue-mode #player-data-panel {
+  display:block!important;max-width:1080px;margin:0 auto;padding:0;
+  border:0;background:transparent;box-shadow:none;
+}
+body.game-active.npc-dialogue-mode #player-data-content.game-dashboard {display:block;width:100%;}
+body.game-active.npc-dialogue-mode #player-data-content > :not(#gm-ai-bridge) {display:none!important;}
+body.game-active.npc-dialogue-mode #gm-ai-bridge {
+  display:flex;flex-direction:column;gap:18px;width:100%;
+  min-height:calc(100vh - 150px);padding:clamp(18px,3vw,34px);
+  border:1px solid rgba(199,168,117,.48);border-radius:18px;
+  background:radial-gradient(ellipse at 85% 4%,rgba(143,184,170,.16),transparent 34%),
+    linear-gradient(155deg,rgba(27,42,51,.99),rgba(9,17,24,.99));
+  box-shadow:0 22px 56px rgba(0,0,0,.34);
+}
+body.game-active.npc-dialogue-mode .npc-dialogue-back {
+  align-self:flex-start;min-height:40px;padding:8px 13px;
+  border:1px solid rgba(143,184,170,.36);border-radius:8px;
+  background:rgba(8,16,22,.56);color:#d8dfd7;
+  font:600 12px "Noto Serif KR",serif;cursor:pointer;
+}
+body.game-active.npc-dialogue-mode .npc-dialogue-back:hover {
+  border-color:rgba(199,168,117,.7);color:#f2e4c8;
+}
+body.game-active.npc-dialogue-mode .npc-dialogue-intro {
+  padding:clamp(18px,3vw,30px);border:1px solid rgba(199,168,117,.28);
+  border-radius:13px;
+  background:linear-gradient(90deg,rgba(8,16,23,.82),rgba(8,16,23,.28)),
+    url("/static/brand/wind-cloud-river-mountains.svg") center 48%/cover no-repeat,#1a2a32;
+}
+body.game-active.npc-dialogue-mode .npc-dialogue-kicker {
+  margin:0 0 9px;color:#d4b77f;font-size:9px;font-weight:800;letter-spacing:.24em;
+}
+body.game-active.npc-dialogue-mode .npc-dialogue-intro h2 {
+  margin:0 0 8px;color:#f1e5d0;font:700 clamp(25px,4vw,38px) "Noto Serif KR",serif;
+  letter-spacing:.08em;
+}
+body.game-active.npc-dialogue-mode .npc-dialogue-intro p:last-child {
+  max-width:650px;margin:0;color:#d1d8d1;font:13px/1.9 "Noto Serif KR",serif;
+}
+body.game-active.npc-dialogue-mode #gm-ai-bridge > h3 {display:none;}
+body.game-active.npc-dialogue-mode #gm-ai-bridge .gm-ai-chat h4 {
+  color:#d9c49b;font:700 15px "Noto Serif KR",serif;letter-spacing:.04em;
+}
+body.game-active.npc-dialogue-mode #gm-ai-bridge .gm-ai-chat .preview-result {
+  min-height:clamp(220px,38vh,440px);max-height:52vh;padding:clamp(16px,2.5vw,26px);
+  border-color:rgba(199,168,117,.26);border-radius:13px;background:rgba(5,11,17,.72);
+  font-size:14px;line-height:2.05;
+}
+body.game-active.npc-dialogue-mode #gm-ai-bridge .gm-ai-chat textarea {
+  min-height:112px;border-color:rgba(199,168,117,.42);background:#080f16;font-size:15px;
+}
+body.game-active.npc-dialogue-mode .ai-gm-shortcut {display:none!important;}
+@media(max-width:600px) {
+  body.game-active.npc-dialogue-mode #gm-ai-bridge {
+    min-height:calc(100vh - 112px);padding:13px;gap:13px;border-radius:12px;
+  }
+  body.game-active.npc-dialogue-mode .npc-dialogue-intro {padding:18px 15px;}
+  body.game-active.npc-dialogue-mode #gm-ai-bridge .gm-ai-chat .preview-result {
+    min-height:230px;max-height:48vh;padding:13px;
+  }
+}
