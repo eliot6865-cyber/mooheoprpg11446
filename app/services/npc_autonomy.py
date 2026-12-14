@@ -1082,8 +1082,10 @@ def _schedule_precondition_is_met(
         )
     if condition == "marriage_ready":
         return _npc_marriage_is_eligible(state, schedule.npc_id, schedule.target_id)
+    if condition in {"npc_ready", "quest_open"} and world_preconditions.get(condition) is False:
+        return False
     if condition in world_preconditions and condition not in {
-        "trade_ready", "information_ready", "message_ready",
+        "npc_ready", "quest_open", "trade_ready", "information_ready", "message_ready",
     }:
         return world_preconditions[condition] is True
     npc = next((item for item in state.npcs if item.character_id == schedule.npc_id), None)
