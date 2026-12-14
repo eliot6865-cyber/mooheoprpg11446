@@ -110,7 +110,8 @@ test("returns a dialogue-only response without a game command", async () => {
       arguments: {
         kind: "conversation",
         continuity_summary: "객잔에서 주모와 첫 대화를 나눴다.",
-        narration: "주모가 고개를 끄덕이며 말한다. \"어서 오시오. 무엇을 찾으시오?\""
+        narration: "주모가 고개를 끄덕이며 말한다. \"어서 오시오. 무엇을 찾으시오?\"",
+        suggestions: ["주모에게 객잔 사정을 묻는다.", "주변 손님들의 대화를 듣는다."]
       }
     }]
   }));
@@ -119,7 +120,24 @@ test("returns a dialogue-only response without a game command", async () => {
   const result = await response.json();
   assert.equal(result.kind, "conversation");
   assert.equal(result.command, undefined);
+  assert.deepEqual(result.suggestions, ["주모에게 객잔 사정을 묻는다.", "주변 손님들의 대화를 듣는다."]);
   assert.equal(mock.calls(), 1);
+});
+
+test("rejects more than three GM suggestions or suggestions longer than 80 characters", async () => {
+  const mock = envWith(() => ({
+    tool_calls: [{
+      name: "return_gm_turn",
+      arguments: {
+        kind: "conversation",
+        continuity_summary: "",
+        narration: "주변을 살핀다.",
+        suggestions: ["하나", "둘", "셋", "넷"]
+      }
+    }]
+  }));
+  const response = await worker.fetch(request("/api/gm/turn", validBody), mock.env);
+  assert.equal(response.status, 502);
 });
 
 test("returns only one validated existing engine action", async () => {
