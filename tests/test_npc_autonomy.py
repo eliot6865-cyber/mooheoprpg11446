@@ -148,6 +148,9 @@ def test_npc_generates_and_executes_agreed_trade_goal_and_completes_matching_que
     assert executed.npcs[0].currency_wen == 50
     assert executed.quests[0].status == "완료"
     assert executed.quest_participations[0].status == "완료"
+    assert executed.quest_participations[0].contribution["negotiation"] == 100
+    trade_event = next(item for item in executed.events if item.event_type == "NPC 거래 실행")
+    assert trade_event.impact["quest_contribution_units"] == {"negotiation": 1}
 
 
 def test_npc_trade_goal_is_not_created_when_settlement_preconditions_fail():
@@ -2743,6 +2746,8 @@ def test_npc_information_goal_executes_and_completes_matching_personal_quest():
     event = next(item for item in executed.events if item.event_type == "NPC 정보 전달 실행")
     assert event.quest_id == quest.quest_id
     assert event.actor_id == "npc-a"
+    assert event.impact["quest_contribution_units"] == {"intelligence": 1}
+    assert executed.quest_participations[0].contribution["intelligence"] == 100
 
 
 def test_pending_npc_information_goal_attaches_later_accepted_personal_quest():
