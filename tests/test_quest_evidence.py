@@ -243,6 +243,48 @@ def test_explicit_quest_context_links_only_action_events_for_active_actor():
     assert state.events[0].quest_id is None
 
 
+def test_attaching_quest_context_records_activity_contribution_units():
+    from app.domain.models import QuestParticipationRecord
+    from app.services.quest_evidence import attach_quest_evidence_context
+
+    events = [
+        _event(event_id="discover", related_entities=["player-1", "opportunity-1"]),
+        _event(
+            event_id="trade", event_type="물품 소유·보유 상태 변경",
+            cause="거래에 따른 물품 소유·보유권 이전",
+            result="거래로 소유권 및 보유권 이전",
+            related_entities=["player-1", "item-1", "npc-1"],
+        ),
+        _event(
+            event_id="private-info", event_type="정보 전달",
+            information_visibility="비공개",
+            related_entities=["player-1", "npc-1", "tx-private"],
+        ),
+        _event(
+            event_id="public-info", event_type="정보 전달",
+            information_visibility="공개",
+            related_entities=["player-1", "npc-1", "tx-public"],
+        ),
+    ]
+    state = _state(events=events)
+    state = GameState.model_validate({
+        **state.model_dump(),
+        "player": CharacterRecord(character_id="player-1", name="Player").model_dump(),
+        "quest_participations": [QuestParticipationRecord(
+            quest_id="quest-1", character_id="player-1", accepted_at_shijin=0, status="수락",
+        ).model_dump()],
+    })
+    linked = attach_quest_evidence_context(
+        state, event_ids=["discover", "trade", "private-info", "public-info"],
+        quest_id="quest-1", actor_id="player-1",
+    )
+    by_id = {event.event_id: event for event in linked.events}
+    assert by_id["discover"].impact["quest_contribution_units"] == {"investigation": 1}
+    assert by_id["trade"].impact["quest_contribution_units"] == {"negotiation": 1}
+    assert "quest_contribution_units" not in (by_id["private-info"].impact or {})
+    assert by_id["public-info"].impact["quest_contribution_units"] == {"intelligence": 1}
+
+
 def test_explicit_quest_context_rejects_nonparticipants_and_unrelated_actor():
     from app.domain.models import QuestParticipationRecord
     from app.services.quest_evidence import attach_quest_evidence_context
