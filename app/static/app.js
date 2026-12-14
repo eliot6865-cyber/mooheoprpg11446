@@ -1439,9 +1439,10 @@
               && !/(^|_)(id|uuid)$/.test(k)
               && !/^(granted_item_ids|record_id|source_id|schema_version|created_by)$/i.test(k)
               && !(typeof v === "string" && /^(docs|app|tests|scripts)\//i.test(v)))
+              && !(typeof v === "string" && candidate && displayGameValue(v) === displayGameValue(candidate)))
             .forEach(([k,v])=>card.append(renderReadableValue(v,k,depth+1)));
         } else {
-          const p=document.createElement("p"); p.className="readable-value"; p.textContent=String(item); card.append(p);
+          const p=document.createElement("p"); p.className="readable-value"; p.textContent=displayGameValue(item); card.append(p);
         }
         list.append(card);
       });
@@ -1457,7 +1458,7 @@
         if (/(^|_)(id|uuid)$/.test(childKey)) field.classList.add("readable-id-field");
         const label=document.createElement("span");label.className="readable-label";label.textContent=humanizeField(childKey);field.append(label);
         if(childValue && typeof childValue==="object") field.append(renderReadableValue(childValue,childKey,depth+1));
-        else {const val=document.createElement("strong");val.className="readable-value";val.textContent=typeof childValue==="boolean"?(childValue?"예":"아니오"):String(childValue ?? "—");field.append(val);}
+        else {const val=document.createElement("strong");val.className="readable-value";val.textContent=typeof childValue==="boolean"?(childValue?"예":"아니오"):displayGameValue(childValue ?? "—");field.append(val);}
         grid.append(field);
       }
       wrap.append(grid); return wrap;
@@ -1507,12 +1508,19 @@
     else if (width < 400 || height < 400) score -= 40;
     return score;
   }
+  function bundledItemIllustration(item) {
+    const name = String(item?.name || item?.title || item?.display_name || item?.item_name || "");
+    if (!/목봉/.test(name)) return null;
+    const stylesheet = document.querySelector('link[rel="stylesheet"]');
+    const base = stylesheet?.href || document.baseURI;
+    return { src: new URL("assets/items/low-grade-wooden-staff.webp", base).href, bundled: true, title: "목봉 삽화" };
+  }
   async function attachItemImage(container, item) {
     const identity = String(item?.item_id || item?.id || item?.uuid || item?.name || item?.title || "");
     const key = itemImagePrefix + encodeURIComponent(identity);
     const label = String(item?.name || item?.title || item?.display_name || "무협 물품");
     try {
-      let photo = itemImageCache.get(key) || readItemImage(item);
+      let photo = itemImageCache.get(key) || bundledItemIllustration(item) || readItemImage(item);
       if (!photo) {
         const type = String(item?.type || item?.category || item?.item_type || "");
         const queries = [...new Set([
@@ -1533,12 +1541,17 @@
       const image=document.createElement("img");
       image.src=photo.src; image.alt=label; image.loading="lazy"; image.referrerPolicy="no-referrer";
       image.onerror=()=>{ container.remove(); itemImageCache.delete(key); try { localStorage.removeItem(key); } catch {} };
-      const credit=document.createElement("a");
-      credit.href=photo.page; credit.target="_blank"; credit.rel="noopener noreferrer";
-      credit.textContent="그림 출처 · "+(photo.artist||"작가 정보")+(photo.provider?" · "+photo.provider:"")+(photo.title?" · "+photo.title:"");
-      const caption=document.createElement("small");caption.className="image-credit";
-      caption.append(credit);appendLicenseCredit(caption,photo);
-      container.replaceChildren(image,caption);
+      if (photo.bundled) {
+        container.replaceChildren(image);
+        container.classList.add("bundled-item-art");
+      } else {
+        const credit=document.createElement("a");
+        credit.href=photo.page; credit.target="_blank"; credit.rel="noopener noreferrer";
+        credit.textContent="그림 출처 · "+(photo.artist||"작가 정보")+(photo.provider?" · "+photo.provider:"")+(photo.title?" · "+photo.title:"");
+        const caption=document.createElement("small");caption.className="image-credit";
+        caption.append(credit);appendLicenseCredit(caption,photo);
+        container.replaceChildren(image,caption);
+      }
     } catch {
       // Do not substitute a decorative placeholder or an unrelated object image.
       if (container.isConnected) container.remove();
@@ -1820,6 +1833,10 @@
 
   function displayGameValue(value) {
     if (typeof value !== "string") return String(value);
+    value = value
+      .replace(/\s*\(\s*(?:의뢰|퀘스트|물품|인물)?\s*ID\s*:\s*[0-9a-f]{8}-[0-9a-f-]{27,}\s*\)/gi, "")
+      .replace(/\s*(?:의뢰|퀘스트|물품|인물)?\s*ID\s*:\s*[0-9a-f]{8}-[0-9a-f-]{27,}/gi, "")
+      .replace(/\s{2,}/g, " ").trim();
     const labels = {
       campaign_initialization: "캐릭터 생성 및 시작 물품 지급",
       system_created: "시스템 생성",
