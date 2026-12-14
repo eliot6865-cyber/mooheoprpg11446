@@ -194,6 +194,38 @@
     26: ["known_information", "플레이어가 확인한 정보와 전달 가능한 정보"],
     27: ["chronicle", "종합 사건 연대기"]
   };
+  function populateKnownNpcOptions() {
+    const candidates = Array.isArray(playerReadModel?.nearby_known_npcs) ? playerReadModel.nearby_known_npcs : [];
+    for (const id of ["currency-gift-recipient", "inventory-transfer-recipient", "information-share-recipient"]) {
+      const select = document.getElementById(id);
+      if (!select) continue;
+      const previous = select.value;
+      select.replaceChildren();
+      const placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = candidates.length ? "주변 인물 선택" : "현재 위치에서 선택 가능한 인물 없음";
+      select.append(placeholder);
+      for (const person of candidates) {
+        const value = person.character_id || person.npc_id || person.person_id;
+        const name = person.name || person.person_name || person.display_name;
+        if (typeof value !== "string" || !value.trim() || typeof name !== "string" || !name.trim()) continue;
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = name + (person.alias ? " · " + person.alias : "");
+        select.append(option);
+      }
+      if ([...select.options].some(option => option.value === previous)) select.value = previous;
+      select.disabled = candidates.length === 0;
+    }
+  }
+
+  function nearbyNpcName(characterId) {
+    const person = (playerReadModel?.nearby_known_npcs || []).find(item =>
+      (item.character_id || item.npc_id || item.person_id) === characterId
+    );
+    return person?.name || person?.person_name || "주변 인물";
+  }
+
   function populateInformationShareOptions() {
     const select = document.getElementById("information-share-source");
     const previous = select.value;
@@ -201,7 +233,7 @@
     for (const info of (playerReadModel?.known_information || [])) {
       const option = document.createElement("option");
       option.value = info.information_id;
-      option.textContent = `${info.summary || info.information_id} · ${info.information_id}`;
+      option.textContent = info.summary || info.subject_name || "확인한 정보";
       select.append(option);
     }
     if ([...select.options].some(option => option.value === previous)) select.value = previous;
@@ -250,34 +282,27 @@
   }
 
   function populatePlayerTravelDestinationOptions() {
-    if (!playerTravelDestinationList || !playerReadModel) return;
-    playerTravelDestinationList.replaceChildren();
+    if (!playerTravelDestination || !playerReadModel) return;
+    playerTravelDestinationList?.replaceChildren();
     const destinations = playerReadModel.direct_travel_destinations || [];
     const isTraveling = (playerReadModel.player_travel || []).some(item => item.status === "이동중");
-    if (!destinations.length) {
-      const empty = document.createElement("p");
-      empty.textContent = "현재 위치에서 직접 연결된 목적지가 없습니다. 다른 알려진 목적지 ID를 입력하면 로컬 엔진이 전체 경로망에서 확인합니다.";
-      playerTravelDestinationList.append(empty);
-      return;
-    }
+    const previous = playerTravelDestination.value;
+    playerTravelDestination.replaceChildren();
+    const placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = destinations.length ? "목적지를 선택하세요" : "현재 이동 가능한 목적지 없음";
+    playerTravelDestination.append(placeholder);
     for (const destination of destinations) {
-      const row = document.createElement("div");
-      row.className = "travel-destination-option";
-      const label = document.createElement("span");
-      label.textContent = `${destination.location_id} · 직접 연결 경로 ${destination.route_count}개`;
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "preview-submit";
-      button.textContent = "목적지 입력";
-      button.disabled = isTraveling;
-      button.addEventListener("click", () => {
-        playerTravelDestination.value = destination.location_id;
-        playerTravelDestination.focus();
-        playerTravelResult.textContent = `목적지 ${destination.location_id} 선택됨 · 이동 시작을 누르면 로컬 정본 엔진이 최단 경로와 소지 중량을 검증합니다.`;
-      });
-      row.append(label, button);
-      playerTravelDestinationList.append(row);
+      const option = document.createElement("option");
+      option.value = destination.location_id;
+      option.textContent = destination.location_name || destination.name || destination.label || destination.location_id;
+      playerTravelDestination.append(option);
     }
+    if ([...playerTravelDestination.options].some(option => option.value === previous)) playerTravelDestination.value = previous;
+    playerTravelDestination.disabled = isTraveling || destinations.length === 0;
+    const note = document.createElement("p");
+    note.textContent = destinations.length ? "목적지는 이름으로 선택합니다. 이동 경로와 소요 시간은 정본 엔진이 판정합니다." : "현재 위치에서 바로 연결된 목적지가 없습니다.";
+    playerTravelDestinationList?.append(note);
   }
 
   let savePanelRequest = 0;
@@ -1692,6 +1717,7 @@
     currencyGiftControls.hidden = index !== 18;
     inventoryTransferControls.hidden = index !== 5;
     if (index === 5) populateInventoryTransferOptions();
+    populateKnownNpcOptions();
     familyCreateControls.hidden = index !== 27;
     combatControls.hidden = index !== 11;
     trainingControls.hidden = index !== 17 && index !== 3;
@@ -2162,7 +2188,7 @@
 
   currencyGiftForm.addEventListener("submit", async (event) => {
     event.preventDefault(); if (!currencyGiftForm.reportValidity() || !playerReadModel) return;
-    const recipientId = document.getElementById("currency-gift-recipient").value.trim();
+    const recipientId = document.getElementById("currency-gift-recipient").value;
     const amountWen = Number(document.getElementById("currency-gift-amount").value);
     const submit = currencyGiftForm.querySelector("button[type='submit']"); submit.disabled = true;
     try {
@@ -2177,13 +2203,13 @@
   inventoryTransferForm.addEventListener("submit", async (event) => {
     event.preventDefault(); if (!inventoryTransferForm.reportValidity() || !playerReadModel) return;
     const itemId = inventoryTransferItem.value;
-    const recipientId = document.getElementById("inventory-transfer-recipient").value.trim();
+    const recipientId = document.getElementById("inventory-transfer-recipient").value;
     if (!itemId) { inventoryTransferResult.textContent = "증여 가능한 물품이 없습니다."; return; }
     const submit = inventoryTransferForm.querySelector("button[type='submit']"); submit.disabled = true;
     try {
       const result = await window.localGameEngine.runAction("transfer_item", { item_id: itemId, recipient_id: recipientId, expected_world_tick: playerReadModel.dashboard.world_clock.tick });
       playerReadModel = result.player; renderPlayerPanel(currentPanelIndex);
-      inventoryTransferResult.textContent = result.item.name + " " + result.item.quantity + "개 전체 증여 완료 · 받는 인물 " + recipientId;
+      inventoryTransferResult.textContent = result.item.name + " " + result.item.quantity + "개 전체 증여 완료 · 받는 인물 " + nearbyNpcName(recipientId);
       inventoryTransferForm.reset(); populateInventoryTransferOptions();
     } catch (error) { inventoryTransferResult.textContent = "물품 증여 실패: " + error.message; }
     finally { submit.disabled = false; }
@@ -2191,7 +2217,7 @@
 
   informationShareForm.addEventListener("submit", async (event) => {
     event.preventDefault(); if (!informationShareForm.reportValidity() || !playerReadModel) return;
-    const recipientId = document.getElementById("information-share-recipient").value.trim();
+    const recipientId = document.getElementById("information-share-recipient").value;
     const sourceInformationId = document.getElementById("information-share-source").value;
     if (!sourceInformationId) { informationShareResult.textContent = "전달할 확인 정보가 없습니다."; return; }
     const submit = informationShareForm.querySelector("button[type='submit']"); submit.disabled = true;
