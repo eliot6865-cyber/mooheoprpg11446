@@ -1954,6 +1954,7 @@
   function renderPlayerPanel(index) {
     if (!playerReadModel && index !== 16 && index !== 28) return;
     playerDataPanel.dataset.panelIndex = String(index);
+    document.body.classList.toggle("game-dashboard-active", index === 0);
     playerDataPanel.classList.remove("immersive-detail-panel");
     delete playerDataPanel.dataset.sceneIndex;
     playerDataPanel.classList.toggle("game-dashboard-panel", index === 0);
