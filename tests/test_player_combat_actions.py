@@ -1341,3 +1341,52 @@ def test_player_retreat_leaves_group_combat_running_for_remaining_allies(monkeyp
     assert len(result.player_travels) == 1
     assert result.player_travels[0].destination_location_id == "gate"
     assert not [event for event in result.events if event.event_type == "전투 결과" and event.cause == "플레이어가 후퇴해 전투 종료"]
+
+
+def test_player_retreat_leaves_other_factions_fighting_in_multi_faction_encounter(monkeypatch):
+    import app.services.player_combat_actions as combat_module
+    from app.services.combat import start_combat_encounter
+
+    monkeypatch.setattr(combat_module.secrets, "randbelow", lambda upper: 0)
+    state = _retreat_session().snapshot().model_copy(update={"combat_encounters": []})
+    rival = fighter("rival", "다른 세력의 무인").model_copy(update={"max_hp": 100})
+    state = state.model_copy(update={"npcs": [*state.npcs, rival]})
+    state = start_combat_encounter(
+        state,
+        encounter_id="multi-faction-retreat-fight",
+        participant_ids=["player", "npc", "rival"],
+        turn_order=["player", "npc", "rival"],
+        side_by_participant={
+            "player": "player-side",
+            "npc": "faction-a",
+            "rival": "faction-b",
+        },
+        location_id="yard",
+        occurred_at="서기 900년 1월 2일 축시",
+        current_shijin=7,
+    )
+    session = GameSession(state)
+
+    result = PlayerCombatActions(session).retreat(
+        encounter_id="multi-faction-retreat-fight",
+        destination_location_id="gate",
+        expected_world_tick=7,
+    )
+
+    encounter = next(
+        item for item in result.combat_encounters
+        if item.encounter_id == "multi-faction-retreat-fight"
+    )
+    assert encounter.status == "진행중"
+    assert encounter.participant_ids == ["npc", "rival"]
+    assert encounter.turn_order == ["npc", "rival"]
+    assert encounter.current_actor_id == "npc"
+    assert encounter.side_by_participant == {"npc": "faction-a", "rival": "faction-b"}
+    assert encounter.winner_id is None
+    assert encounter.winner_side_id is None
+    assert len(result.player_travels) == 1
+    assert not [
+        event for event in result.events
+        if event.event_type == "전투 결과"
+        and event.cause == "플레이어가 후퇴해 전투 종료"
+    ]
