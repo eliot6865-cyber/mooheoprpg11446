@@ -5389,3 +5389,25 @@ def test_npc_quest_completion_does_not_accept_evidence_at_expired_deadline():
     assert unchanged.quest_participations[0].status == "진행중"
     assert unchanged.quests[0].status == "진행중"
     assert unchanged.events == state.events
+
+
+def test_npc_quest_completion_pass_does_not_finalize_player_only_quests():
+    state = _npc_quest_evidence_state()
+    state = GameState.model_validate({
+        **state.model_dump(),
+        "npcs": [],
+        "quest_participations": [QuestParticipationRecord(
+            quest_id="quest-auto",
+            character_id="player",
+            accepted_at_shijin=0,
+            status="완료",
+        )],
+    })
+    unchanged = complete_npc_quests_from_evidence(
+        state,
+        current_shijin=1,
+        occurred_at="서기 900년 1월 1일 축시",
+    )
+
+    assert unchanged.quests[0].status == "진행중"
+    assert not any(event.event_type == "퀘스트 결과" for event in unchanged.events)
