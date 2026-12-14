@@ -489,7 +489,7 @@
       }
     }
     const aiPanel = document.createElement("section");
-    aiPanel.className = "preview-card";
+    aiPanel.className = "preview-card gm-ai-chat";
     aiPanel.setAttribute("aria-label", "자유 서술 및 NPC 대화 AI GM");
     const aiHeading = document.createElement("h4");
     aiHeading.textContent = "자유 서술 · NPC 대화";
