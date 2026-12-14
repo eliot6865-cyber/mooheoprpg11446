@@ -249,7 +249,9 @@
       option.textContent = getLabel(entry);
       select.append(option);
     }
-    if ([...select.options].some(option => option.value === previous)) select.value = previous;
+    const previousExists = [...select.options].some(option => option.value === previous && previous !== "");
+    if (previousExists) select.value = previous;
+    else if (!optional && entries.length) select.value = getId(entries[0]);
     select.disabled = !entries.length;
     if (optional) {
       first.textContent = "선택 안 함";
