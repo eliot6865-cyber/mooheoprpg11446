@@ -5754,3 +5754,96 @@ def test_pending_npc_information_schedule_waits_until_recipient_returns_to_sende
     assert next(item for item in delivered.information_transmission_plans if item.plan_id == plan.plan_id).status == "전달"
     assert next(item for item in delivered.npc_schedules if item.schedule_id == schedule.schedule_id).status == "executed"
 
+
+
+def test_pending_npc_information_schedule_waits_while_player_recipient_is_traveling():
+    from decimal import Decimal
+    from app.domain.npc_models import PlayerTravelRecord, TravelSegmentRecord
+    from app.services.npc_autonomy import generate_npc_information_goals, plan_npc_goal_schedules, run_due_npc_schedules
+
+    info = InformationRecord(
+        information_id="info-player-in-transit",
+        subject_id="subject-player-in-transit",
+        source_event_id="source-event",
+        confidence="확인",
+        visibility="비공개",
+        summary="이동 중 수신자에게 전달하지 않을 정보",
+        known_by=["npc-a"],
+    )
+    plan = InformationTransmissionPlanRecord(
+        plan_id="plan-player-in-transit",
+        transmission_id="trans-player-in-transit",
+        sender_id="npc-a",
+        recipient_id="player",
+        source_information_id=info.information_id,
+        mode="정확전달",
+        created_at_shijin=0,
+        plan_event_id="event-plan-player-in-transit",
+        transmission_event_id="event-send-player-in-transit",
+    )
+    plan_event = EventRecord(
+        event_id=plan.plan_event_id,
+        occurred_at="서기 900년 1월 1일 자시",
+        location="place-a",
+        related_entities=[plan.plan_id, "npc-a", "player"],
+        event_type="정보 전달 계획",
+        result="정확전달",
+    )
+    base = npc_state(info=info, npc_location="place-a", player_location="place-a")
+    state = GameState.model_validate({
+        **base.model_dump(),
+        "information_transmission_plans": [plan.model_dump()],
+        "events": [*base.events, plan_event],
+    })
+    planned = plan_npc_goal_schedules(
+        generate_npc_information_goals(state, current_shijin=0),
+        current_shijin=0,
+    )
+    schedule = next(item for item in planned.npc_schedules if item.action_type == "share_information")
+    travel = PlayerTravelRecord(
+        travel_id="player-recipient-travel",
+        player_id="player",
+        route_ids=["route-player-recipient"],
+        origin_location_id="place-a",
+        destination_location_id="place-b",
+        segments=[TravelSegmentRecord(
+            origin_location_id="place-a",
+            destination_location_id="place-b",
+            distance_li=Decimal("10"),
+            travel_time_shijin=2,
+            travel_mode="도보",
+        )],
+        started_at_shijin=0,
+        elapsed_shijin=1,
+        current_location_id="place-a",
+        distance_traveled_li=Decimal("5"),
+        speed_multiplier=Decimal("1"),
+        status="이동중",
+    )
+    traveling = GameState.model_validate({
+        **planned.model_dump(),
+        "player_travels": [travel.model_dump()],
+    })
+
+    deferred = run_due_npc_schedules(
+        traveling,
+        current_shijin=0,
+        occurred_at="서기 900년 1월 1일 자시",
+        world_preconditions={},
+    )
+    assert deferred.information_transmissions == []
+    assert next(item for item in deferred.information_transmission_plans if item.plan_id == plan.plan_id).status == "대기"
+    assert next(item for item in deferred.npc_schedules if item.schedule_id == schedule.schedule_id).status == "pending"
+
+    returned = GameState.model_validate({
+        **deferred.model_dump(),
+        "player_travels": [],
+    })
+    delivered = run_due_npc_schedules(
+        returned,
+        current_shijin=0,
+        occurred_at="서기 900년 1월 1일 자시",
+        world_preconditions={},
+    )
+    assert len(delivered.information_transmissions) == 1
+    assert next(item for item in delivered.information_transmission_plans if item.plan_id == plan.plan_id).status == "전달"
