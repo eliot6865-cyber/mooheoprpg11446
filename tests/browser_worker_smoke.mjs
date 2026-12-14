@@ -630,7 +630,7 @@ try {
     localSupported: window.WuxiaGmLocalAI.isSupported(),
     configured: window.WuxiaGmAI.isConfigured()
   }));
-  assert.equal(gmAvailability.endpoint, "https://ai.example.test",
+  assert.equal(gmAvailability.endpoint, gmMockEndpoint,
     "CI should use only the deterministic mock endpoint, never a deployed Cloudflare endpoint");
   assert.equal(gmAvailability.remoteConfigured, true,
     "The deterministic cloud-provider fixture should be configured for the opening narration test");
