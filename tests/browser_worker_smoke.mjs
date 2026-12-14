@@ -914,7 +914,7 @@ try {
       const workspace = document.querySelector(".workspace");
       const navigation = document.querySelector("#panel-navigation");
       const workspaceStyle = getComputedStyle(workspace);
-      const workspaceColumns = workspaceStyle.display === "flex" && workspaceStyle.flexDirection === "column"
+      const workspaceColumns = workspaceStyle.display !== "grid"
         ? 1
         : workspaceStyle.gridTemplateColumns.trim().split(/\s+/).length;
       return {
