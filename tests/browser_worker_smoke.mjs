@@ -334,7 +334,7 @@ try {
   // Mock the approved cloud-first provider so the real UI test verifies
   // automatic opening narration without depending on a deployed account endpoint.
   await writeFile(path.resolve("dist/static/gm-ai-config.js"),
-    'window.WUXIA_GM_AI_ENDPOINT = "https://ai.example.test";\\n');
+    'window.WUXIA_GM_AI_ENDPOINT = "https://ai.example.test";\n');
   await browserContext.route("https://ai.example.test/api/gm/turn", async route => {
     const payload = JSON.parse(route.request().postData() || "{}");
     assert.equal(payload.mode, "turn", "Opening narration did not use the existing GM turn contract");
