@@ -2995,6 +2995,34 @@ def execute_npc_schedule(
             plan.plan_event_id, plan.transmission_event_id,
         }:
             raise ValueError("information schedule sender or event ID does not match its plan")
+        recipient = next(
+            (item for item in ([state.player] if state.player is not None else []) + state.npcs
+             if item.character_id == plan.recipient_id),
+            None,
+        )
+        if recipient is None:
+            raise ValueError("information plan recipient does not exist")
+        # A plan records intent, not a guarantee that the recipient remains
+        # physically available. Defer it until direct contact is possible.
+        if _location_id(npc.location) != _location_id(recipient.location):
+            return state
+        recipient_npc = next(
+            (item for item in state.npcs if item.character_id == plan.recipient_id),
+            None,
+        )
+        if recipient_npc is not None and (
+            _npc_is_unable_to_act(state, recipient_npc)
+            or any(
+                travel.npc_id == recipient_npc.character_id and travel.status == "이동중"
+                for travel in state.npc_travels
+            )
+        ):
+            return state
+        if any(
+            travel.npc_id == npc.character_id and travel.status == "이동중"
+            for travel in state.npc_travels
+        ):
+            return state
         transmission_input = GameState.model_validate({
             **state.model_dump(),
             "npc_schedules": [
