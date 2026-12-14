@@ -70,6 +70,8 @@
       menuToggle.setAttribute("aria-expanded", String(shouldOpen));
       menuToggle.setAttribute("aria-label", shouldOpen ? "게임 메뉴 닫기" : "게임 메뉴 열기");
       menuToggle.textContent = shouldOpen ? "☰ 메뉴 닫기" : "☰ 메뉴 열기";
+      const drawerClose = document.getElementById("menu-drawer-close");
+      if (drawerClose) drawerClose.hidden = !shouldOpen;
     };
     const setGameMenuVisible = (visible) => {
       menuToggle.hidden = !visible;
@@ -85,6 +87,7 @@
       }
     };
     setGameMenuVisible(false);
+    document.getElementById("menu-drawer-close")?.addEventListener("click", () => setMenuOpen(false));
     menuToggle.addEventListener("click", (event) => {
       event.preventDefault();
       event.stopImmediatePropagation();
@@ -1262,7 +1265,7 @@
     const factionLabel = typeof faction === "string" ? faction : faction?.name || faction?.label || "";
     const meta = [identity.origin, factionLabel].filter(value => typeof value === "string" && value.trim());
     scene.append(make("p", "game-scene-subtitle", meta.length ? meta.join(" · ") : "현재 위치"));
-    scene.append(make("p", "game-scene-copy", "강호의 흐름 속에서 다음 행보를 정하십시오. 주변 인물과 알려진 길, 공개된 의뢰를 살펴볼 수 있습니다."));
+    scene.append(make("p", "game-scene-copy", "눈앞의 풍경과 주변 인물의 움직임을 살피십시오. 강호의 소문과 의뢰는 직접 듣거나 확인한 뒤에야 기록에 남습니다."));
     
     const hero = make("section", "game-character-card", "");
     const identityBlock = make("div", "game-character-identity", "");
@@ -1306,74 +1309,8 @@
       summary.append(item);
     }
 
-    const shortcuts = make("section", "game-shortcuts", "");
-    const shortcutHeading = make("div", "game-section-heading", "");
-    shortcutHeading.append(make("span", "game-section-kicker", "YOUR NEXT MOVE"));
-    shortcutHeading.append(make("h4", "", "강호에서 무엇을 하시겠습니까?"));
-    shortcuts.append(shortcutHeading);
-    const actions = [
-      ["주변 인물 살피기", 6, "인물 도감"],
-      ["길과 목적지 확인", 19, "지도·이동"],
-      ["공개 의뢰 살펴보기", 13, "퀘스트·임무"],
-      ["소지품 확인", 5, "인벤토리"],
-      ["무공과 수련 확인", 3, "무공"],
-      ["세계의 소문 듣기", 14, "세계 현황"]
-    ];
-    for (const [label, index, ariaLabel] of actions) {
-      const button = make("button", "game-shortcut", label);
-      button.type = "button";
-      button.setAttribute("aria-label", ariaLabel + " 패널 열기");
-      button.addEventListener("click", () => getPanelButton(index)?.click());
-      shortcuts.append(button);
-    }
     playerDataContent.append(scene);
-    const appendWorldCollection = (sectionTitle, kicker, entries, emptyText, panelIndex, getTitle, getDetail) => {
-      const section = make("section", "game-world-section", "");
-      const heading = make("div", "game-section-heading", "");
-      heading.append(make("span", "game-section-kicker", kicker));
-      heading.append(make("h4", "", sectionTitle));
-      section.append(heading);
-      const list = make("div", "game-world-card-grid", "");
-      if (!Array.isArray(entries) || !entries.length) {
-        list.append(make("p", "game-world-empty", emptyText));
-      }
-      (Array.isArray(entries) ? entries : []).filter(entry => entry && typeof entry === "object" && !Array.isArray(entry)).slice(0, 4).forEach(entry => {
-        const card = make("article", "game-world-card", "");
-        const rawTitle = getTitle(entry);
-        const title = displayGameValue(typeof rawTitle === "string" || typeof rawTitle === "number" ? rawTitle : sectionTitle);
-        card.append(make("strong", "game-world-card-title", title));
-        const rawDetail = getDetail(entry);
-        const detail = typeof rawDetail === "string" || typeof rawDetail === "number" ? displayGameValue(String(rawDetail)) : "";
-        if (detail && detail !== title) card.append(make("p", "game-world-card-detail", detail));
-        const open = make("button", "game-world-card-action", "기록 살펴보기");
-        open.type = "button";
-        open.addEventListener("click", () => getPanelButton(panelIndex)?.click());
-        card.append(open);
-        list.append(card);
-      });
-      section.append(list);
-      playerDataContent.append(section);
-    };
-    const knownPeople = playerReadModel?.nearby_known_npcs || [];
-    appendWorldCollection(
-      "이곳에서 마주칠 수 있는 인물", "PEOPLE NEARBY", knownPeople,
-      "현재 위치에서 확인된 인물이 없습니다.", 6,
-      person => person.name || person.person_name || person.display_name || "이름이 알려지지 않은 인물",
-      person => [person.alias, person.role || person.occupation, typeof person.faction === "string" ? person.faction : person.faction?.name].filter(value => typeof value === "string" && value.trim()).join(" · ")
-    );
-    appendWorldCollection(
-      "강호에 떠도는 소문", "RUMORS & NEWS", playerReadModel?.public_rumors || [],
-      "현재 확인된 공개 소문이 없습니다.", 14,
-      rumor => rumor.title || rumor.subject || rumor.summary || "전해지는 소문",
-      rumor => rumor.summary || rumor.description || rumor.source || ""
-    );
-    appendWorldCollection(
-      "공개된 의뢰", "QUEST BOARD", playerReadModel?.quest_board || [],
-      "현재 공개된 의뢰가 없습니다.", 13,
-      quest => quest.objective || quest.client || quest.title || "의뢰",
-      quest => [quest.grade ? "등급 " + quest.grade : "", quest.description, quest.reward_summary].filter(value => typeof value === "string" && value.trim()).join(" · ")
-    );
-    playerDataContent.append(hero, statsCard, summary, shortcuts);
+    playerDataContent.append(hero, statsCard, summary);
   }
 
   const fieldLabels = {
