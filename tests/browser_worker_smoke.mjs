@@ -935,30 +935,7 @@ try {
     assert.equal(await button.getAttribute("aria-pressed"), "true", `Panel ${panelIndex + 1} did not become active`);
     const panelTitle = (await page.locator("#panel-title").textContent())?.trim();
     assert.ok(panelTitle, `Panel ${panelIndex + 1} did not render a title`);
-    if (panelIndex === 0 || panelIndex > 0) {
-      const panelViewport = await page.evaluate(() => {
-        const root = document.documentElement;
-        const body = document.body;
-        const main = document.querySelector("#main-content");
-        const panel = document.querySelector("#player-data-panel");
-        return {
-          viewportHeight: window.innerHeight,
-          documentHeight: Math.max(root.scrollHeight, body.scrollHeight),
-          mainHeight: main?.clientHeight || 0,
-          panelHeight: panel?.clientHeight || 0,
-          panelScrollHeight: panel?.scrollHeight || 0,
-          mainOverflowY: getComputedStyle(main).overflowY,
-          panelOverflowY: getComputedStyle(panel).overflowY,
-          bodyOverflowY: getComputedStyle(body).overflowY
-        };
-      });
-      assert.ok(panelViewport.documentHeight <= panelViewport.viewportHeight + 2,
-        `Mobile panel ${panelIndex + 1} expanded the document instead of staying in the viewport: ${JSON.stringify(panelViewport)}`);
-      assert.equal(panelViewport.mainOverflowY, "hidden",
-        `Mobile main shell must not become the scroll container on panel ${panelIndex + 1}`);
-      assert.ok(["auto", "scroll"].includes(panelViewport.panelOverflowY),
-        `Mobile panel ${panelIndex + 1} must scroll internally: ${JSON.stringify(panelViewport)}`);
-    }
+
   }
 
   // Every existing player-action form must appear in its canonical panel.
@@ -1090,6 +1067,36 @@ try {
       `Mobile game content did not use the viewport width at ${width}px`);
     assert.ok(layout.documentWidth <= layout.viewportWidth + 1, `Mobile layout has horizontal overflow at ${width}px: ${JSON.stringify(layout)}`);
     mobileLayouts.push(layout);
+  }
+  // Validate all 29 panels at a phone viewport: the document stays fixed
+  // while the selected panel itself is the only vertical scroll container.
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (let panelIndex = 0; panelIndex < 29; panelIndex += 1) {
+    if (await page.locator("#menu-toggle").getAttribute("aria-expanded") !== "true") {
+      await page.locator("#menu-toggle").click();
+    }
+    await page.locator(`#panel-navigation .panel-link[data-panel-index="${panelIndex}"]`).click();
+    const metrics = await page.evaluate(() => {
+      const root = document.documentElement;
+      const body = document.body;
+      const main = document.querySelector("#main-content");
+      const panel = document.querySelector("#player-data-panel");
+      return {
+        viewportHeight: window.innerHeight,
+        documentHeight: Math.max(root.scrollHeight, body.scrollHeight),
+        mainHeight: main?.clientHeight || 0,
+        panelHeight: panel?.clientHeight || 0,
+        panelScrollHeight: panel?.scrollHeight || 0,
+        mainOverflowY: getComputedStyle(main).overflowY,
+        panelOverflowY: getComputedStyle(panel).overflowY
+      };
+    });
+    assert.ok(metrics.documentHeight <= metrics.viewportHeight + 2,
+      `Mobile panel ${panelIndex + 1} expanded the document: ${JSON.stringify(metrics)}`);
+    assert.equal(metrics.mainOverflowY, "hidden",
+      `Mobile main shell must remain fixed on panel ${panelIndex + 1}`);
+    assert.ok(["auto", "scroll"].includes(metrics.panelOverflowY),
+      `Mobile panel ${panelIndex + 1} must scroll internally: ${JSON.stringify(metrics)}`);
   }
   const mobileLayout = mobileLayouts[1];
   assert.deepEqual(localApiRequests, [], "Local UI attempted to call a server API or account endpoint");
