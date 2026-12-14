@@ -2145,18 +2145,29 @@ body.game-active .main-content {height:100%;min-height:0;overflow-y:auto;overscr
   body.game-active .workspace:not(.menu-collapsed) {
     z-index: 250;
   }
+  /* Keep the compact menu toggle reachable while the drawer overlays the header. */
+  body.game-active .topbar {
+    z-index: 280;
+    pointer-events: none;
+  }
+  body.game-active .menu-toggle {
+    position: relative;
+    z-index: 290;
+    pointer-events: auto;
+  }
+  body.game-active .topbar > #ai-gm-shortcut { pointer-events: auto; }
   body.game-active .workspace:not(.menu-collapsed) .sidebar {
     position: fixed;
     z-index: 260;
     inset: 0 auto 0 0;
     height: 100dvh;
     max-height: 100dvh;
-    padding-top: max(14px, env(safe-area-inset-top));
+    padding-top: max(76px, calc(64px + env(safe-area-inset-top)));
   }
   body.game-active .menu-drawer-close {
     position: sticky;
     top: 0;
-    z-index: 240;
+    z-index: 270;
   }
 }
 
