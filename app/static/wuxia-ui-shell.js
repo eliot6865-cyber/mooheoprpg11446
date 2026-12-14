@@ -11,6 +11,7 @@
   const background = document.getElementById("starting-background-card");
   const resumeButton = document.getElementById("resume-existing-game");
   const importButton = document.getElementById("campaign-save-import-button");
+  enter.disabled = true;
   function leaveTitle() {
     screen.hidden = true;
     if (pending) pending.hidden = false;
@@ -40,6 +41,12 @@
   showResumeIfAvailable();
   if (existing) new MutationObserver(showResumeIfAvailable).observe(existing,{attributes:true,attributeFilter:["hidden"]});
   window.localEngineReady?.then(initialized => {
-    if (initialized?.snapshot?.player) resume.hidden = false;
-  }).catch(() => {});
+    enter.disabled = false;
+    if (initialized?.snapshot?.player) {
+      resume.hidden = false;
+      if (existing) existing.hidden = false;
+      if (background) background.hidden = true;
+      if (campaign) campaign.hidden = true;
+    }
+  }).catch(() => { enter.disabled = false; });
 })();
