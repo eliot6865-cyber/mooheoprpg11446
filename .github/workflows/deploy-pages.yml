@@ -59,4 +59,4 @@ jobs:
         uses: actions/deploy-pages@v4
 
 # Manual release trigger: deploy the latest fully tested mobile gameplay branch.
-# Validated source commit: 3b4293d50fdb716a044573040460da8876b1b65f
+# Validated source commit: 21f5a791cb357fde271a55a91bc1fd02e297c7ed
