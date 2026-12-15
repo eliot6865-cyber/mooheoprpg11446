@@ -901,6 +901,15 @@ try {
   const confirmedCreation = await freshPage.evaluate(() => window.localGameEngine.snapshot());
   assert.equal(confirmedCreation.state.player?.name, "명시적 생성 검증인",
     "The confirmed new character did not enter the game");
+  assert.equal(await freshPage.locator("#wuxia-title-screen").isHidden(), true,
+    "The title screen reappeared immediately after character confirmation");
+  await freshPage.reload({ waitUntil: "domcontentloaded" });
+  await freshPage.waitForFunction(() => {
+    const panel = document.querySelector("#player-data-panel");
+    return document.body.classList.contains("game-active") && panel && !panel.hidden;
+  }, null, { timeout: 60_000 });
+  assert.equal(await freshPage.locator("#wuxia-title-screen").isHidden(), true,
+    "A same-tab reload after character creation returned the player to the title screen");
   await freshContext.close();
 
   // No real-time/offline clock: idle time and a closed tab must not advance the world.
