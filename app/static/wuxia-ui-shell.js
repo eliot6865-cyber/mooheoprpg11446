@@ -11,6 +11,11 @@
   const background = document.getElementById("starting-background-card");
   const resumeButton = document.getElementById("resume-existing-game");
   const importButton = document.getElementById("campaign-save-import-button");
+  const autoResumeKey = "wuxia:auto-resume-after-character-confirm";
+  const wasCharacterJustConfirmed = () => {
+    try { return window.sessionStorage.getItem(autoResumeKey) === "1"; }
+    catch { return false; }
+  };
   enter.disabled = true;
   function leaveTitle() {
     screen.hidden = true;
@@ -50,6 +55,13 @@
       if (existing) existing.hidden = false;
       if (background) background.hidden = true;
       if (campaign) campaign.hidden = true;
+      // Keep a newly confirmed game in the play view after a same-tab reload.
+      if (wasCharacterJustConfirmed()) {
+        leaveTitle();
+        resumeButton?.click();
+      }
+    } else {
+      try { window.sessionStorage.removeItem(autoResumeKey); } catch {}
     }
   }).catch(() => { enter.disabled = false; });
 })();
