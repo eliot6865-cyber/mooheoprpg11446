@@ -2332,6 +2332,7 @@
     startNewGameButton.disabled = true;
     try {
       playerReadModel = await window.localGameEngine.readPlayerView();
+      try { window.sessionStorage.removeItem("wuxia:auto-resume-after-character-confirm"); } catch {}
       existingSaveChoice.hidden = true;
       document.querySelector(".data-pending").hidden = true;
       document.body.classList.add("game-active");
@@ -3053,6 +3054,8 @@
     characterDraftStatus.textContent = "정본 규칙으로 초기 세계를 구성하고 로컬 저장 중...";
     try {
       await window.localGameEngine.confirm(characterCreationDraft.created_at_shijin);
+      try { window.sessionStorage.setItem("wuxia:auto-resume-after-character-confirm", "1"); } catch {}
+      document.getElementById("wuxia-title-screen")?.setAttribute("hidden", "");
       resetGmAiSession();
       characterCreationDraft = null;
       existingSaveChoice.hidden = true;
